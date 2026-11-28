@@ -1,0 +1,25 @@
+{
+  "name": "timeoperacao",
+  "version": "1.0.0",
+  "description": "Time Operação · Inspeção (SEMED Maceió): checklist de inspeção das escolas, com fotos e relatório em PDF.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  }
+}
