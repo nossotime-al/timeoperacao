@@ -1,0 +1,108 @@
+import { get, ref, remove, set, update, serverTimestamp } from 'firebase/database'
+import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile } from 'firebase/auth'
+import { auth, caminho, db, limpo, no, resumo } from './firebase'
+import type { EscopoTela, Papel, Unidade } from './modelo'
+import escolasSemed from '../data/escolas-semed.json'
+
+/*
+ * Entrada só por convite (Manual v17.1): o ADM gera um link de uso único, que vence em 48 ou 72 horas
+ * e pode ser revogado. O link leva um token aleatório; o banco guarda só o SHA-256 dele.
+ * Quem abre o link preenche Nome, E-mail e Senha e já entra, sem segunda aprovação.
+ */
+export type Convite = {
+  hash: string; role: Papel; escopo_tela: EscopoTela; criado_por: string; criado_em: number; expira_em: number
+  usado: boolean; revogado: boolean; usado_por?: string; usado_em?: number; nome_sugerido?: string
+}
+
+const tokenAleatorio = () => {
+  const b = crypto.getRandomValues(new Uint8Array(24))
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+export const linkDoConvite = (token: string) => `${location.origin}${location.pathname}?convite=${token}`
+
+/** ADM: cria o convite e devolve o link (o token só aparece agora; depois não dá para ver de novo). */
+export async function criarConvite(role: Papel, horas: 48 | 72, nome_sugerido = ''): Promise<string> {
+  const u = auth.currentUser
+  if (!u) throw new Error('Entre de novo.')
+  const token = tokenAleatorio()
+  const hash = await resumo(token)
+  const agora = Date.now()
+  await set(no('convites', hash), limpo({
+    role, escopo_tela: role === 'operador_chamados' ? 'chamados' : 'inspecao', criado_por: u.uid, criado_em: agora,
+    expira_em: agora + horas * 3600e3, usado: false, revogado: false, nome_sugerido: nome_sugerido || undefined,
+  }))
+  return linkDoConvite(token)
+}
+export async function carregarConvites(): Promise<Convite[]> {
+  const s = await get(no('convites'))
+  return Object.entries((s.val() ?? {}) as Record<string, Omit<Convite, 'hash'>>).map(([hash, c]) => ({ ...c, hash }))
+    .sort((a, b) => b.criado_em - a.criado_em)
+}
+export async function revogarConvite(hash: string) { await set(no('convites', hash, 'revogado'), true) }
+export async function apagarConvite(hash: string) { await remove(no('convites', hash)) }
+export const conviteValido = (c: Pick<Convite, 'usado' | 'revogado' | 'expira_em'> | null) => Boolean(c && !c.usado && !c.revogado && c.expira_em > Date.now())
+
+/** Quem abriu o link: lê o convite pelo token (sem estar logado). */
+export async function lerConvite(token: string): Promise<(Convite & { token: string }) | null> {
+  const hash = await resumo(token)
+  const s = await get(no('convites', hash))
+  return s.exists() ? { ...(s.val() as Convite), hash, token } : null
+}
+
+/** Cria a conta pelo convite e queima o token na mesma gravação. */
+export async function aceitarConvite(token: string, nome: string, email: string, senha: string) {
+  const c = await lerConvite(token)
+  if (!conviteValido(c)) throw new Error('Este convite não vale mais (já foi usado, venceu ou foi revogado). Peça um novo ao ADM.')
+  const cred = await createUserWithEmailAndPassword(auth, email.trim(), senha)
+  await updateProfile(cred.user, { displayName: nome.trim() }).catch(() => undefined)
+  const uid = cred.user.uid
+  try {
+    await update(ref(db), {
+      [caminho('usuarios', uid)]: {
+        nome: nome.trim(), email: cred.user.email, role: c!.role, escopo_tela: c!.escopo_tela, unidade_id: null,
+        ativo: true, criado_em: serverTimestamp(), convite: c!.hash,
+      },
+      [caminho('convites', c!.hash, 'usado')]: true,
+      [caminho('convites', c!.hash, 'usado_por')]: uid,
+      [caminho('convites', c!.hash, 'usado_em')]: serverTimestamp(),
+    })
+  } catch (e) {
+    // não deixa conta solta sem perfil
+    await cred.user.delete().catch(() => undefined)
+    throw e
+  }
+}
+
+export async function entrar(email: string, senha: string) { await signInWithEmailAndPassword(auth, email.trim(), senha) }
+/** Fluxo nativo do Firebase: manda o link de nova senha ao e-mail. Ninguém vê senha nenhuma. */
+export async function redefinirSenha(email: string) { await sendPasswordResetEmail(auth, email.trim()) }
+
+/* ---------------------------------------------------------------- primeiro acesso do dono */
+/**
+ * Só vale enquanto não há nenhum usuário, e só para o e-mail guardado em privado/dono_email
+ * (gravado pelo console do Firebase), já confirmado pelo link do e-mail. Ver firebase/database.rules.json.
+ */
+export async function criarContaDoDono(nome: string, email: string, senha: string) {
+  const cred = await createUserWithEmailAndPassword(auth, email.trim(), senha)
+  await updateProfile(cred.user, { displayName: nome.trim() }).catch(() => undefined)
+  await sendEmailVerification(cred.user, { url: `${location.origin}${location.pathname}?primeiro-acesso` })
+}
+export async function reenviarConfirmacao() {
+  const u = auth.currentUser
+  if (u) await sendEmailVerification(u, { url: `${location.origin}${location.pathname}?primeiro-acesso` })
+}
+export async function ativarDono(nome: string) {
+  const u = auth.currentUser
+  if (!u) throw new Error('Entre com o e-mail e a senha que você acabou de criar.')
+  await u.reload()
+  if (!u.emailVerified) throw new Error('Confirme o e-mail primeiro: abra o link que chegou na sua caixa de entrada (veja o spam também).')
+  await u.getIdToken(true)
+  await set(no('usuarios', u.uid), {
+    nome: nome.trim() || u.displayName || '', email: u.email, role: 'adm_operacao', escopo_tela: 'ambos', unidade_id: null, ativo: true, criado_em: serverTimestamp(),
+  })
+  // base inicial: a relação de unidades de ensino da SEMED (o ADM edita, arquiva ou exclui na aba Unidades / Escolas)
+  const us: Record<string, Unidade> = {}
+  for (const e of escolasSemed as Unidade[]) us[String(e.id)] = limpo({ ...e, origem: 'semed' })
+  await update(no('unidades'), us)
+  await set(no('config'), { nome: 'SEMED Maceió', modelo: 3, logo_url: './marca-prefeitura.png', cor: '#103656' })
+}

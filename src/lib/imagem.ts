@@ -13,3 +13,47 @@ export async function reduzirImagem(arq: File): Promise<File> {
     return new File([blob], arq.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' })
   } catch { return arq }
 }
+
+/** Localização do aparelho, uma vez por foto (até 8 s). Sem permissão ou sem sinal: segue sem. */
+export function localizacao(): Promise<{ lat: number; lng: number } | null> {
+  if (!('geolocation' in navigator)) return Promise.resolve(null)
+  return new Promise((ok) => {
+    navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), () => ok(null),
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 })
+  })
+}
+
+/**
+ * Carimbo fotográfico (Manual v17.1): data, hora, unidade e geolocalização desenhados na própria foto
+ * com <canvas>, antes de guardar ou enviar. Também reduz a foto (máx. 1600 px, JPEG).
+ */
+export async function carimbar(arq: File, unidade: string, ambiente: string, onde: { lat: number; lng: number } | null, quando = new Date()): Promise<File> {
+  try {
+    const img = await createImageBitmap(arq)
+    const escala = Math.min(1, 1600 / Math.max(img.width, img.height))
+    const c = document.createElement('canvas')
+    c.width = Math.round(img.width * escala)
+    c.height = Math.round(img.height * escala)
+    const g = c.getContext('2d')!
+    g.drawImage(img, 0, 0, c.width, c.height)
+    const data = quando.toLocaleString('pt-BR', { timeZone: 'America/Maceio', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    const linhas = [
+      `${data} · ${ambiente}`,
+      unidade,
+      onde ? `GPS ${onde.lat.toFixed(5)}, ${onde.lng.toFixed(5)}` : 'GPS indisponível',
+    ]
+    const fonte = Math.max(14, Math.round(c.width / 42))
+    g.font = `600 ${fonte}px system-ui, sans-serif`
+    const alt = fonte * 1.35
+    const larg = Math.min(c.width, Math.max(...linhas.map((l) => g.measureText(l).width)) + fonte * 1.2)
+    const y0 = c.height - alt * linhas.length - fonte * 0.6
+    g.fillStyle = 'rgba(0,0,0,0.6)'
+    g.fillRect(0, y0, larg, c.height - y0)
+    g.fillStyle = '#fff'
+    g.textBaseline = 'top'
+    linhas.forEach((l, i) => g.fillText(l, fonte * 0.6, y0 + fonte * 0.3 + i * alt, c.width - fonte * 1.2))
+    const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.82))
+    if (!blob) return arq
+    return new File([blob], arq.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' })
+  } catch { return reduzirImagem(arq) }
+}

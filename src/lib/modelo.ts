@@ -1,7 +1,12 @@
 import { CFG } from '../config'
 
-export type Unidade = { id: number; name: string; district: string; kind: string; address: string; cnes: string; status: string }
-export type Midia = { id: string; type: string; name: string; caption: string; path?: string; ai?: string; room?: string; item?: string; obs?: string; drive?: string }
+/** Escola (unidade). district = região (RA); cnes = código INEP. */
+export type Unidade = {
+  id: number; name: string; district: string; kind: string; address: string; cnes: string; status: string
+  email?: string; fone?: string; referencia?: string; arquivada?: boolean; origem?: 'pdf' | 'lista' | 'manual' | 'semed'
+}
+/** Foto. drive = endereço da foto na nuvem (Firebase Storage); lat/lng/tirada_em vêm do carimbo. */
+export type Midia = { id: string; type: string; name: string; caption: string; path?: string; room?: string; item?: string; obs?: string; drive?: string; lat?: number; lng?: number; tirada_em?: string }
 export type Ocorrencia = {
   id: string; check?: string; item: string; point: string; issue: string; action: string; priority: string
   reason: string; owner: string; due: string; media: Midia[]
@@ -12,7 +17,13 @@ export const SITUACOES: { s: Situacao; t: string; c: string }[] = [
   { s: 'Bom', t: '🟢 Bom', c: 'bom' }, { s: 'Regular', t: '🟡 Regular', c: 'regular' }, { s: 'Péssimo', t: '🔴 Péssimo', c: 'pessimo' },
 ]
 /** checks/findings: só em vistorias do modelo antigo (checklist item a item). */
-export type Ambiente = { id: string; name: string; situacao?: Situacao; descricao?: string; checks?: Record<string, string>; findings?: Ocorrencia[] }
+export type Ambiente = {
+  id: string; name: string; situacao?: Situacao; descricao?: string; checks?: Record<string, string>; findings?: Ocorrencia[]
+  /** Só quando Péssimo: categoria do problema e marca para o cruzamento de reincidência da Fase 3. */
+  categoria_problema?: string; reincidencia_pendente?: boolean
+}
+/** Categorias do problema quando o ambiente está Péssimo (Manual v17.1). */
+export const CATEGORIAS_PROBLEMA = ['Hidráulica', 'Elétrica', 'Estrutura / Telhado', 'Climatização', 'Mobiliário', 'Limpeza / Outros']
 /** Observação (opcional): de um ambiente (room) ou geral da visita. Pode ter fotos; cada foto precisa de descrição. */
 export type Observacao = { id: string; quem: string; texto: string; room?: string }
 /** Observação com conteúdo (as vazias são ignoradas no relatório). */
@@ -26,7 +37,16 @@ export type Vistoria = {
 export type ResumoCompacto = { nivel: string; pontos: number; problemas: number; imediatas: number; principais: string[]; pdf?: string; pasta?: string }
 /** Visita antiga já compactada: só data, quem fez e o resumo. */
 export type VisitaAntiga = { id: string; unit_id: number; inspected_on: string; inspector: string; summary: Partial<ResumoCompacto> }
-export type Perfil = { id: string; email: string; name?: string; approved: boolean; role: 'inspector' | 'admin'; needs_code: boolean; created_at?: string }
+export type Papel = 'adm_operacao' | 'inspetor' | 'operador_chamados'
+export type EscopoTela = 'inspecao' | 'chamados' | 'ambos'
+export const PAPEIS: { p: Papel; t: string }[] = [
+  { p: 'inspetor', t: 'Inspetor(a)' }, { p: 'adm_operacao', t: 'ADM do Time Operação' }, { p: 'operador_chamados', t: 'Operador(a) de chamados' },
+]
+/** Usuário do Time Operação. approved = ativo (conta liberada). */
+export type Perfil = {
+  id: string; email: string; name?: string; approved: boolean; role: Papel; escopo_tela: EscopoTela; unidade_id?: number | null
+  ativo: boolean; criado_em?: number; convite?: string
+}
 
 /** A base de escolas começa vazia (Manual v17.1). O ADM importa as escolas na aba Unidades / Escolas (Bloco 4). */
 export const UNIDADES: Unidade[] = []
@@ -42,13 +62,13 @@ export const PRIORIDADES = ['Imediata', 'Prioritária', 'Programável']
 export const RESPOSTAS = ['OK', 'Reparo', 'Substituição', 'Faltante', 'Não testado', 'Não se aplica']
 
 export const CHECKLIST: Record<string, string[]> = {
-  'Área externa': ['Calçada e rampa', 'Corrimãos', 'Fachada e cobertura', 'Estacionamento', 'Jardim e drenagem', 'Muro e grades', 'Portões'],
+  'Área externa': ['Calçada e rampa', 'Corrimãos', 'Fachada e cobertura', 'Muro e grades', 'Portões', 'Jardim e drenagem'],
   'Conservação': ['Paredes e pintura', 'Umidade, mofo e trincas', 'Teto e forro', 'Piso, rodapés e soleiras', 'Revestimentos'],
   'Portas e janelas': ['Folhas e batentes', 'Vidros e esquadrias', 'Dobradiças', 'Maçanetas e trincos', 'Fechaduras e chaves', 'Vedação e grades'],
   'Elétrica e climatização': ['Lâmpadas e luminárias', 'Interruptores', 'Tomadas e espelhos', 'Fiação visível', 'Luz de emergência', 'Ar-condicionado', 'Ventiladores, filtros e drenos'],
   'Hidráulica e sanitários': ['Torneiras e pias', 'Vasos e assentos', 'Descargas', 'Ralos, vazamentos e escoamento', 'Barras e acessórios', 'Insumos de higiene'],
-  'Mobília e equipamentos': ['Mesas e cadeiras', 'Armários e bancadas', 'Macas e equipamentos', 'Informática e rede'],
-  'Uso e segurança': ['Passagem e acessibilidade', 'Sinalização e saída de emergência', 'Privacidade e limpeza'],
+  'Mobília e equipamentos': ['Carteiras e cadeiras', 'Mesas e armários', 'Quadro e equipamentos', 'Informática e rede'],
+  'Uso e segurança': ['Passagem e acessibilidade', 'Sinalização e saída de emergência', 'Extintores', 'Limpeza e organização'],
 }
 
 export const semAcento = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
@@ -56,11 +76,11 @@ export const semAcento = (t: string) => t.normalize('NFD').replace(/\p{Diacritic
 /** Itens extras conforme o nome do ambiente. */
 export function itensDoAmbiente(nome: string): string[] {
   const n = semAcento(nome)
-  if (n.includes('vacin')) return ['Rede de frio', 'Registro de temperatura', 'Energia e contingência', 'Coletor de perfurocortantes']
-  if (n.includes('esteriliz')) return ['Autoclave', 'Registros da esterilização', 'Fluxo de materiais']
-  if (n.includes('odont')) return ['Cadeira e equipo', 'Compressor e vácuo', 'Sucção e refletor']
-  if (n.includes('residu')) return ['Identificação e separação', 'Fechamento', 'Rota de coleta']
-  if (n.includes('farmac')) return ['Estoque e conservação', 'Guichê acessível', 'Guarda restrita']
+  if (n.includes('cozinha') || n.includes('refeit')) return ['Fogão e gás', 'Geladeira e freezer', 'Pia e bancada', 'Despensa e validade dos alimentos', 'Telas nas janelas']
+  if (n.includes('bibliot') || n.includes('leitura')) return ['Estantes e acervo', 'Iluminação para leitura']
+  if (n.includes('quadra') || n.includes('patio')) return ['Piso da quadra', 'Traves e tabelas', 'Cobertura', 'Bebedouros']
+  if (n.includes('eletric') || n.includes('hidraul') || n.includes('climatiz')) return ['Quadro de energia', 'Caixa d\'água e bomba', 'Ar-condicionado e ventiladores']
+  if (n.includes('acessib')) return ['Rampas e corrimãos', 'Banheiro acessível', 'Piso tátil e sinalização']
   return []
 }
 
@@ -68,16 +88,15 @@ export function itensDoAmbiente(nome: string): string[] {
 const SO = (grupo: string, itens?: string[]) => [grupo, itens ?? CHECKLIST[grupo]] as const
 const INTERNO_BASICO = [SO('Conservação'), SO('Portas e janelas'), SO('Elétrica e climatização')]
 const PERFIS: [RegExp, (readonly [string, string[]])[]][] = [
-  [/^area externa|^fachada|^estacionamento|^patio|^jardim/, [SO('Área externa'), SO('Elétrica e climatização', ['Lâmpadas e luminárias', 'Fiação visível'])]],
-  [/^recepcao|^espera|^triagem|^acolhimento/, [...INTERNO_BASICO, SO('Mobília e equipamentos', ['Mesas e cadeiras', 'Armários e bancadas', 'Informática e rede']), SO('Uso e segurança')]],
-  [/^consultorio|^sala de curativo|^curativo|^procedimento/, [...INTERNO_BASICO, SO('Hidráulica e sanitários', ['Torneiras e pias', 'Insumos de higiene']), SO('Mobília e equipamentos'), SO('Uso e segurança', ['Privacidade e limpeza'])]],
-  [/^vacina/, [...INTERNO_BASICO, SO('Hidráulica e sanitários', ['Torneiras e pias', 'Insumos de higiene']), SO('Mobília e equipamentos', ['Mesas e cadeiras', 'Armários e bancadas', 'Informática e rede'])]],
-  [/^farmacia|^almoxarifado/, [...INTERNO_BASICO, SO('Mobília e equipamentos', ['Armários e bancadas', 'Informática e rede']), SO('Uso e segurança', ['Passagem e acessibilidade', 'Privacidade e limpeza'])]],
-  [/^sanitario|^banheiro|^wc/, [SO('Conservação'), SO('Portas e janelas', ['Folhas e batentes', 'Maçanetas e trincos', 'Fechaduras e chaves']), SO('Elétrica e climatização', ['Lâmpadas e luminárias', 'Interruptores', 'Tomadas e espelhos']), SO('Hidráulica e sanitários'), SO('Uso e segurança', ['Passagem e acessibilidade', 'Privacidade e limpeza'])]],
-  [/^odonto/, [...INTERNO_BASICO, SO('Hidráulica e sanitários', ['Torneiras e pias', 'Ralos, vazamentos e escoamento', 'Insumos de higiene']), SO('Mobília e equipamentos', ['Armários e bancadas', 'Macas e equipamentos'])]],
-  [/^esteriliza|^expurgo/, [...INTERNO_BASICO, SO('Hidráulica e sanitários', ['Torneiras e pias', 'Ralos, vazamentos e escoamento', 'Insumos de higiene']), SO('Mobília e equipamentos', ['Armários e bancadas'])]],
-  [/^abrigo de residuos|^residuos|^lixo/, [SO('Conservação', ['Paredes e pintura', 'Piso, rodapés e soleiras']), SO('Portas e janelas', ['Folhas e batentes', 'Fechaduras e chaves', 'Vedação e grades'])]],
-  [/^sala de convivencia|^dormitorio|^copa|^cozinha|^administracao|^sala de reuniao/, [...INTERNO_BASICO, SO('Mobília e equipamentos', ['Mesas e cadeiras', 'Armários e bancadas']), SO('Uso e segurança')]],
+  [/^fachada|^acesso|^area externa|^portao|^muro/, [SO('Área externa'), SO('Elétrica e climatização', ['Lâmpadas e luminárias', 'Fiação visível'])]],
+  [/^sala de aula|^sala /, [...INTERNO_BASICO, SO('Mobília e equipamentos'), SO('Uso e segurança')]],
+  [/^banheiro|^sanitario|^wc/, [SO('Conservação'), SO('Portas e janelas', ['Folhas e batentes', 'Maçanetas e trincos', 'Fechaduras e chaves']), SO('Elétrica e climatização', ['Lâmpadas e luminárias', 'Interruptores', 'Tomadas e espelhos']), SO('Hidráulica e sanitários'), SO('Uso e segurança', ['Passagem e acessibilidade', 'Limpeza e organização'])]],
+  [/^cozinha|^refeitorio/, [...INTERNO_BASICO, SO('Hidráulica e sanitários', ['Torneiras e pias', 'Ralos, vazamentos e escoamento', 'Insumos de higiene']), SO('Uso e segurança', ['Extintores', 'Limpeza e organização'])]],
+  [/^patio|^quadra/, [SO('Área externa', ['Fachada e cobertura', 'Muro e grades', 'Jardim e drenagem']), SO('Elétrica e climatização', ['Lâmpadas e luminárias', 'Fiação visível']), SO('Uso e segurança')]],
+  [/^biblioteca|^sala de leitura/, [...INTERNO_BASICO, SO('Mobília e equipamentos', ['Mesas e armários', 'Informática e rede']), SO('Uso e segurança')]],
+  [/^eletrica|^hidraulica|^climatizacao/, [SO('Elétrica e climatização'), SO('Hidráulica e sanitários', ['Torneiras e pias', 'Ralos, vazamentos e escoamento'])]],
+  [/^acessibilidade/, [SO('Área externa', ['Calçada e rampa', 'Corrimãos', 'Portões']), SO('Uso e segurança', ['Passagem e acessibilidade', 'Sinalização e saída de emergência'])]],
+  [/^secretaria|^diretoria|^sala dos professores|^coordenacao|^almoxarifado/, [...INTERNO_BASICO, SO('Mobília e equipamentos', ['Mesas e armários', 'Informática e rede']), SO('Uso e segurança')]],
 ]
 
 /** Checklist do ambiente: só o que existe naquele lugar (+ itens específicos, como rede de frio na vacinação). */
@@ -89,7 +108,12 @@ export function checklistDoAmbiente(nome: string): Record<string, string[]> {
   return extras.length ? { ...base, 'Itens do ambiente': extras } : base
 }
 
-export const AMBIENTES_SUGERIDOS = ['Área externa', 'Recepção', 'Consultório 01', 'Vacinação', 'Farmácia', 'Sanitário acessível', 'Odontologia', 'Esterilização', 'Abrigo de resíduos']
+/** Ambientes de uma escola (Manual v17.1) e outros comuns na rede. */
+export const AMBIENTES_SUGERIDOS = [
+  'Fachada / Acesso', 'Sala de Aula 01', 'Banheiro Alunos', 'Banheiro Servidores', 'Cozinha / Refeitório', 'Pátio / Quadra',
+  'Biblioteca / Sala de Leitura', 'Elétrica / Hidráulica / Climatização', 'Acessibilidade',
+  'Secretaria', 'Diretoria', 'Sala dos Professores', 'Sala de Recursos (AEE)', 'Laboratório de Informática', 'Almoxarifado', 'Despensa', 'Lavanderia',
+]
 
 export const novoId = () => crypto.randomUUID()
 export const hoje = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date())

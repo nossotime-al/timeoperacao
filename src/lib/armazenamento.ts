@@ -1,15 +1,17 @@
-import type { Perfil, Unidade, VisitaAntiga, Vistoria } from './modelo'
+import { get, query, orderByChild, equalTo, remove, set, update, serverTimestamp } from 'firebase/database'
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
+import type { Ambiente, Perfil, Unidade, VisitaAntiga, Vistoria } from './modelo'
 import { CFG } from '../config'
+import { auth, DEMO, limpo, lista, no } from './firebase'
 
 /*
- * Bloco 1: o Supabase do modelo de origem foi retirado e o app roda só em modo de demonstração
- * (vistorias no navegador, fotos no aparelho). O Bloco 2 liga o Firebase (Auth, Realtime Database
- * e Storage) e troca as funções "do servidor" abaixo. `sb` fica nulo até lá: as telas que dependem
- * de conta (entrada, acessos, avisos) só aparecem quando DEMO é falso.
+ * Dados do Time Operação no Firebase Realtime Database, sob orgaos/semed-maceio/ (veja firebase/database.rules.json).
+ * No modo de demonstração (?demo no endereço) tudo fica neste navegador e as fotos neste aparelho.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const sb: any = null
-export const DEMO = true
+export { DEMO }
+export const usuarioAtual = (): User | null => auth.currentUser
+export const aoMudarSessao = (f: (u: User | null) => void) => onAuthStateChanged(auth, f)
+export const sair = () => signOut(auth)
 
 /* ------------------------------------------------------------------ demonstração (navegador) */
 const CHAVE_DEMO = CFG.chave_local
@@ -56,13 +58,42 @@ export async function midiaDemo(id: string, arquivo?: Blob): Promise<Blob | unde
   })
 }
 
-/* ------------------------------------------------------------------ servidor (Firebase no Bloco 2) */
-const semServidor = (): never => { throw new Error('O servidor (Firebase) chega no Bloco 2.') }
+/* ------------------------------------------------------------------ servidor (Firebase) */
+const exigirUsuario = () => { const u = auth.currentUser; if (!u) throw new Error('Entre de novo: a sessão terminou.'); return u }
 
-export async function carregarPerfil(): Promise<Perfil | null> { return null }
-export async function carregarUnidades(): Promise<Unidade[]> { return semServidor() }
-export async function carregarVistorias(): Promise<Vistoria[]> { return semServidor() }
-/** Visitas antigas já compactadas (só o resumo). */
+type UsuarioDb = Omit<Perfil, 'id' | 'approved' | 'name'> & { nome?: string }
+const paraPerfil = (id: string, u: UsuarioDb): Perfil => ({ ...u, id, name: u.nome, approved: u.ativo === true, escopo_tela: u.escopo_tela ?? 'inspecao' })
+
+export async function carregarPerfil(): Promise<Perfil | null> {
+  const u = auth.currentUser
+  if (!u) return null
+  const s = await get(no('usuarios', u.uid))
+  return s.exists() ? paraPerfil(u.uid, s.val() as UsuarioDb) : null
+}
+export async function salvarMeuNome(nome: string) { await set(no('usuarios', exigirUsuario().uid, 'nome'), nome) }
+
+const normalUnidade = (x: Unidade): Unidade => ({ ...x, cnes: x.cnes ?? '', status: x.status ?? '', address: x.address ?? '', kind: x.kind ?? 'Escola', district: x.district ?? '' })
+/** Escolas ativas (as arquivadas ficam de fora, menos para quem pede todas). */
+export async function carregarUnidades(todas = false): Promise<Unidade[]> {
+  const s = await get(no('unidades'))
+  return lista<Unidade>(s.val()).map(normalUnidade).filter((u) => todas || !u.arquivada).sort((a, b) => a.id - b.id)
+}
+export async function salvarUnidades(us: Unidade[]) {
+  const mudancas: Record<string, unknown> = {}
+  for (const u of us) mudancas[String(u.id)] = limpo(u)
+  await update(no('unidades'), mudancas)
+}
+export async function excluirUnidade(id: number) { await remove(no('unidades', id)) }
+
+const normalVistoria = (v: Vistoria): Vistoria => ({
+  ...v, rooms: lista<Ambiente>(v.rooms), photos: lista(v.photos), observacoes: lista(v.observacoes),
+  general_reason: v.general_reason ?? '', general_by: v.general_by ?? '', inspector: v.inspector ?? '',
+})
+export async function carregarVistorias(): Promise<Vistoria[]> {
+  const s = await get(no('inspecoes'))
+  return lista<Vistoria>(s.val()).map(normalVistoria).sort((a, b) => b.inspected_on.localeCompare(a.inspected_on))
+}
+/** Visitas antigas compactadas: ainda não há no Time Operação. */
 export async function carregarHistorico(_desde?: string): Promise<VisitaAntiga[]> { return [] }
 
 /* ---- trabalho em dupla no mesmo rascunho: ninguém apaga o que o outro fez ---- */
@@ -91,24 +122,63 @@ export function juntarRascunho(local: Vistoria, remoto: Pick<Vistoria, 'rooms' |
     observacoes: juntarLista(local.observacoes ?? [], remoto.observacoes ?? [], fora, (l, r) => ({ ...l, texto: l.texto || r.texto, quem: l.quem || r.quem })),
   }
 }
-export async function lerRascunhoNoServidor(_id: string): Promise<Pick<Vistoria, 'rooms' | 'photos' | 'observacoes' | 'status'> | null> { return null }
+export async function lerRascunhoNoServidor(id: string): Promise<Pick<Vistoria, 'rooms' | 'photos' | 'observacoes' | 'status'> | null> {
+  if (DEMO) return null
+  const s = await get(no('inspecoes', id))
+  return s.exists() ? normalVistoria(s.val() as Vistoria) : null
+}
 
-/** Salva no servidor (Bloco 2). No modo de demonstração o app usa gravarDemo. */
-export async function salvarVistoria(_v: Vistoria): Promise<Vistoria> { return semServidor() }
+/** Chave de reincidência da Fase 3: ambiente + categoria (sem caracteres que o banco não aceita). */
+export const chavePendencia = (ambiente: string, categoria: string) =>
+  `${ambiente}|${categoria}`.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[.#$\[\]/]/g, '-').replace(/\s+/g, ' ').trim().toLowerCase()
+
+/** Salva; num rascunho, antes junta com o que está no servidor. Devolve a versão salva. */
+export async function salvarVistoria(v: Vistoria): Promise<Vistoria> {
+  const u = exigirUsuario()
+  let final = v
+  try {
+    const remoto = await lerRascunhoNoServidor(v.id)
+    if (remoto && remoto.status === 'draft') final = juntarRascunho(v, remoto)
+  } catch { /* sem leitura: salva o que tem */ }
+  // Péssimo grava a marca de reincidência (Fase 3); os outros não
+  final = { ...final, rooms: final.rooms.map((r) => (r.situacao === 'Péssimo'
+    ? { ...r, reincidencia_pendente: true }
+    : { ...r, reincidencia_pendente: undefined, categoria_problema: undefined })) }
+  const agora = new Date().toISOString()
+  await set(no('inspecoes', v.id), limpo({ ...final, owner: final.owner ?? u.uid, created_at: final.created_at ?? agora, updated_at: agora }))
+  if (final.status === 'completed') {
+    // pendências abertas para o cruzamento exato da Fase 3 (unidade_id + ambiente + categoria_problema + status == aberto)
+    const p: Record<string, unknown> = {}
+    for (const r of final.rooms.filter((x) => x.situacao === 'Péssimo' && x.categoria_problema)) {
+      p[`${final.unit_id}/${chavePendencia(r.name, r.categoria_problema!)}`] = {
+        unidade_id: final.unit_id, ambiente: r.name, categoria_problema: r.categoria_problema, status: 'aberto', inspecao_id: final.id, desde: serverTimestamp(),
+      }
+    }
+    if (Object.keys(p).length) await update(no('pendencias'), p).catch(() => undefined)
+  }
+  return { ...final, owner: final.owner ?? u.uid }
+}
 
 /* Acessos (administração) */
 export type Atribuicao = { user_id: string; unit_id: number }
-export async function carregarAcessos(): Promise<{ perfis: Perfil[]; atribuicoes: Atribuicao[] }> { return semServidor() }
-export async function salvarAcesso(_perfil: Perfil, _unidades: number[]) { semServidor() }
-/** Administração: remove a conta (os relatórios concluídos dela ficam). */
-export async function removerUsuario(_id: string) { semServidor() }
-export async function pedirCodigoAdmin() { semServidor() }
-export async function confirmarCodigoAdmin(_codigo: string): Promise<boolean> { return semServidor() }
+export async function carregarUsuarios(): Promise<Perfil[]> {
+  const s = await get(no('usuarios'))
+  return Object.entries((s.val() ?? {}) as Record<string, UsuarioDb>).map(([id, u]) => paraPerfil(id, u))
+    .sort((a, b) => (a.name ?? a.email).localeCompare(b.name ?? b.email))
+}
+export async function mudarUsuario(id: string, campos: Partial<Pick<UsuarioDb, 'role' | 'escopo_tela' | 'ativo' | 'unidade_id'>>) {
+  await update(no('usuarios', id), limpo(campos))
+}
+export async function contarUsuarios(): Promise<number> {
+  const s = await get(query(no('usuarios'), orderByChild('ativo'), equalTo(true)))
+  return s.size
+}
 
 /** Exclui um rascunho (e tenta apagar as fotos dele). */
 export async function excluirVistoria(v: Vistoria) {
   await apagarFotosLocais(v).catch(() => undefined)
-  localStorage.setItem(CHAVE_DEMO, JSON.stringify(lerDemo().filter((x) => x.id !== v.id)))
+  if (DEMO) { localStorage.setItem(CHAVE_DEMO, JSON.stringify(lerDemo().filter((x) => x.id !== v.id))); return }
+  await remove(no('inspecoes', v.id))
 }
 
 /** Ids de todas as fotos de uma vistoria (galeria + problemas). */

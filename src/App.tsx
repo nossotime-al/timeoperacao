@@ -1,14 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { Campo, Selo, VerMidia } from './ui'
-import marca from './assets/marca.png'
+import logoNossoTime from './assets/nosso-time.svg'
+import { get } from 'firebase/database'
 import {
   LIMITE_BYTES, SITUACOES, descricaoDoAmbiente, linkMapa, obsComConteudo, TIPOS_ACEITOS, UNIDADES, dataBR, hoje, novoId, semAcento,
   type Ambiente, type Midia, type VisitaAntiga, type Perfil, type Unidade, type Vistoria,
 } from './lib/modelo'
 import {
   DEMO, apagarFotosLocais, excluirVistoria, carregarPerfil, carregarHistorico, carregarUnidades, carregarVistorias, gravarDemo, lerDemo,
-  juntarRascunho, lerRascunhoNoServidor, limparFotosAntigas, marcarRemovidos, midiaDemo, salvarVistoria, sb, temFotosLocais,
+  juntarRascunho, lerRascunhoNoServidor, limparFotosAntigas, marcarRemovidos, midiaDemo, salvarVistoria, temFotosLocais,
+  aoMudarSessao, sair as sairDaConta, salvarMeuNome,
 } from './lib/armazenamento'
+import { no } from './lib/firebase'
+import { Unidades } from './Unidades'
+import { ativarAvisos, avisosSuportados, vigiarInspecoes } from './lib/pwa'
+import { carimbar, localizacao } from './lib/imagem'
+import { abrirWhatsApp, resumoWhatsApp } from './lib/whatsapp'
+import escolasSemed from './data/escolas-semed.json'
 import { Acessos } from './Acessos'
 import { Entrada } from './Entrada'
 import { Formulario, faltasDaObservacao, faltasDoAmbiente, type Destino } from './Formulario'
@@ -19,10 +27,9 @@ import { ESTILOS_RELATORIO, Relatorio, type EstiloRelatorio } from './Relatorio'
 import { compactar, problemasDaRede, ranking, resumir } from './lib/analise'
 import { DRIVE_LIGADO, carregarArquivosRelatorio, enviarAoDrive, enviarFoto, arquivosNoDrive, enviandoAgora, jaNoDrive, salvarArquivosRelatorio, type ArquivosRelatorio } from './lib/drive'
 import { gerarPdf, type ResultadoPdf } from './lib/pdf'
-import { reduzirImagem } from './lib/imagem'
 import { CFG } from './config'
 
-type Tela = 'inicio' | 'unidades' | 'painel' | 'vistoria' | 'relatorios' | 'acessos'
+type Tela = 'inicio' | 'unidades' | 'painel' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas'
 
 function Atalho({ ic, t, n, e, onClick, destaque, alerta }: { ic: string; t: string; n: string; e: string; onClick: () => void; destaque?: boolean; alerta?: boolean }) {
   return (
@@ -35,8 +42,7 @@ function Atalho({ ic, t, n, e, onClick, destaque, alerta }: { ic: string; t: str
   )
 }
 
-/** No relatório: as fotos ficam só neste aparelho até o PDF ser salvo; depois o fiscal apaga. */
-/** Onde está o PDF deste relatório: no Google Drive (com as fotos) ou ainda só neste aparelho. */
+/** Onde está o PDF deste relatório: na nuvem (com as fotos) ou ainda só neste aparelho. */
 function PainelPdf({ v, arquivos, enviar, baixar, ocupado }: {
   v: Vistoria; arquivos: ArquivosRelatorio | null; enviar: () => void; baixar: () => void; ocupado: boolean
 }) {
@@ -44,20 +50,19 @@ function PainelPdf({ v, arquivos, enviar, baixar, ocupado }: {
   useEffect(() => { void temFotosLocais(v).then(setTem) }, [v.id, arquivos])
   if (arquivos) return (
     <div className="panel aviso-fotos ok no-print">
-      <p><b>✅ Guardado no Google Drive:</b> o PDF e as fotos deste relatório. Qualquer pessoa aprovada vê aqui no app.</p>
+      <p><b>✅ Guardado na nuvem:</b> o PDF e as fotos deste relatório. Toda a equipe vê aqui no app.</p>
       <div className="row">
         <a className="btn primary" href={arquivos.pdf_url} target="_blank" rel="noopener noreferrer">📄 Abrir PDF</a>
-        <a className="btn" href={arquivos.pasta_url} target="_blank" rel="noopener noreferrer">📁 Pasta no Drive</a>
       </div>
     </div>
   )
   return (
     <div className="panel aviso-fotos no-print">
       {DRIVE_LIGADO && !DEMO
-        ? <p><b>☁️ Este relatório ainda não foi para o Google Drive.</b>{tem ? ' As fotos estão só neste aparelho: envie agora para não perder.' : ''}</p>
+        ? <p><b>☁️ Este relatório ainda não foi para a nuvem.</b>{tem ? ' As fotos estão só neste aparelho: envie agora para não perder.' : ''}</p>
         : <p><b>📷 As fotos não ficam guardadas no app.</b> Elas estão só neste aparelho para montar o PDF. Baixe o PDF e guarde.{tem ? ' As fotos saem deste aparelho sozinhas em 24 horas.' : ''}</p>}
       <div className="row">
-        {DRIVE_LIGADO && !DEMO && <button className="primary" disabled={ocupado} onClick={enviar}>☁️ Enviar ao Drive</button>}
+        {DRIVE_LIGADO && !DEMO && <button className="primary" disabled={ocupado} onClick={enviar}>☁️ Enviar para a nuvem</button>}
         <button className={DRIVE_LIGADO && !DEMO ? '' : 'primary'} disabled={ocupado} onClick={baixar}>📄 Baixar PDF</button>
         {tem && !(DRIVE_LIGADO && !DEMO) && <button onClick={async () => { if (confirm('Já guardou o PDF? As fotos desta vistoria serão apagadas deste aparelho.')) { await apagarFotosLocais(v); setTem(false); location.reload() } }}>✓ Já guardei · apagar fotos</button>}
       </div>
@@ -72,9 +77,7 @@ function PedirNome({ aoSalvar, inicial = '', cancelar }: { aoSalvar: (nome: stri
     <form className="panel continuar" onSubmit={async (e) => {
       e.preventDefault()
       if (nome.trim().split(/\s+/).length < 2) { setErro('Escreva nome e sobrenome.'); return }
-      const { data } = await sb!.auth.getUser()
-      const { error } = await sb!.from('profiles').update({ name: nome.trim() }).eq('id', data.user!.id)
-      if (error) setErro(error.message); else aoSalvar(nome.trim())
+      try { await salvarMeuNome(nome.trim()); aoSalvar(nome.trim()) } catch (e) { setErro((e as Error).message) }
     }}>
       <h2>{inicial ? 'Editar meu nome' : 'Como você quer aparecer nos relatórios?'}</h2>
       {inicial && <p className="dica">É o nome que aparece em "Em visita agora", nos rascunhos e como vistoriador(a) das próximas vistorias.</p>}
@@ -89,7 +92,7 @@ export default function App() {
   const [perfil, setPerfil] = useState<Perfil | null>(null)
   const [sessao, setSessao] = useState<boolean>(DEMO)
   const [carregando, setCarregando] = useState(!DEMO)
-  const [unidades, setUnidades] = useState<Unidade[]>(DEMO ? UNIDADES : [])
+  const [unidades, setUnidades] = useState<Unidade[]>(DEMO ? (escolasSemed as Unidade[]) : UNIDADES)
   const [vistorias, setVistorias] = useState<Vistoria[]>(DEMO ? lerDemo() : [])
   const [historico, setHistorico] = useState<VisitaAntiga[]>([])
   const [editandoNome, setEditandoNome] = useState(false)
@@ -117,7 +120,8 @@ export default function App() {
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [pendente, setPendente] = useState(false)
-  const [pedidos, setPedidos] = useState(0)
+  const [logoUrl, setLogoUrl] = useState('')
+  const [alertas, setAlertas] = useState(() => avisosSuportados() && Notification.permission)
   const [estilo, setEstilo] = useState<EstiloRelatorio>(() => {
     try { return (localStorage.getItem('estilo-relatorio') as EstiloRelatorio) || 'institucional' } catch { return 'institucional' }
   })
@@ -125,7 +129,7 @@ export default function App() {
   const fila = useRef<Promise<void>>(Promise.resolve())
   const [faltas, setFaltas] = useState<string[]>([])
 
-  const admin = !DEMO && perfil?.role === 'admin' && perfil.approved
+  const admin = !DEMO && perfil?.role === 'adm_operacao' && perfil.approved
   const unidadeAberta = unidades.find((u) => u.id === aberta?.unit_id)
   const bloqueada = aberta?.status === 'completed' && !DEMO && !admin
   // rascunho: quem começou ou a administração; relatório concluído: quem fez ou a administração
@@ -144,7 +148,18 @@ export default function App() {
     return () => window.removeEventListener('hashchange', f)
   }, [])
 
-  // sessão: o Firebase Auth entra aqui no Bloco 2 (no Bloco 1 o app roda só em demonstração)
+  // sessão do Firebase Auth
+  useEffect(() => {
+    if (DEMO) return
+    return aoMudarSessao((u) => { setSessao(Boolean(u)); if (!u) { setCarregando(false); setPerfil(null) } })
+  }, [])
+  // brasão do cabeçalho (config/logo_url), com a logo do Nosso Time quando vazio
+  useEffect(() => { if (sessao && !DEMO) void get(no('config', 'logo_url')).then((s) => setLogoUrl((s.val() as string) || '')).catch(() => undefined) }, [sessao])
+  // alertas no aparelho: inspeção começou ou foi concluída (de outras pessoas)
+  useEffect(() => {
+    if (DEMO || !perfil?.approved || alertas !== 'granted') return
+    return vigiarInspecoes(perfil.id, (id) => unidadesRef.current.find((u) => u.id === id)?.name ?? 'escola')
+  }, [perfil?.id, alertas])
 
   async function recarregar() {
     if (DEMO) return
@@ -159,10 +174,6 @@ export default function App() {
           // com o Drive ligado, só apaga do aparelho o que já subiu (nada se perde se o envio falhou)
           ? jaNoDrive(v.filter((x) => x.status === 'completed').map((x) => x.id)).then((ok) => limparFotosAntigas(v.filter((x) => ok.has(x.id))))
           : limparFotosAntigas(v))
-        if (p.role === 'admin') {
-          const { count } = await sb!.from('profiles').select('id', { count: 'exact', head: true }).eq('approved', false).eq('needs_code', false)
-          setPedidos(count ?? 0)
-        }
       }
     } catch (e) { setErro(e instanceof Error ? e.message : 'Falha ao carregar.') } finally { setCarregando(false) }
   }
@@ -241,12 +252,12 @@ export default function App() {
           try {
             // fotos que já subiram (registradas no relatório do Drive) não sobem de novo
             const comIds: Vistoria = { ...v, photos: fotos.map((m) => (m.drive || !rf?.[m.id] ? m : { ...m, drive: rf[m.id] })) }
-            setEnvio(`${u?.name ?? 'Relatório'}: enviando ao Drive…`)
+            setEnvio(`${u?.name ?? 'Relatório'}: enviando para a nuvem…`)
             const a = await enviarAoDrive(comIds, u, await gerarPdf(comIds, u), () => undefined)
             await salvarArquivosRelatorio(a)
             if (v.owner === perfil.id) await apagarFotosLocais(v)
             if (relatorioIdRef.current === v.id) setArquivos(a)
-            setAviso(`☁️ ${u?.name ?? 'Relatório'}: enviado ao Google Drive.`)
+            setAviso(`☁️ ${u?.name ?? 'Relatório'}: enviado para a nuvem.`)
           } catch { /* tenta de novo daqui a 3 minutos */ } finally { setEnvio('') }
         }
       } finally { reenviando.current = false }
@@ -309,9 +320,9 @@ export default function App() {
       await salvarArquivosRelatorio(a)
       setArquivos((atual) => (relatorioIdRef.current === v.id ? a : atual))
       await apagarFotosLocais(v)
-      setAviso(p.fotosSemArquivo ? `⚠️ ${nome}: no Drive, mas ${p.fotosSemArquivo} foto(s) não foram encontradas.` : `✅ ${nome}: relatório no Google Drive com todas as fotos.`)
+      setAviso(p.fotosSemArquivo ? `⚠️ ${nome}: na nuvem, mas ${p.fotosSemArquivo} foto(s) não foram encontradas.` : `✅ ${nome}: relatório na nuvem com todas as fotos.`)
     } catch {
-      setAviso(`☁️ ${nome}: sem internet agora. O app envia ao Drive sozinho quando a conexão voltar.`)
+      setAviso(`☁️ ${nome}: não foi para a nuvem agora. O app tenta de novo sozinho; as fotos ficam guardadas neste aparelho.`)
     } finally { setEnvio('') }
   }
   const relatorioIdRef = useRef(''); relatorioIdRef.current = relatorioId
@@ -327,8 +338,8 @@ export default function App() {
       setArquivos(a)
       await apagarFotosLocais(v)
       setAviso(p.fotosSemArquivo
-        ? `⚠️ Relatório no Drive, mas ${p.fotosSemArquivo} foto(s) não foram encontradas (nem no celular nem no Drive).`
-        : '✅ Relatório guardado no Google Drive com todas as fotos.')
+        ? `⚠️ Relatório na nuvem, mas ${p.fotosSemArquivo} foto(s) não foram encontradas (nem no celular nem na nuvem).`
+        : '✅ Relatório guardado na nuvem com todas as fotos.')
     })
   }
 
@@ -366,6 +377,7 @@ export default function App() {
   // ---- cada foto sobe para o Drive assim que é anexada: não depende de o celular guardar a foto
   const abertaRef = useRef<Vistoria | null>(null); abertaRef.current = aberta
   const vistoriasRef = useRef<Vistoria[]>([]); vistoriasRef.current = vistorias
+  const unidadesRef = useRef<Unidade[]>([]); unidadesRef.current = unidades
   useEffect(() => { document.body.dataset.ocupado = ocupado ? 'sim' : 'nao' }, [ocupado])
   async function subirFoto(vid: string, m: Midia, blob: Blob) {
     if (!DRIVE_LIGADO || DEMO) return
@@ -403,10 +415,14 @@ export default function App() {
         if (!original.type.startsWith('image/')) throw new Error('Só fotos podem ser anexadas (JPG, PNG, WebP ou HEIC).')
         if (original.size > LIMITE_BYTES) throw new Error('A foto passa de 50 MB.')
         setAviso(arquivos.length > 1 ? `Guardando ${n + 1} de ${arquivos.length}…` : 'Guardando a foto…')
-        const arq = await reduzirImagem(original)
+        // carimbo: data, hora, escola, ambiente e GPS desenhados na foto antes de guardar ou enviar
+        const onde = await localizacao()
+        const ambNome = base.rooms.find((r) => r.id === destino.roomId)?.name ?? 'Observação geral'
+        const agora = new Date()
+        const arq = await carimbar(original, unidades.find((u) => u.id === base.unit_id)?.name ?? '', ambNome, onde, agora)
         // a foto fica só neste aparelho até o PDF; não vai para servidor nenhum
         // toda foto pertence a um ambiente ou a uma observação
-        const m: Midia = { id: novoId(), type: arq.type, name: arq.name, caption: '', room: destino.roomId, obs: destino.obsId }
+        const m: Midia = { id: novoId(), type: arq.type, name: arq.name, caption: '', room: destino.roomId, obs: destino.obsId, lat: onde?.lat, lng: onde?.lng, tirada_em: agora.toISOString() }
         await midiaDemo(m.id, arq)
         atual = { ...atual, photos: [...(atual.photos ?? []), m] }
         setAberta(atual); setPendente(true)
@@ -421,7 +437,7 @@ export default function App() {
     const u = unidades.find((x) => x.id === v.unit_id)
     const rel = v.status === 'completed'
     if (!confirm(rel
-      ? `Excluir o relatório da vistoria em ${u?.name ?? 'unidade'} de ${dataBR(v.inspected_on)}? Ele sai do app (painel, ranking e lista). O PDF e as fotos continuam no Google Drive.`
+      ? `Excluir o relatório da vistoria em ${u?.name ?? 'unidade'} de ${dataBR(v.inspected_on)}? Ele sai do app (painel, ranking e lista). O PDF e as fotos continuam na nuvem.`
       : `Excluir o rascunho da vistoria em ${u?.name ?? 'unidade'}${v.owner && v.owner !== perfil?.id && v.inspector ? ` (de ${v.inspector})` : ''}? Não dá para desfazer.`)) return
     void executar(async () => {
       await excluirVistoria(v)
@@ -451,6 +467,7 @@ export default function App() {
       const partes = [
         ...lista.filter((k) => nomes[k]).map((k) => nomes[k]),
         ...(conta('s:') ? [plural(conta('s:'), 'a situação de 1 ambiente', 'a situação de # ambientes')] : []),
+        ...(conta('c:') ? [plural(conta('c:'), 'a categoria do problema de 1 ambiente péssimo', 'a categoria do problema de # ambientes péssimos')] : []),
                 ...(conta('f:') ? [plural(conta('f:'), 'foto em 1 ambiente regular/péssimo', 'foto em # ambientes regulares/péssimos')] : []),
         ...(conta('l:') ? [plural(conta('l:'), 'descrever 1 foto em 1 ambiente regular/péssimo', 'descrever 1 foto em # ambientes regulares/péssimos')] : []),
       ]
@@ -471,14 +488,13 @@ export default function App() {
       await gravar(v); setAberta(v); setPendente(false); setRelatorioId(v.id); ir('relatorios')
       concluida = v
     })
-    if (concluida) { setAviso('✓ Vistoria concluída. O relatório está indo para o Drive; pode seguir para a próxima unidade.'); void enviarEmSegundoPlano(concluida) }
+    if (concluida) { setAviso('✓ Inspeção concluída. O relatório está indo para a nuvem; pode seguir para a próxima escola.'); void enviarEmSegundoPlano(concluida) }
   }
 
   async function sair() {
     await executar(async () => {
       if (pendente && aberta && !bloqueada) { await gravar(aberta); setPendente(false) }
-      const { error } = await sb!.auth.signOut()
-      if (error) throw error
+      await sairDaConta()
       setAberta(null); setUnidades([]); setVistorias([]); setPerfil(null); setRelatorioId(''); ir('inicio')
     })
   }
@@ -486,8 +502,9 @@ export default function App() {
   /* ---------------------------------------------------------------- entrada, cadastro e aprovação */
   const cabecalho = (
     <header>
-      <img src={marca} alt={CFG.orgao_logo_alt} />
-      <span className="titulo-app"><b>{CFG.secretaria}</b><small>{CFG.vinculo} · {CFG.titulo}</small></span>
+      <img src={(sessao && logoUrl) || logoNossoTime} alt={sessao && logoUrl ? CFG.orgao_logo_alt : 'Nosso Time'} onError={(e) => { e.currentTarget.src = logoNossoTime }} />
+      <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Time Operação'}</b><small>{sessao ? CFG.titulo : 'Inspeção'}</small></span>
+      {!DEMO && sessao && perfil?.approved && alertas === 'default' && <button className="quiet alertas-btn" onClick={() => void ativarAvisos().then(() => setAlertas('granted')).catch((e: Error) => { setErro(e.message); setAlertas(Notification.permission) })}>🔔 Ativar Alertas</button>}
       <Instalar />
       <Aparencia />
       {!DEMO && sessao && perfil && <button className="quiet quem-btn" title="Editar meu nome" onClick={() => setEditandoNome(true)}>👤<span className="quem">{(perfil.name || perfil.email).split(/[ @]/)[0]}</span></button>}
@@ -538,7 +555,7 @@ export default function App() {
 
   function exportarCsv() {
     const cel = (t: string) => '"' + (/^[\s\u0000-\u001f]*[=+@-]/.test(t) ? "'" + t : t).replaceAll('"', '""') + '"'
-    const linhas = [['Unidade', 'Distrito', 'Data', 'Classificação da unidade', 'Ambiente', 'Situação', 'Problema descrito'],
+    const linhas = [['Unidade', 'Região', 'Data', 'Classificação da unidade', 'Ambiente', 'Situação', 'Problema descrito'],
       ...acoes.map(({ u, v, r }) => [u.name, u.district, v.inspected_on, resumir(v).nivel.nome, r.name, r.situacao ?? '', descricaoDoAmbiente(v, r)])]
     const url = URL.createObjectURL(new Blob(['﻿', linhas.map((l) => l.map(cel).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a'); a.href = url; a.download = 'ambientes-com-problema.csv'; a.click()
@@ -552,11 +569,12 @@ export default function App() {
       <div className="layout">
         <nav aria-label="Navegação principal">
           <button className={tela === 'inicio' ? 'active' : ''} onClick={() => ir('inicio')}><i aria-hidden="true">🏠</i>Início</button>
-          <button className={tela === 'unidades' ? 'active' : ''} onClick={() => ir('unidades')}><i aria-hidden="true">🏥</i>Unidades</button>
+          <button className={tela === 'unidades' ? 'active' : ''} onClick={() => ir('unidades')}><i aria-hidden="true">🏫</i>Escolas</button>
           {aberta && <button className={'aberta ' + (tela === 'vistoria' ? 'active' : '')} onClick={() => ir('vistoria')}><i aria-hidden="true">📝</i>Vistoria</button>}
           <button className={tela === 'painel' ? 'active' : ''} onClick={() => ir('painel')}><i aria-hidden="true">📊</i>Painel</button>
           <button className={tela === 'relatorios' ? 'active' : ''} onClick={() => { setRelatorioId(''); ir('relatorios') }}><i aria-hidden="true">📄</i>Relatórios</button>
-          {admin && <button className={tela === 'acessos' ? 'active' : ''} onClick={() => ir('acessos')}><i aria-hidden="true">👥</i>Acessos{pedidos > 0 && <span className="contador">{pedidos}</span>}</button>}
+          {admin && <button className={tela === 'escolas' ? 'active' : ''} onClick={() => ir('escolas')}><i aria-hidden="true">🗂️</i>Unidades / Escolas</button>}
+          {admin && <button className={tela === 'acessos' ? 'active' : ''} onClick={() => ir('acessos')}><i aria-hidden="true">👥</i>Acessos</button>}
         </nav>
         <main>
           {DEMO && <div className="banner no-print">Modo de demonstração · Use dados fictícios. As vistorias ficam neste navegador.</div>}
@@ -591,9 +609,9 @@ export default function App() {
           )}
           {erro && <div role="alert" className="error toast" onClick={() => setErro('')}>⚠️ {erro}<small>Toque para fechar</small></div>}
           {aviso && <div role="status" className="notice toast" onClick={() => setAviso('')}>{aviso}</div>}
-          {admin && pedidos > 0 && tela !== 'acessos' && <div className="banner no-print">{pedidos === 1 ? 'Há 1 pedido de acesso' : `Há ${pedidos} pedidos de acesso`} esperando a sua aprovação. <a href="#acessos" onClick={() => ir('acessos')}>Ver pedidos</a></div>}
 
-          {tela === 'acessos' && admin ? <Acessos unidades={unidades} euId={perfil!.id} aoMudar={(n) => setPedidos(n)} /> :
+          {tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} aoMudarLogo={setLogoUrl} /> :
+          tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
 
           tela === 'vistoria' && aberta && unidadeAberta ? (
             <Formulario v={aberta} u={unidadeAberta} ocupado={ocupado} bloqueada={bloqueada} pendente={pendente} mudar={mudar} faltas={faltas}
@@ -621,6 +639,7 @@ export default function App() {
                   {relatorio && (arquivos
                     ? <a className="btn primary" href={arquivos.pdf_url} target="_blank" rel="noopener noreferrer">📄 PDF</a>
                     : <button className="primary" disabled={ocupado} onClick={() => baixarPdf(relatorio)}>📄 PDF</button>)}
+                  {relatorio && <button onClick={() => abrirWhatsApp(resumoWhatsApp(relatorio, unidades.find((u) => u.id === relatorio.unit_id)))}>💬 Resumo WhatsApp</button>}
                   <button onClick={() => window.print()}>🖨️ Imprimir</button>
                 </div>
               </div>
@@ -630,7 +649,7 @@ export default function App() {
               ) : (
                 <>
                   <div className="panel filters no-print">
-                    <Campo label="Distrito"><select value={distrito} onChange={(e) => setDistrito(e.target.value)}><option value="">Todos</option>{distritos.map((d) => <option key={d}>{d}</option>)}</select></Campo>
+                    <Campo label="Região"><select value={distrito} onChange={(e) => setDistrito(e.target.value)}><option value="">Todos</option>{distritos.map((d) => <option key={d}>{d}</option>)}</select></Campo>
                     <Campo label="Unidade"><select value={fUnidade} onChange={(e) => setFUnidade(e.target.value)}><option value="">Todas</option>{unidades.map((u) => <option value={u.id} key={u.id}>{u.name}</option>)}</select></Campo>
                     <Campo label="Ambiente"><input value={fAmbiente} onChange={(e) => setFAmbiente(e.target.value)} /></Campo>
                     <Campo label="Situação do ambiente"><select value={fSituacao} onChange={(e) => setFSituacao(e.target.value)}><option value="">Regular e péssimo</option><option>Péssimo</option><option>Regular</option></select></Campo>
@@ -669,7 +688,7 @@ export default function App() {
             <>
               <div className="hero">
                 <p className="eyebrow">{CFG.secretaria.toUpperCase()} · {CFG.vinculo.toUpperCase()}</p>
-                <h1>{perfil?.name ? `Olá, ${perfil.name.split(' ')[0]}!` : 'Vistorias das unidades'}</h1>
+                <h1>{perfil?.name ? `Olá, ${perfil.name.split(' ')[0]}!` : 'Inspeção das escolas'}</h1>
                 <p>Inspeção das escolas da {CFG.rede}. Escolha a unidade e toque em <b>Nova vistoria</b>; tudo é salvo sozinho enquanto você preenche.</p>
               </div>
               {!DEMO && perfil && !perfil.name && <PedirNome aoSalvar={(n) => setPerfil({ ...perfil, name: n })} />}
@@ -727,17 +746,18 @@ export default function App() {
                 <Atalho ic="🏆" t="Ranking" n={String(rank.filter((l) => l.resumo.nivel.nome === 'Péssima').length)} e="Unidades em pior situação (🔴 péssimas)" onClick={() => abrirPainel('ranking')} />
                 <Atalho ic="⚠️" t="Principais problemas" n={String(problemasRede)} e="Ambientes com mais problemas na rede" onClick={() => abrirPainel('problemas')} />
                 <Atalho ic="🚨" t="Ambientes péssimos" n={String(imediatas)} e="O que precisa ser resolvido primeiro" onClick={() => abrirPainel('imediatas')} alerta={imediatas > 0} />
-                <Atalho ic="🗺️" t="Por distrito" n={String(new Set(rank.map((l) => l.unidade.district)).size) + '/8'} e="Situação de cada distrito sanitário" onClick={() => abrirPainel('distritos')} />
+                <Atalho ic="🗺️" t="Por região" n={String(new Set(rank.map((l) => l.unidade.district)).size) + '/' + distritos.length} e="Situação de cada região (RA)" onClick={() => abrirPainel('distritos')} />
                 <Atalho ic="📭" t="Sem vistoria" n={String(unidades.length - rank.length)} e="Unidades que ainda não foram vistoriadas" onClick={() => abrirPainel('sem')} />
                 <Atalho ic="📄" t="Relatórios" n={String(concluidas.length)} e="Vistorias concluídas, para imprimir em PDF" onClick={() => { setRelatorioId(''); ir('relatorios') }} />
-                {admin && <Atalho ic="👥" t="Acessos" n={String(pedidos)} e="Pedidos de acesso para aprovar" onClick={() => ir('acessos')} alerta={pedidos > 0} />}
+                {admin && <Atalho ic="🗂️" t="Unidades / Escolas" n={String(unidades.length)} e="Importar, editar e arquivar escolas" onClick={() => ir('escolas')} />}
+                {admin && <Atalho ic="👥" t="Acessos" n="" e="Convites e perfis da equipe" onClick={() => ir('acessos')} />}
               </div>
               <h2 id="lista-unidades" className="titulo-lista">Unidades <small>{filtradas.length}</small></h2>
               <div className="panel busca">
-                <input type="search" className="busca-campo" placeholder="🔎 Buscar por nome, bairro, CNES ou endereço" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar unidade" />
-                <div className="chips" role="group" aria-label="Distrito">
-                  <button className={'chip' + (!distrito ? ' ativo' : '')} onClick={() => setDistrito('')}>Todos os distritos</button>
-                  {distritos.map((d) => <button key={d} className={'chip' + (distrito === d ? ' ativo' : '')} onClick={() => setDistrito(distrito === d ? '' : d)}>Distrito {d}</button>)}
+                <input type="search" className="busca-campo" placeholder="🔎 Buscar por nome, bairro, INEP ou endereço" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar unidade" />
+                <div className="chips" role="group" aria-label="Região">
+                  <button className={'chip' + (!distrito ? ' ativo' : '')} onClick={() => setDistrito('')}>Todas as regiões</button>
+                  {distritos.sort().map((d) => <button key={d} className={'chip' + (distrito === d ? ' ativo' : '')} onClick={() => setDistrito(distrito === d ? '' : d)}>{d}</button>)}
                 </div>
                 <div className="chips" role="group" aria-label="Situação">
                   {[['', 'Todas'], ['nunca', 'Nunca vistoriadas'], ['rascunho', 'Com rascunho'], ['critica', 'Situação péssima ou regular']].map(([k, t]) => (
@@ -754,10 +774,10 @@ export default function App() {
                   const ultima = dela.find((v) => v.status === 'completed')
                   return (
                     <article className={'panel unit' + (ultima ? ' nivel-' + resumir(ultima).nivel.classe : '')} key={u.id}>
-                      <div className="row"><Selo value={u.kind} /><span>Distrito {u.district}</span></div>
+                      <div className="row"><Selo value={u.kind} /><span>{u.district}</span></div>
                       <h3>{u.name}</h3>
                       <p>{u.address}</p>
-                      <p>CNES {u.cnes || 'pendente'}{u.status && ' · ' + u.status}</p>
+                      {(u.cnes || u.email) && <p>{u.cnes && 'INEP ' + u.cnes}{u.cnes && u.email && ' · '}{u.email}</p>}
                       {ultima && <p>Última vistoria: {dataBR(ultima.inspected_on)} · <span className={'nivel ' + resumir(ultima).nivel.classe}>Situação {resumir(ultima).nivel.nome.toLowerCase()}</span></p>}
                       {emVisita.find((x) => x.unit_id === u.id) && <p className="em-visita">🟢 Em visita agora: {emVisita.find((x) => x.unit_id === u.id)!.inspector}</p>}
                       <div className="row">

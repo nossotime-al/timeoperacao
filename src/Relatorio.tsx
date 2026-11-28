@@ -78,6 +78,13 @@ export function Relatorio({ vistoria: v, unidade: u, estilo, remotas }: { vistor
         <p className="rel-regra">Critério: {REGRA_CLASSIFICACAO} Índice: 0 = todos os ambientes bons; 100 = todos péssimos.</p>
       </section>
 
+      {v.rooms.some((a) => a.situacao === 'Péssimo') && (
+        <section className="rel-alerta-critico" role="alert">
+          <strong>🚨 ALERTA CRÍTICO · {v.rooms.filter((a) => a.situacao === 'Péssimo').length} ambiente(s) péssimo(s)</strong>
+          <ul>{v.rooms.filter((a) => a.situacao === 'Péssimo').map((a) => <li key={a.id}><b>{a.name}</b>{a.categoria_problema && <> · {a.categoria_problema}</>}</li>)}</ul>
+        </section>
+      )}
+
       <section className="rel-bloco">
         <h2>3. Situação de cada ambiente</h2>
         <table className="rel-tabela">
@@ -89,7 +96,7 @@ export function Relatorio({ vistoria: v, unidade: u, estilo, remotas }: { vistor
                 <tr key={amb.id} className={'sit-' + (amb.situacao ? semAcento(amb.situacao) : 'nada')}>
                   <td><strong>{amb.name}</strong></td>
                   <td className="sit-cel">{amb.situacao ? `${amb.situacao === 'Bom' ? '🟢' : amb.situacao === 'Regular' ? '🟡' : '🔴'} ${amb.situacao}` : '—'}</td>
-                  <td>{descricaoDoAmbiente(v, amb) || (amb.situacao === 'Bom' ? 'Sem problemas.' : '—')}{imp && <><br /><small className="p-causa">O que causa: {imp}</small></>}</td>
+                  <td>{amb.situacao === 'Péssimo' && amb.categoria_problema && <b className="cat-problema">[{amb.categoria_problema}] </b>}{descricaoDoAmbiente(v, amb) || (amb.situacao === 'Bom' ? 'Sem problemas.' : '—')}{imp && <><br /><small className="p-causa">O que causa: {imp}</small></>}</td>
                 </tr>
               )
             })}

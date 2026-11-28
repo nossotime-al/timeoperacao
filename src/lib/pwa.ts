@@ -1,4 +1,6 @@
-import { sb } from './armazenamento'
+import { onChildAdded, onChildChanged } from 'firebase/database'
+import { no } from './firebase'
+import type { Vistoria } from './modelo'
 
 /* ---------------------------------------------------------------- instalação como aplicativo */
 type ConviteInstalacao = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
@@ -43,36 +45,43 @@ export function passosInstalacao(): string {
   return 'Abra o endereço no Chrome, no Edge ou no Safari e use a opção “Instalar” ou “Adicionar à tela inicial” do menu.'
 }
 
-/* ---------------------------------------------------------------- avisos de novos pedidos (administração) */
-export const avisosSuportados = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+/* ---------------------------------------------------------------- Ativar Alertas (Manual v17.1) */
+/*
+ * Sem bloqueio de tela nem vibração em loop. O pedido de permissão só acontece no toque do usuário
+ * no botão "Ativar Alertas" (regra da Apple para o iPhone). Os avisos aparecem pelo service worker
+ * quando uma inspeção começa ou é concluída, enquanto o app estiver aberto ou em segundo plano.
+ */
+export const avisosSuportados = () => 'Notification' in window && 'serviceWorker' in navigator
+export const avisosAtivos = async () => avisosSuportados() && Notification.permission === 'granted'
+export const avisosBloqueados = () => avisosSuportados() && Notification.permission === 'denied'
 
-function chaveBytes(base64url: string) {
-  const b = atob(base64url.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((base64url.length + 3) % 4))
-  return Uint8Array.from(b, (c) => c.charCodeAt(0))
-}
-const paraBase64url = (buf: ArrayBuffer | null) =>
-  buf ? btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : ''
-
-export async function avisosAtivos(): Promise<boolean> {
-  if (!avisosSuportados() || Notification.permission !== 'granted') return false
-  const reg = await navigator.serviceWorker.getRegistration()
-  return Boolean(await reg?.pushManager.getSubscription())
-}
-
-/** Pede permissão, assina os avisos deste aparelho e guarda a assinatura no banco. */
+/** Chamado direto no clique do botão. */
 export async function ativarAvisos() {
   if (!avisosSuportados()) throw new Error(ehIos && !instalado()
-    ? 'No iPhone, os avisos só funcionam com o app instalado na Tela de Início. Instale e abra pelo ícone.'
-    : 'Este navegador não recebe avisos.')
+    ? 'No iPhone, os alertas só funcionam com o app instalado na Tela de Início. Instale e abra pelo ícone.'
+    : 'Este navegador não mostra alertas.')
   const permissao = await Notification.requestPermission()
-  if (permissao !== 'granted') throw new Error('Os avisos foram bloqueados. Libere as notificações deste site nos ajustes do celular.')
-  const { data: chave, error } = await sb!.rpc('vapid_public_key')
-  if (error || !chave) throw new Error('Os avisos ainda não estão configurados no servidor. Tente de novo em alguns minutos.')
+  if (permissao !== 'granted') throw new Error('Os alertas foram bloqueados. Libere as notificações deste site nos ajustes do celular.')
+  await mostrar('Alertas ativados', 'Você vai ser avisado quando uma inspeção começar ou for concluída.')
+}
+
+async function mostrar(titulo: string, corpo: string) {
   const reg = await navigator.serviceWorker.ready
-  const assinatura = (await reg.pushManager.getSubscription())
-    ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveBytes(chave as string).buffer as ArrayBuffer }))
-  const { error: e2 } = await sb!.from('push_subscriptions').upsert({
-    endpoint: assinatura.endpoint, p256dh: paraBase64url(assinatura.getKey('p256dh')), auth: paraBase64url(assinatura.getKey('auth')),
-  })
-  if (e2) throw new Error(e2.message)
+  await reg.showNotification(titulo, { body: corpo, icon: './icones/icone-192.png', badge: './icones/icone-192.png', tag: titulo + corpo })
+}
+
+/** Escuta as inspeções e avisa sobre as de outras pessoas. Devolve a função que para de escutar. */
+export function vigiarInspecoes(euId: string, nomeDaUnidade: (id: number) => string): () => void {
+  const inicio = Date.now()
+  const novo = (v: Vistoria) => Date.parse(v.updated_at ?? '') > inicio
+  const visto = new Map<string, string>()
+  const tratar = (v: Vistoria) => {
+    if (!v || v.owner === euId || Notification.permission !== 'granted' || !novo(v)) return
+    const antes = visto.get(v.id); visto.set(v.id, v.status)
+    if (v.status === 'draft' && !antes) void mostrar('Inspeção começou', `${v.inspector || 'Inspetor(a)'} · ${nomeDaUnidade(v.unit_id)}`)
+    if (v.status === 'completed' && antes !== 'completed') void mostrar('Inspeção concluída', `${v.inspector || 'Inspetor(a)'} · ${nomeDaUnidade(v.unit_id)}`)
+  }
+  const a = onChildAdded(no('inspecoes'), (s) => tratar(s.val() as Vistoria))
+  const b = onChildChanged(no('inspecoes'), (s) => tratar(s.val() as Vistoria))
+  return () => { a(); b() }
 }

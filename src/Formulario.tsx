@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  AMBIENTES_SUGERIDOS, SITUACOES, TIPOS_ACEITOS, fotosDaObservacao, fotosDoAmbiente, linkMapa, novoId, precisaFoto,
+  AMBIENTES_SUGERIDOS, CATEGORIAS_PROBLEMA, SITUACOES, TIPOS_ACEITOS, fotosDaObservacao, fotosDoAmbiente, linkMapa, novoId, precisaFoto,
   type Ambiente, type Midia, type Observacao, type Unidade, type Vistoria,
 } from './lib/modelo'
 import { Campo, Selo, VerMidia } from './ui'
@@ -14,14 +14,16 @@ type Props = {
   salvar: () => void; concluir: () => void; excluir?: () => void; faltas?: string[]
 }
 
-const QUEM = ['Funcionário(a)', 'Agente de saúde', 'Gestor(a) da unidade', 'Paciente', 'Vistoriador(a)']
+const QUEM = ['Diretor(a)', 'Professor(a)', 'Funcionário(a)', 'Merendeira', 'Vigilante', 'Inspetor(a)']
 const COR: Record<string, string> = { Bom: '🟢', Regular: '🟡', 'Péssimo': '🔴' }
 
 /** O que ainda falta num ambiente para poder concluir (vazio = pronto). */
 export function faltasDoAmbiente(v: Vistoria, amb: Ambiente): string[] {
   const f: string[] = []
   if (!amb.situacao) f.push('s:' + amb.id)
-  // Fotos, descrições e comentário são sempre opcionais (inclusive em Regular e Péssimo). Só a situação é pedida.
+  // Péssimo pede a categoria do problema (prepara o cruzamento de reincidência da Fase 3)
+  if (amb.situacao === 'Péssimo' && !amb.categoria_problema) f.push('c:' + amb.id)
+  // Fotos, descrições e comentário são opcionais.
   return f
 }
 /** Observação é toda opcional (texto e fotos). */
@@ -49,7 +51,7 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
   }, [faltas])
 
   const atual = v.rooms.find((r) => r.id === abertoAmb)
-  const sugeridos = [...AMBIENTES_SUGERIDOS, ...(u.kind === 'CAPS' ? ['Sala de convivência', 'Dormitório'] : [])]
+  const sugeridos = AMBIENTES_SUGERIDOS
   const fotos = v.photos ?? []
   const observacoes = v.observacoes ?? []
 
@@ -62,7 +64,7 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
   function adicionarAmbiente(nome: string) {
     let final = nome.trim()
     if (!final) return
-    // "Consultório 01" repetido vira "Consultório 02", "03"...
+    // "Sala de Aula 01" repetida vira "Sala de Aula 02", "03"...
     const base = final.replace(/\s*\d+$/, '')
     if (v.rooms.some((r) => r.name === final)) {
       const n = v.rooms.filter((r) => r.name.replace(/\s*\d+$/, '') === base).length + 1
@@ -120,12 +122,12 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
         <div className="chips quebra">
           {QUEM.map((q) => <button key={q} className={'chip' + (o.quem === q ? ' ativo' : '')} onClick={() => trocarObs({ ...o, quem: o.quem === q ? '' : q })}>{q}</button>)}
         </div>
-        <Campo label="Nome ou função (opcional)"><input value={QUEM.includes(o.quem) ? '' : o.quem} placeholder="Ex.: Maria, enfermeira" onChange={(e) => trocarObs({ ...o, quem: e.target.value })} /></Campo>
+        <Campo label="Nome ou função (opcional)"><input value={QUEM.includes(o.quem) ? '' : o.quem} placeholder="Ex.: Maria, coordenadora" onChange={(e) => trocarObs({ ...o, quem: e.target.value })} /></Campo>
         <Campo label="Observação">
-          <textarea value={o.texto} placeholder="Ex.: falta de insumos há duas semanas; a geladeira de vacinas desliga à noite" onChange={(e) => trocarObs({ ...o, texto: e.target.value })} />
+          <textarea value={o.texto} placeholder="Ex.: falta água à tarde; o ventilador da sala 3 parou há duas semanas" onChange={(e) => trocarObs({ ...o, texto: e.target.value })} />
         </Campo>
         <div className="row">{botaoFoto({ obsId: o.id, roomId: o.room }, '📎 Anexar foto')}</div>
-        {listaFotos(fotosObs, 'Ex.: caixa de insumos vazia')}
+        {listaFotos(fotosObs, 'Ex.: caixa d’água sem tampa')}
       </article>
     )
   })
@@ -174,14 +176,14 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
         {!atual ? (
           <div className="panel">
             <h2 className="passo">Em que ambiente você está?</h2>
-            <p className="dica">Toque no ambiente. Se ele não estiver na lista, crie com o nome que é usado na unidade.</p>
+            <p className="dica">Toque no ambiente. Se ele não estiver na lista, crie com o nome que é usado na escola.</p>
             <div className="chips quebra">
               {sugeridos.filter((a) => !v.rooms.some((r) => r.name === a)).map((a) => <button key={a} className="chip" onClick={() => adicionarAmbiente(a)}>{a}</button>)}
             </div>
             <div className="criar-amb">
               <label htmlFor="novo-amb"><b>➕ Criar ambiente</b></label>
               <div className="row outro">
-                <input id="novo-amb" value={outro} placeholder="Ex.: Sala de curativo, Triagem, Almoxarifado" onChange={(e) => setOutro(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') adicionarAmbiente(outro) }} />
+                <input id="novo-amb" value={outro} placeholder="Ex.: Sala de vídeo, Brinquedoteca, Berçário" onChange={(e) => setOutro(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') adicionarAmbiente(outro) }} />
                 <button className="primary" disabled={!outro.trim()} onClick={() => adicionarAmbiente(outro)}>Criar</button>
               </div>
             </div>
@@ -228,6 +230,16 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
                       onClick={() => trocarAmbiente({ ...amb, situacao: amb.situacao === b.s ? undefined : b.s })}>{b.t}</button>
                   ))}
                 </div>
+                {amb.situacao === 'Péssimo' && (
+                  <div className={'categoria-bloco' + (falta('c:' + amb.id) ? ' falta' : '')}>
+                    <p className="rotulo">🚨 Qual é o problema principal?</p>
+                    {falta('c:' + amb.id) && <em className="falta-msg">Escolha a categoria para concluir</em>}
+                    <div className="chips quebra" role="group" aria-label="Categoria do problema">
+                      {CATEGORIAS_PROBLEMA.map((c) => <button key={c} className={'chip' + (amb.categoria_problema === c ? ' ativo pessimo' : '')}
+                        onClick={() => trocarAmbiente({ ...amb, categoria_problema: amb.categoria_problema === c ? undefined : c })}>{c}</button>)}
+                    </div>
+                  </div>
+                )}
                 {ruim && <p className="aviso-obrig">Situação {amb.situacao?.toLowerCase()}: se puder, <b>anexe uma foto</b> e <b>escreva o que está ruim</b>. Ajuda no relatório, mas não é obrigatório.</p>}
               </div>
 
@@ -244,7 +256,7 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
                   {botaoFoto({ roomId: amb.id }, '📷 Adicionar foto', '')}
                 </div>
                 {falta('f:' + amb.id) && <em className="falta-msg">Anexe pelo menos uma foto para concluir</em>}
-                <p className="dica">Fotos opcionais. Pode anexar quantas quiser. Evite fotografar pacientes, prontuários ou telas.</p>
+                <p className="dica">Fotos opcionais. Cada foto sai com data, hora, escola e GPS. Evite fotografar o rosto de alunos.</p>
                 {listaFotos(fotosAmb, 'Ex.: mofo no canto do teto, perto da janela')}
               </div>
 
@@ -272,7 +284,7 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
             <h2 className="passo">💬 Observações gerais da visita <small>{observacoes.filter((o) => !o.room).length}</small></h2>
             <button className="primary" onClick={() => novaObs()}>＋ Observação geral</button>
           </div>
-          <p className="dica">Opcional. Registre outras demandas e situações da unidade, relatadas por funcionários, agentes ou gestores. Crie quantas quiser e remova quando não precisar mais.</p>
+          <p className="dica">Opcional. Registre outras demandas e situações da escola, relatadas pela direção, professores ou funcionários. Crie quantas quiser e remova quando não precisar mais.</p>
           {listaObs(observacoes.filter((o) => !o.room), 'Observação geral')}
         </section>
 

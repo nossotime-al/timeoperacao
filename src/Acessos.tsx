@@ -1,122 +1,114 @@
 import { useEffect, useState } from 'react'
-import { carregarAcessos, removerUsuario, salvarAcesso, sb, type Atribuicao } from './lib/armazenamento'
-import { ativarAvisos, avisosAtivos, avisosSuportados, ehIos, instalado } from './lib/pwa'
-import type { Perfil, Unidade } from './lib/modelo'
+import { set } from 'firebase/database'
+import { carregarUsuarios, mudarUsuario } from './lib/armazenamento'
+import { apagarConvite, carregarConvites, conviteValido, criarConvite, redefinirSenha, revogarConvite, type Convite } from './lib/acesso'
+import { no, traduzirErro } from './lib/firebase'
+import { PAPEIS, type Papel, type Perfil } from './lib/modelo'
 
-/** Administração: aprova pedidos de acesso (quem é aprovado vistoria qualquer unidade). */
-export function Acessos({ unidades, euId, aoMudar }: { unidades: Unidade[]; euId: string; aoMudar: (pendentes: number) => void }) {
-  const [perfis, setPerfis] = useState<Perfil[]>([])
-  const [atrib, setAtrib] = useState<Atribuicao[]>([])
-  const [aberto, setAberto] = useState('')
+const nomePapel = (p: Papel) => PAPEIS.find((x) => x.p === p)?.t ?? p
+const quando = (n?: number) => (n ? new Date(n).toLocaleString('pt-BR', { timeZone: 'America/Maceio', dateStyle: 'short', timeStyle: 'short' }) : '')
+
+/** ADM: convites de uso único, perfis, desativação e redefinição de senha. Ninguém vê senha nenhuma. */
+export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAtual: string; aoMudarLogo: (url: string) => void }) {
+  const [usuarios, setUsuarios] = useState<Perfil[]>([])
+  const [convites, setConvites] = useState<Convite[]>([])
+  const [papel, setPapel] = useState<Papel>('inspetor')
+  const [horas, setHoras] = useState<48 | 72>(48)
+  const [nomeConvidado, setNomeConvidado] = useState('')
+  const [link, setLink] = useState('')
+  const [logo, setLogo] = useState(logoAtual)
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
+  const [ocupado, setOcupado] = useState(false)
 
-  async function carregar() {
-    try {
-      const r = await carregarAcessos(); setPerfis(r.perfis); setAtrib(r.atribuicoes)
-      aoMudar(r.perfis.filter((p) => !p.approved && !p.needs_code).length)
-    } catch (e) { setErro((e as Error).message) }
+  async function executar(f: () => Promise<void>) {
+    setOcupado(true); setErro(''); setAviso('')
+    try { await f() } catch (e) { setErro(traduzirErro(e)) } finally { setOcupado(false) }
   }
-  useEffect(() => {
-    void carregar()
-    // pedidos novos aparecem na hora, sem recarregar
-    const canal = sb!.channel('pedidos').on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => void carregar()).subscribe()
-    return () => { void sb!.removeChannel(canal) }
-  }, [])
+  async function carregar() { const [u, c] = await Promise.all([carregarUsuarios(), carregarConvites()]); setUsuarios(u); setConvites(c) }
+  useEffect(() => { void executar(carregar) }, [])
 
-  const pendentes = perfis.filter((p) => !p.approved && !p.needs_code)
+  const abertos = convites.filter(conviteValido)
+  const texto = `Você foi convidado(a) para o Time Operação · Inspeção. Crie seu acesso por este link (vale uma vez só, até ${quando(Date.now() + horas * 3600e3)}): ${link}`
   return (
     <>
       <div className="heading"><div><p className="eyebrow">ADMINISTRAÇÃO</p><h1>Acessos</h1>
-        <p>Aprove quem pode usar o aplicativo. Quem for aprovado pode vistoriar qualquer unidade.</p></div></div>
+        <p>A entrada no app é só por convite. Cada link vale uma vez e vence sozinho.</p></div></div>
       {erro && <div role="alert" className="error">{erro}</div>}
       {aviso && <div role="status" className="notice">{aviso}</div>}
-      <Avisos />
-      <div className="stats">
-        <div><strong>{pendentes.length}</strong><span>Aguardando aprovação</span></div>
-        <div><strong>{perfis.filter((p) => p.approved).length}</strong><span>Com acesso</span></div>
-        <div><strong>{perfis.filter((p) => p.role === 'admin' && p.approved).length}</strong><span>Administração</span></div>
-      </div>
-      {perfis.map((p) => (
-        <EditorAcesso key={p.id} perfil={p} eu={p.id === euId} unidades={unidades}
-          marcadas={atrib.filter((a) => a.user_id === p.id).map((a) => a.unit_id)}
-          aberto={aberto === p.id} abrir={() => setAberto(aberto === p.id ? '' : p.id)}
-          salvo={(msg) => { setAviso(msg); setErro(''); void carregar() }} falhou={(m) => setErro(m)} />
-      ))}
+
+      <section className="panel">
+        <h2>➕ Novo convite</h2>
+        <div className="grid">
+          <label className="field">Nome da pessoa (opcional)<input value={nomeConvidado} onChange={(e) => setNomeConvidado(e.target.value)} placeholder="Já aparece preenchido no cadastro" /></label>
+          <label className="field">Perfil<select value={papel} onChange={(e) => setPapel(e.target.value as Papel)}>
+            {PAPEIS.filter((x) => x.p !== 'operador_chamados').map((x) => <option key={x.p} value={x.p}>{x.t}</option>)}
+          </select></label>
+          <label className="field">Validade<select value={horas} onChange={(e) => setHoras(Number(e.target.value) as 48 | 72)}>
+            <option value={48}>48 horas</option><option value={72}>72 horas</option>
+          </select></label>
+        </div>
+        <button className="primary" disabled={ocupado} onClick={() => void executar(async () => {
+          setLink(await criarConvite(papel, horas, nomeConvidado.trim())); setNomeConvidado(''); await carregar()
+        })}>Gerar link de convite</button>
+        {link && (
+          <div className="convite-pronto">
+            <p><b>Link pronto.</b> Mande só para a pessoa convidada. Ele não aparece de novo depois que você sair desta tela.</p>
+            <input readOnly value={link} onFocus={(e) => e.target.select()} />
+            <div className="row">
+              <button onClick={() => void navigator.clipboard.writeText(link).then(() => setAviso('Link copiado.'))}>📋 Copiar</button>
+              <a className="btn primary" href={'https://wa.me/?text=' + encodeURIComponent(texto)} target="_blank" rel="noopener noreferrer">Enviar pelo WhatsApp</a>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="panel">
+        <h2>Convites em aberto <small>{abertos.length}</small></h2>
+        {!abertos.length && <p className="dica">Nenhum convite esperando uso.</p>}
+        {abertos.map((c) => (
+          <div className="linha" key={c.hash}>
+            <div><strong>{c.nome_sugerido || 'Convite'}</strong> · {nomePapel(c.role)}<small>Vence em {quando(c.expira_em)}</small></div>
+            <button className="excluir" disabled={ocupado} onClick={() => void executar(async () => { await revogarConvite(c.hash); await carregar(); setAviso('Convite revogado.') })}>Revogar</button>
+          </div>
+        ))}
+        {convites.length > abertos.length && (
+          <details><summary>Usados, vencidos ou revogados ({convites.length - abertos.length})</summary>
+            {convites.filter((c) => !conviteValido(c)).map((c) => (
+              <div className="linha" key={c.hash}>
+                <div>{c.nome_sugerido || 'Convite'} · {nomePapel(c.role)}<small>{c.usado ? `Usado em ${quando(c.usado_em)}` : c.revogado ? 'Revogado' : `Venceu em ${quando(c.expira_em)}`}</small></div>
+                <button className="quiet" disabled={ocupado} onClick={() => void executar(async () => { await apagarConvite(c.hash); await carregar() })}>Apagar</button>
+              </div>
+            ))}
+          </details>
+        )}
+      </section>
+
+      <section className="panel">
+        <h2>Pessoas com acesso <small>{usuarios.filter((u) => u.ativo).length}</small></h2>
+        {usuarios.map((u) => (
+          <article className={'linha usuario' + (u.ativo ? '' : ' inativo')} key={u.id}>
+            <div><strong>{u.name || u.email}</strong>{u.id === euId && ' (você)'}<small>{u.email}{u.ativo ? '' : ' · desativado'}</small></div>
+            <select aria-label="Perfil" value={u.role} disabled={ocupado || u.id === euId}
+              onChange={(e) => void executar(async () => { await mudarUsuario(u.id, { role: e.target.value as Papel, escopo_tela: e.target.value === 'operador_chamados' ? 'chamados' : e.target.value === 'adm_operacao' ? 'ambos' : 'inspecao' }); await carregar() })}>
+              {PAPEIS.map((x) => <option key={x.p} value={x.p}>{x.t}</option>)}
+            </select>
+            <button disabled={ocupado} onClick={() => void executar(async () => { await redefinirSenha(u.email); setAviso(`Link de nova senha enviado para ${u.email}.`) })}>🔑 Redefinir senha</button>
+            {u.id !== euId && <button className={u.ativo ? 'excluir' : ''} disabled={ocupado}
+              onClick={() => { if (!u.ativo || confirm(`Desativar o acesso de ${u.name || u.email}? As inspeções dela continuam no app.`)) void executar(async () => { await mudarUsuario(u.id, { ativo: !u.ativo }); await carregar() }) }}>
+              {u.ativo ? 'Desativar' : 'Reativar'}</button>}
+          </article>
+        ))}
+      </section>
+
+      <section className="panel">
+        <h2>Brasão no cabeçalho</h2>
+        <p className="dica">Endereço da imagem do brasão da Prefeitura ou da SEMED. Vazio = logo do Nosso Time.</p>
+        <div className="row">
+          <input className="busca-campo" style={{ flex: 1 }} value={logo} onChange={(e) => setLogo(e.target.value)} placeholder="https://… ou ./marca-prefeitura.png" />
+          <button disabled={ocupado} onClick={() => void executar(async () => { await set(no('config', 'logo_url'), logo.trim()); aoMudarLogo(logo.trim()); setAviso('Brasão atualizado.') })}>Salvar</button>
+        </div>
+      </section>
     </>
-  )
-}
-
-function EditorAcesso(props: {
-  perfil: Perfil; eu: boolean; unidades: Unidade[]; marcadas: number[]; aberto: boolean
-  abrir: () => void; salvo: (m: string) => void; falhou: (m: string) => void
-}) {
-  const { perfil, eu } = props
-  const [aprovado, setAprovado] = useState(perfil.approved)
-  const [papel, setPapel] = useState(perfil.role)
-  const [ocupado, setOcupado] = useState(false)
-
-  async function salvar() {
-    setOcupado(true)
-    try {
-      await salvarAcesso({ ...perfil, approved: aprovado, role: papel }, [])
-      props.salvo(`Acesso de ${perfil.email} salvo.`)
-    } catch (e) { props.falhou((e as Error).message) } finally { setOcupado(false) }
-  }
-
-  async function remover() {
-    if (!confirm(`Remover ${perfil.name || perfil.email}?\n\nA pessoa perde o acesso e a conta é apagada. Os rascunhos dela são excluídos; os relatórios já concluídos continuam. Não dá para desfazer.`)) return
-    setOcupado(true)
-    try { await removerUsuario(perfil.id); props.salvo(`${perfil.name || perfil.email} foi removido(a).`) }
-    catch (e) { props.falhou((e as Error).message) } finally { setOcupado(false) }
-  }
-
-  return (
-    <article className="panel">
-      <div className="heading">
-        <div><h3>{perfil.name || perfil.email}</h3>{perfil.name && <small>{perfil.email} </small>}
-          <span className={'badge ' + (perfil.approved ? '' : 'priority')}>{perfil.needs_code ? 'Aguardando código' : perfil.approved ? (perfil.role === 'admin' ? 'Administração' : 'Com acesso') : 'Aguardando aprovação'}</span>
-</div>
-        <button onClick={props.abrir}>{props.aberto ? 'Fechar' : 'Editar'}</button>
-      </div>
-      {props.aberto && (eu ? <p>Esta é a sua conta. Outra pessoa da administração pode alterá-la.</p> : (
-        <fieldset className="plain" disabled={ocupado}>
-          <div className="grid">
-            <label className="field">Situação<select value={aprovado ? 'sim' : 'nao'} onChange={(e) => setAprovado(e.target.value === 'sim')}><option value="sim">Aprovado</option><option value="nao">Sem acesso</option></select></label>
-            <label className="field">Papel<select value={papel} onChange={(e) => setPapel(e.target.value as Perfil['role'])}><option value="inspector">Vistoriador</option><option value="admin">Administração (aprova acessos)</option></select></label>
-          </div>
-          <div className="row"><button className="primary" onClick={() => void salvar()}>Salvar acesso</button></div>
-          <div className="remover-usuario">
-            <button className="excluir" onClick={() => void remover()}>🗑️ Remover usuário</button>
-            <small>A conta deixa de existir e os rascunhos dela são apagados. Os relatórios concluídos continuam no app.</small>
-          </div>
-        </fieldset>
-      ))}
-    </article>
-  )
-}
-
-/** Avisos no celular quando chega um pedido de acesso. */
-function Avisos() {
-  const [ativos, setAtivos] = useState(false)
-  const [msg, setMsg] = useState('')
-  const [ocupado, setOcupado] = useState(false)
-  useEffect(() => { void avisosAtivos().then(setAtivos) }, [])
-  const precisaInstalar = ehIos && !instalado()
-  return (
-    <div className="panel aviso-celular">
-      <h3>🔔 Avisos de novos pedidos</h3>
-      {ativos ? <p>Este aparelho recebe um aviso sempre que alguém pedir acesso.</p>
-        : precisaInstalar ? <p>No iPhone, primeiro instale o app pelo botão <b>📲 Instalar app</b> no topo e abra pelo ícone. Depois volte aqui e ative os avisos.</p>
-          : avisosSuportados() ? <p>Ative para receber um aviso no celular sempre que alguém pedir acesso.</p>
-            : <p>Este navegador não recebe avisos. Use o Chrome no Android ou o app instalado no iPhone.</p>}
-      {msg && <p className="error">{msg}</p>}
-      {!ativos && !precisaInstalar && avisosSuportados() && (
-        <button className="primary" disabled={ocupado} onClick={async () => {
-          setOcupado(true); setMsg('')
-          try { await ativarAvisos(); setAtivos(true) } catch (e) { setMsg((e as Error).message) } finally { setOcupado(false) }
-        }}>Ativar avisos neste aparelho</button>
-      )}
-    </div>
   )
 }

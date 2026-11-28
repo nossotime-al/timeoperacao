@@ -156,6 +156,19 @@ export async function gerarPdf(v: Vistoria, u: Unidade | undefined): Promise<Res
     : 'Nenhum ambiente foi avaliado nesta vistoria.', { tam: 10 })
   texto(`Critério: ${REGRA_CLASSIFICACAO} Índice: 0 = todos os ambientes bons; 100 = todos péssimos.`, { tam: 7.5, cor: CINZA })
 
+  /* ---- alerta vermelho crítico: ambientes péssimos e a categoria do problema ---- */
+  const criticos = v.rooms.filter((a) => a.situacao === 'Péssimo')
+  if (criticos.length) {
+    const linhasAlerta = criticos.flatMap((a) => quebrar(`• ${a.name}${a.categoria_problema ? ' · ' + a.categoria_problema : ''}`, fb, 9.5, LARG - 24))
+    const h = 30 + linhasAlerta.length * 13
+    espaco(h + 10)
+    y -= 8
+    pag.drawRectangle({ x: M, y: y - h, width: LARG, height: h, color: COR_SIT['Péssimo'].fundo, borderColor: COR_SIT['Péssimo'].ponto, borderWidth: 1.5 })
+    pag.drawText(limpar(fb, `ALERTA CRÍTICO · ${criticos.length} ${criticos.length === 1 ? 'AMBIENTE PÉSSIMO' : 'AMBIENTES PÉSSIMOS'}`), { x: M + 12, y: y - 18, size: 10.5, font: fb, color: COR_SIT['Péssimo'].ponto })
+    linhasAlerta.forEach((l, i) => pag.drawText(l, { x: M + 12, y: y - 34 - i * 13, size: 9.5, font: fb, color: COR_SIT['Péssimo'].texto }))
+    y -= h
+  }
+
   /* ---- 3. situação de cada ambiente ---- */
   titulo('3. Situação de cada ambiente')
   const ordem: Record<string, number> = { 'Péssimo': 0, Regular: 1, Bom: 2 }
@@ -168,13 +181,15 @@ export async function gerarPdf(v: Vistoria, u: Unidade | undefined): Promise<Res
   y -= 18
   for (const a of ambientes) {
     const imp = precisaFoto(a.situacao) ? impactosDoTexto([a.descricao, ...fotosDoAmbiente(v, a.id).map((m) => m.caption)].join(' '), 1)[0] : ''
-    const desc = quebrar(descricaoDoAmbiente(v, a) || (a.situacao === 'Bom' ? 'Sem problemas.' : '-'), f, 9, c3 - 12)
+    const cat = a.situacao === 'Péssimo' && a.categoria_problema ? `[${a.categoria_problema}] ` : ''
+    const desc = quebrar(cat + (descricaoDoAmbiente(v, a) || (a.situacao === 'Bom' ? 'Sem problemas.' : '-')), f, 9, c3 - 12)
     const impL = imp ? quebrar('O que causa: ' + imp, f, 7.5, c3 - 12) : []
     const nomeL = quebrar(a.name, fb, 9, c1 - 12)
     const h = Math.max(nomeL.length * 12, desc.length * 12 + impL.length * 10) + 10
     espaco(h)
     const cs = a.situacao ? COR_SIT[a.situacao] : null
-    if (cs) pag.drawRectangle({ x: M + c1, y: y - h, width: c2, height: h, color: cs.fundo })
+    if (a.situacao === 'Péssimo') pag.drawRectangle({ x: M, y: y - h, width: LARG, height: h, color: COR_SIT['Péssimo'].fundo })
+    else if (cs) pag.drawRectangle({ x: M + c1, y: y - h, width: c2, height: h, color: cs.fundo })
     pag.drawRectangle({ x: M, y: y - h, width: LARG, height: h, borderColor: LINHA, borderWidth: 0.6 })
     nomeL.forEach((l, i) => pag.drawText(l, { x: M + 6, y: y - 15 - i * 12, size: 9, font: fb, color: NAVY }))
     if (cs) {
