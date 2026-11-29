@@ -292,3 +292,5 @@ label.btn{display:inline-block;cursor:pointer;border:1px solid var(--border);col
 [data-tema=sol] .ch-abas{background:#fff;border:2px solid #000}
 [data-tema=sol] .ch-abas button.on{background:#000;color:#ffd400}
 .chamados .chip.ativo,.ch-form .chip.ativo,.ch-resolver .chip.ativo{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+.marca-entrada .marca-cliente{margin:-4px 0 6px;font-weight:700;font-size:1.05rem;letter-spacing:.02em;color:#1B3A8C}
