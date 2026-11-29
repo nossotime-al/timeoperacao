@@ -31,7 +31,7 @@ import { DRIVE_LIGADO, carregarArquivosRelatorio, enviarAoDrive, enviarFoto, arq
 import { gerarPdf, type ResultadoPdf } from './lib/pdf'
 import { CFG } from './config'
 import { GuiaIphone, precisaGuiaIphone } from './GuiaIphone'
-import { AvisoVersao, BotaoAtualizar } from './Atualizar'
+import { AvisoVersao, BotaoAtualizar, definirNumeros } from './Atualizar'
 import { registrarPush } from './lib/push'
 import { ligarPresenca } from './lib/presenca'
 import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/marcaApp'
@@ -600,6 +600,17 @@ export default function App() {
   const imediatas = rank.reduce((s, l) => s + l.resumo.pessimos, 0)
   const problemasRede = problemasDaRede(rank, 99).length
   const meusRascunhos = vistorias.filter((v) => v.status === 'draft' && (DEMO || v.owner === perfil?.id))
+  // "Seu dia em números": o que aparece ao tocar em 🔄 (Chamados e Painel registram os seus próprios números)
+  if (tela !== 'chamados' && tela !== 'painel') {
+    const dias = [...Array(7)].map((_, i) => new Date(Date.now() - (6 - i) * 864e5).toISOString().slice(0, 10))
+    const semana = dias.map((d) => concluidas.filter((v) => v.inspected_on.slice(0, 10) === d).length)
+    const visitadas = new Set(concluidas.map((v) => v.unit_id)).size
+    definirNumeros([
+      { rotulo: 'Inspeções na semana', numero: semana.reduce((a, b) => a + b, 0), cor: '#4FB3F2', texto: 'inspeções concluídas nos últimos 7 dias', serie: semana },
+      { rotulo: 'Unidades visitadas', numero: unidades.length ? Math.round((visitadas / unidades.length) * 100) : 0, sufixo: '%', cor: '#4fe3a1', texto: `${visitadas} de ${unidades.length} já têm inspeção` },
+      { rotulo: 'Resolver primeiro', numero: imediatas, cor: '#ff7b7b', texto: imediatas === 1 ? 'ambiente péssimo na rede' : 'ambientes péssimos na rede' },
+    ])
+  }
   const relatorio = concluidas.find((v) => v.id === relatorioId)
   const recorte = concluidas.filter((v) => {
     const u = unidades.find((x) => x.id === v.unit_id)

@@ -7,6 +7,7 @@ import { AMBIENTES_SUGERIDOS, CATEGORIAS_PROBLEMA, semAcento, type Perfil, type 
 import { carregarUsuarios } from './lib/armazenamento'
 import { carimbar, localizacao } from './lib/imagem'
 import { DEMO, traduzirErro } from './lib/firebase'
+import { definirNumeros } from './Atualizar'
 
 /*
  * Tela de Chamados · Modelo B (escolhido pelo dono em 29/11): abas Abertos / Fazendo / Resolvidos,
@@ -261,6 +262,11 @@ export function Chamados({ perfil, unidades, pre, limparPre }: { perfil: Perfil 
   useEffect(() => { if (pre) setNovo(true) }, [pre])
 
   const r = useMemo(() => resumoChamados(lista ?? []), [lista])
+  if (lista) definirNumeros([
+    { rotulo: 'Chamados abertos', numero: r.abertos + r.andamento, cor: '#4FB3F2', texto: `${r.andamento} em andamento agora` },
+    { rotulo: 'Urgentes', numero: r.urgentes, cor: '#ff7b7b', texto: r.atrasados ? `${r.atrasados} com prazo vencido` : 'nenhum com prazo vencido' },
+    { rotulo: 'Resolvidos no prazo', numero: r.taxaNoPrazo, sufixo: '%', cor: '#4fe3a1', texto: `${r.resolvidos} chamados resolvidos` },
+  ])
   const daAba = useMemo(() => {
     let l = (lista ?? []).filter((c) => c.status === aba)
     if (filtro === 'meus') l = l.filter((c) => c.responsavel_uid === perfil?.id || c.aberto_por === perfil?.id)
