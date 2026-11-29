@@ -3,8 +3,9 @@ import { REGRA_CLASSIFICACAO, problemasDaRede, ranking } from './lib/analise'
 import { dataBR, type Unidade, type VisitaAntiga, type Vistoria } from './lib/modelo'
 import { Campo } from './ui'
 import { definirNumeros } from './Atualizar'
+import { MapaCalor } from './MapaCalor'
 
-export type SecaoPainel = 'visitadas' | 'ranking' | 'problemas' | 'imediatas' | 'distritos' | 'sem'
+export type SecaoPainel = 'visitadas' | 'ranking' | 'problemas' | 'imediatas' | 'distritos' | 'mapa' | 'sem'
 
 /** Painel da rede: piores unidades, problemas mais frequentes e situação por distrito. */
 export function Painel({ unidades, vistorias, historico = [], historicoDesde = '', pedirHistorico, abrirRelatorio, secao, mudarSecao, iniciar }: {
@@ -50,7 +51,7 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
   useEffect(() => { if (secao === 'visitadas' && !historicoDesde && pedirHistorico) pedirHistorico(false) }, [secao, historicoDesde])
   const SECOES: [SecaoPainel, string, string, number][] = [
     ['visitadas', '✅', 'Visitadas', visitadas.length], ['ranking', '🏆', 'Ranking', linhas.length], ['problemas', '⚠️', 'Problemas', problemas.length],
-    ['imediatas', '🔴', 'Ambientes péssimos', listaImediatas.length], ['distritos', '🗺️', 'Por região', distritos.length],
+    ['imediatas', '🔴', 'Ambientes péssimos', listaImediatas.length], ['distritos', '🗺️', 'Por região', distritos.length], ['mapa', '🔥', 'Mapa de calor', linhas.length],
     ['sem', '📭', 'Faltam', semVistoria.length],
   ]
 
@@ -87,7 +88,7 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
         ))}
       </div>
 
-      {!linhas.length && secao !== 'sem' && secao !== 'distritos' && secao !== 'visitadas' ? <div className="panel"><p>Ainda não há vistorias concluídas neste recorte. O painel se monta sozinho conforme as vistorias forem concluídas.</p></div> : (
+      {secao === 'mapa' ? <MapaCalor unidades={unidades} vistorias={recorte} distrito={distrito} abrirRelatorio={abrirRelatorio} /> : !linhas.length && secao !== 'sem' && secao !== 'distritos' && secao !== 'visitadas' ? <div className="panel"><p>Ainda não há vistorias concluídas neste recorte. O painel se monta sozinho conforme as vistorias forem concluídas.</p></div> : (
         <>
           {secao === 'visitadas' && (
           <section className="panel">
