@@ -184,6 +184,44 @@ export async function cancelar(id: string, motivo: string) {
   })
 }
 
+/** ADM do Time Operação: corrige qualquer campo do chamado, sem depender do Time ADM. Fica no histórico. */
+export async function editarChamado(id: string, campos: { descricao?: string; ambiente?: string; categoria_problema?: string; prioridade?: Prioridade; prazo?: number }) {
+  const c = (await get(no('chamados', id))).val() as Chamado
+  const novo = { ...c, ...limpo(campos) }
+  const mudou = (Object.keys(campos) as (keyof typeof campos)[]).filter((k) => campos[k] !== undefined && campos[k] !== c[k])
+  if (!mudou.length) return
+  const nomes: Record<string, string> = { descricao: 'descrição', ambiente: 'ambiente', categoria_problema: 'problema', prioridade: 'prioridade', prazo: 'prazo' }
+  const h = push(no('chamados', id, 'historico')).key!
+  const chave = chaveChamado(novo.unidade_id, novo.ambiente, novo.categoria_problema)
+  const k = (x: string) => x.replace(/[.#$\[\]/]/g, '-')
+  const upd: Record<string, unknown> = {
+    [caminho('chamados', id, 'historico', h)]: evento('Editou', mudou.map((m) => nomes[m]).join(', ')),
+  }
+  for (const m of mudou) upd[caminho('chamados', id, m)] = campos[m]
+  if (chave !== c.chave) {
+    upd[caminho('chamados', id, 'chave')] = chave
+    if (emAberto(c)) { upd[caminho('chamados_chave', k(c.chave))] = null; upd[caminho('chamados_chave', k(chave))] = id }
+  }
+  await update(ref(db), upd)
+}
+
+/** ADM: reabre um chamado resolvido ou cancelado (com motivo). Volta para "Abertos". */
+export async function reabrir(id: string, motivo: string) {
+  if (motivo.trim().length < 5) throw new Error('Escreva o motivo para reabrir.')
+  const c = (await get(no('chamados', id))).val() as Chamado
+  const h = push(no('chamados', id, 'historico')).key!
+  const k = c.chave.replace(/[.#$\[\]/]/g, '-')
+  const livre = !(await get(no('chamados_chave', k))).exists()
+  await update(ref(db), {
+    [caminho('chamados', id, 'status')]: 'aberto',
+    [caminho('chamados', id, 'resolvido_em')]: null,
+    [caminho('chamados', id, 'resolvido_por')]: null,
+    [caminho('chamados', id, 'resolvido_por_nome')]: null,
+    [caminho('chamados', id, 'historico', h)]: evento('Reabriu', motivo.trim()),
+    ...(livre ? { [caminho('chamados_chave', k)]: id } : {}),
+  })
+}
+
 /** Lista ao vivo. */
 export function ouvirChamados(cb: (cs: Chamado[]) => void) {
   // abre na hora com a última lista guardada neste celular (funciona sem internet)

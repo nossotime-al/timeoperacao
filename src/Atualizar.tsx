@@ -152,7 +152,7 @@ export function BotaoAtualizar({ className = '' }: { className?: string }) {
   return (
     <>
       <button type="button" className={'btn-atualizar ' + className} title="Atualizar o app" aria-label="Atualizar o app" onClick={iniciar}>
-        <span className={ativo ? 'gira' : ''}>🔄</span>
+        <span className={ativo ? 'gira' : ''}><svg className="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8" /><path d="M4 4v4h4" /><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16" /><path d="M20 20v-4h-4" /></svg></span>
       </button>
       <Tela />
     </>

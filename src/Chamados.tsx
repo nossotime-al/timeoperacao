@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   PRIORIDADES_CHAMADO, abrirChamado, atrasado, cancelar, distribuir, emAberto, iniciar, ordenarFila, ouvirChamados, podeResolver,
-  reincidente, resolver, resumoChamados, vezes, type Chamado, type Prioridade,
+  reincidente, resolver, resumoChamados, editarChamado, reabrir, vezes, type Chamado, type Prioridade,
 } from './lib/chamados'
 import { AMBIENTES_SUGERIDOS, CATEGORIAS_PROBLEMA, modulosDe, semAcento, type Perfil, type Unidade } from './lib/modelo'
 import { carregarUsuarios } from './lib/armazenamento'
@@ -32,7 +32,7 @@ function prazoTexto(c: Chamado) {
 function Foto({ url, rotulo, vazio }: { url?: string; rotulo: string; vazio: string }) {
   return url
     ? <a className="ch-foto" href={url} target="_blank" rel="noopener noreferrer" style={{ backgroundImage: `url("${url}")` }}><span>{rotulo}</span></a>
-    : <div className="ch-foto vazia"><span>📷 {vazio}</span></div>
+    : <div className="ch-foto vazia"><span>{vazio}</span></div>
 }
 
 function Selos({ c, so }: { c: Chamado; so: boolean }) {
@@ -52,7 +52,7 @@ async function fotoCarimbada(arq: File, escola: string, ambiente: string) {
   return { blob: await carimbar(arq, escola, ambiente, onde), geo: onde ?? undefined }
 }
 
-function NovoChamado({ unidades, pre, fechar }: { unidades: Unidade[]; pre?: PreChamado; fechar: (msg?: string) => void }) {
+export function NovoChamado({ unidades, pre, fechar, embutido }: { unidades: Unidade[]; pre?: PreChamado; fechar: (msg?: string) => void; embutido?: boolean }) {
   const [unidadeId, setUnidadeId] = useState<number | ''>(pre?.unidade.id ?? '')
   const [busca, setBusca] = useState('')
   const [ambiente, setAmbiente] = useState(pre?.ambiente ?? '')
@@ -81,7 +81,7 @@ function NovoChamado({ unidades, pre, fechar }: { unidades: Unidade[]; pre?: Pre
         foto_antes: foto?.blob ?? (pre?.fotoUrl ? { url: pre.fotoUrl, path: '', em: Date.now() } : undefined),
       })
       fechar(r.naFila
-        ? '📴 Sem internet: o chamado ficou guardado neste celular, com a foto. Ele é aberto sozinho quando a internet voltar.'
+        ? 'Sem internet: o chamado ficou guardado neste celular, com a foto. Ele é aberto sozinho quando a internet voltar.'
         : r.reincidente
         ? 'Já havia um chamado aberto para este ambiente e este problema. Registrei como REINCIDÊNCIA nele, sem duplicar.'
         : 'Chamado aberto. Ele já aparece em "Abertos".')
@@ -90,7 +90,7 @@ function NovoChamado({ unidades, pre, fechar }: { unidades: Unidade[]; pre?: Pre
 
   return (
     <div className="panel ch-form">
-      <div className="row" style={{ justifyContent: 'space-between' }}><h2>Novo chamado</h2><button className="quiet" onClick={() => fechar()}>✕</button></div>
+      {!embutido && <div className="row" style={{ justifyContent: 'space-between' }}><h2>Novo chamado</h2><button className="quiet" onClick={() => fechar()}>✕</button></div>}
       {pre ? <p className="dica">{pre.unidade.name} · {pre.ambiente}{pre.situacao ? ` · ${pre.situacao}` : ''}</p> : (
         <>
           <p className="ch-rot">Escola</p>
@@ -112,9 +112,9 @@ function NovoChamado({ unidades, pre, fechar }: { unidades: Unidade[]; pre?: Pre
       <textarea rows={2} value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex.: vazamento no vaso, molhando o piso" />
       <p className="ch-rot">Foto "antes"</p>
       <div className="ch-fotos um">
-        {previa ? <Foto url={previa} rotulo="ANTES" vazio="" /> : <div className="ch-foto vazia"><span>📷 Sem foto ainda</span></div>}
+        {previa ? <Foto url={previa} rotulo="ANTES" vazio="" /> : <div className="ch-foto vazia"><span>Sem foto ainda</span></div>}
       </div>
-      <label className="btn">📷 {previa ? 'Trocar foto' : 'Tirar foto'}
+      <label className="btn">{previa ? 'Trocar foto' : 'Tirar foto'}
         <input hidden type="file" accept="image/*" capture="environment" onChange={async (e) => {
           const f = e.target.files?.[0]; if (!f) return
           const r = await fotoCarimbada(f, u?.name ?? '', ambiente); setFoto(r); setPrevia(URL.createObjectURL(r.blob))
@@ -135,7 +135,7 @@ function Resolver({ c, fechar }: { c: Chamado; fechar: (msg?: string) => void })
   return (
     <div className="ch-resolver">
       <p className="ch-rot">Foto "depois" (obrigatória)</p>
-      <label className="btn">📷 {previa ? 'Trocar foto' : 'Tirar foto do serviço feito'}
+      <label className="btn">{previa ? 'Trocar foto' : 'Tirar foto do serviço feito'}
         <input hidden type="file" accept="image/*" capture="environment" onChange={async (e) => {
           const f = e.target.files?.[0]; if (!f) return
           const r = await fotoCarimbada(f, c.unidade_nome, c.ambiente); setFoto(r); setPrevia(URL.createObjectURL(r.blob))
@@ -151,8 +151,8 @@ function Resolver({ c, fechar }: { c: Chamado; fechar: (msg?: string) => void })
           if (!foto) return setErro('Tire a foto "depois".')
           if (relato.trim().length < 10) return setErro('Escreva o que foi feito (foto sozinha não basta).')
           setOcupado(true)
-          try { const r = await resolver(c.id, relato, foto.blob, foto.geo); fechar(r.naFila ? '📴 Sem internet: a resolução ficou guardada neste celular, com a foto. Ela é enviada sozinha quando a internet voltar.' : 'Chamado resolvido. ✅') } catch (e) { setErro(traduzirErro(e)); setOcupado(false) }
-        }}>{ocupado ? 'Enviando…' : '✅ Concluir'}</button>
+          try { const r = await resolver(c.id, relato, foto.blob, foto.geo); fechar(r.naFila ? 'Sem internet: a resolução ficou guardada neste celular, com a foto. Ela é enviada sozinha quando a internet voltar.' : 'Chamado resolvido.') } catch (e) { setErro(traduzirErro(e)); setOcupado(false) }
+        }}>{ocupado ? 'Enviando…' : 'Concluir'}</button>
         <button onClick={() => fechar()}>Voltar</button>
       </div>
     </div>
@@ -185,8 +185,45 @@ function Distribuir({ c, equipe, fechar }: { c: Chamado; equipe: Perfil[]; fecha
   )
 }
 
-function Cartao({ c, perfil, admin, equipe, aviso }: { c: Chamado; perfil: Perfil | null; admin: boolean; equipe: Perfil[]; aviso: (m: string) => void }) {
-  const [modo, setModo] = useState<'' | 'resolver' | 'distribuir' | 'historico'>('')
+function EditarChamado({ c, fechar }: { c: Chamado; fechar: (msg?: string) => void }) {
+  const [descricao, setDescricao] = useState(c.descricao)
+  const [ambiente, setAmbiente] = useState(c.ambiente)
+  const [categoria, setCategoria] = useState(c.categoria_problema)
+  const [pri, setPri] = useState<Prioridade>(c.prioridade)
+  const [prazo, setPrazo] = useState(new Date(c.prazo - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10))
+  const [erro, setErro] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  return (
+    <div className="ch-resolver">
+      <p className="ch-rot">Descrição</p>
+      <textarea rows={2} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+      <p className="ch-rot">Ambiente</p>
+      <input list="ch-amb-ed" value={ambiente} onChange={(e) => setAmbiente(e.target.value)} />
+      <datalist id="ch-amb-ed">{AMBIENTES_SUGERIDOS.map((a) => <option key={a} value={a} />)}</datalist>
+      <p className="ch-rot">Problema</p>
+      <div className="chips">{CATEGORIAS_PROBLEMA.map((x) => <button key={x} className={'chip' + (categoria === x ? ' ativo' : '')} onClick={() => setCategoria(x)}>{x}</button>)}</div>
+      <p className="ch-rot">Prioridade</p>
+      <div className="chips">{PRIORIDADES_CHAMADO.map((p) => <button key={p.p} className={'chip ch-pri p-' + p.p.toLowerCase() + (pri === p.p ? ' ativo' : '')} onClick={() => setPri(p.p)}>{p.p}</button>)}</div>
+      <p className="ch-rot">Prazo</p>
+      <input type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} />
+      {erro && <p className="error">{erro}</p>}
+      <div className="row">
+        <button className="primary" disabled={ocupado} onClick={async () => {
+          if (!ambiente.trim()) return setErro('Informe o ambiente.')
+          setOcupado(true)
+          try {
+            await editarChamado(c.id, { descricao: descricao.trim(), ambiente: ambiente.trim(), categoria_problema: categoria, prioridade: pri, prazo: prazo ? new Date(prazo + 'T17:00:00-03:00').getTime() : c.prazo })
+            fechar('Chamado atualizado.')
+          } catch (e) { setErro(traduzirErro(e)); setOcupado(false) }
+        }}>{ocupado ? 'Salvando…' : 'Salvar'}</button>
+        <button onClick={() => fechar()}>Voltar</button>
+      </div>
+    </div>
+  )
+}
+
+export function Cartao({ c, perfil, admin, equipe, aviso }: { c: Chamado; perfil: Perfil | null; admin: boolean; equipe: Perfil[]; aviso: (m: string) => void }) {
+  const [modo, setModo] = useState<'' | 'resolver' | 'distribuir' | 'historico' | 'editar'>('')
   const verde = DEMO || podeResolver(perfil)
   const fechar = (m?: string) => { setModo(''); if (m) aviso(m) }
   const ultimaReinc = Object.values(c.reincidencias ?? {}).sort((a, b) => b.em - a.em)[0]
@@ -205,11 +242,12 @@ function Cartao({ c, perfil, admin, equipe, aviso }: { c: Chamado; perfil: Perfi
             ? <>Resolvido por {c.resolvido_por_nome} em {quando(c.resolvido_em!)}{(c.resolvido_em ?? 0) <= c.prazo ? ' · no prazo' : ' · fora do prazo'}</>
             : <>{c.responsavel_nome ? `Resp.: ${c.responsavel_nome}` : 'Sem responsável'} · {prazoTexto(c)}</>}
         </p>
-        {ultimaReinc && <p className="ch-meta reinc-txt">🔁 Visto de novo em {quando(ultimaReinc.em)} por {ultimaReinc.nome}</p>}
+        {ultimaReinc && <p className="ch-meta reinc-txt">Visto de novo em {quando(ultimaReinc.em)} por {ultimaReinc.nome}</p>}
         {c.status === 'resolvido' && c.relato && <p className="ch-relato">“{c.relato}”</p>}
 
         {modo === 'resolver' && <Resolver c={c} fechar={fechar} />}
         {modo === 'distribuir' && <Distribuir c={c} equipe={equipe} fechar={fechar} />}
+        {modo === 'editar' && <EditarChamado c={c} fechar={fechar} />}
         {modo === 'historico' && (
           <ol className="ch-hist">{Object.values(c.historico ?? {}).sort((a, b) => a.em - b.em).map((h, i) => (
             <li key={i}><b>{quando(h.em)}</b> · {h.nome}: {h.acao}{h.texto ? ` (${h.texto})` : ''}</li>
@@ -218,21 +256,26 @@ function Cartao({ c, perfil, admin, equipe, aviso }: { c: Chamado; perfil: Perfi
 
         {!modo && (
           <div className="ch-acoes">
-            {verde && c.status === 'aberto' && <button className="primary grande" onClick={() => void iniciar(c.id).then(() => aviso('Você começou este chamado. Ele foi para "Fazendo".'))}>▶ Começar</button>}
+            {verde && c.status === 'aberto' && <button className="primary grande" onClick={() => void iniciar(c.id).then(() => aviso('Você começou este chamado. Ele foi para "Fazendo".'))}>Começar</button>}
             {verde && c.status === 'andamento' && <button className="primary ok grande" onClick={() => setModo('resolver')}>Resolver (foto + relato)</button>}
-            {admin && emAberto(c) && <button onClick={() => setModo('distribuir')}>👤 Distribuir</button>}
-            {admin && emAberto(c) ? (
+            {admin && emAberto(c) && <button onClick={() => setModo('distribuir')}>Distribuir</button>}
+            {admin ? (
               <details className="mais-menu">
                 <summary>⋯ Mais</summary>
                 <div className="mais-menu-itens">
-                  <button onClick={() => setModo('historico')}>🕘 Histórico</button>
-                  <button className="excluir" onClick={async () => {
+                  <button onClick={() => setModo('historico')}>Histórico</button>
+                  <button onClick={() => setModo('editar')}>Editar</button>
+                  {!emAberto(c) && <button onClick={async () => {
+                    const m = prompt('Por que reabrir este chamado?'); if (!m) return
+                    try { await reabrir(c.id, m); aviso('Chamado reaberto. Ele voltou para "Abertos".') } catch (e) { aviso(traduzirErro(e)) }
+                  }}>Reabrir</button>}
+                  {emAberto(c) && <button className="excluir" onClick={async () => {
                     const m = prompt('Motivo do cancelamento:'); if (!m) return
                     try { await cancelar(c.id, m); aviso('Chamado cancelado.') } catch (e) { aviso(traduzirErro(e)) }
-                  }}>🚫 Cancelar chamado</button>
+                  }}>Cancelar chamado</button>}
                 </div>
               </details>
-            ) : <button className="quiet" onClick={() => setModo('historico')}>🕘 Histórico</button>}
+            ) : <button className="quiet" onClick={() => setModo('historico')}>Histórico</button>}
           </div>
         )}
         {modo === 'historico' && <button className="quiet" onClick={() => setModo('')}>Fechar histórico</button>}
@@ -242,7 +285,7 @@ function Cartao({ c, perfil, admin, equipe, aviso }: { c: Chamado; perfil: Perfi
 }
 
 /** Só no modo de demonstração: exemplos fictícios para ver a tela. */
-function exemplos(): Chamado[] {
+export function exemplos(): Chamado[] {
   const t = Date.now()
   const base = { aberto_por: 'demo', aberto_por_nome: 'Inspetor(a) de teste', situacao_ambiente: 'Péssimo' as const }
   return [
@@ -297,8 +340,8 @@ export function Chamados({ perfil, unidades, pre, limparPre }: { perfil: Perfil 
   )
   const trocaVisao = (mods.abrir || admin) && (
     <div className="rz-visao" role="tablist">
-      <button role="tab" aria-selected={visao === 'resolver'} className={visao === 'resolver' ? 'on' : ''} onClick={() => setVisao('resolver')}>✅ Resolver</button>
-      <button role="tab" aria-selected={visao === 'lista'} className={visao === 'lista' ? 'on' : ''} onClick={() => setVisao('lista')}>🛠️ Todos</button>
+      <button role="tab" aria-selected={visao === 'resolver'} className={visao === 'resolver' ? 'on' : ''} onClick={() => setVisao('resolver')}>Resolver</button>
+      <button role="tab" aria-selected={visao === 'lista'} className={visao === 'lista' ? 'on' : ''} onClick={() => setVisao('lista')}>Todos</button>
     </div>
   )
   if (mods.resolver && visao === 'resolver') return (
@@ -316,10 +359,10 @@ export function Chamados({ perfil, unidades, pre, limparPre }: { perfil: Perfil 
       <div className="ch-topo">
         <div>
           <h1>{mods.resolver && !mods.abrir ? 'Resolver chamados' : mods.resolver ? 'Chamados' : 'Meus chamados'}</h1>
-          <p className="dica">{DEMO || podeResolver(perfil) ? '🟢 Você vê e resolve' : '🔴 Você vê, mas não resolve'} · {r.atrasados} atrasado(s) · {r.reincidentes} reincidente(s)</p>
+          <p className="dica">{DEMO || podeResolver(perfil) ? 'Você vê e resolve' : 'Você vê, mas não resolve'} · {r.atrasados} atrasado(s) · {r.reincidentes} reincidente(s)</p>
         </div>
         <span className="row"><BotaoRelatorio gerar={(d) => relatorioChamados(visiveis, d, mods.resolver ? 'Chamados' : 'Meus chamados', perfil?.name || perfil?.email)} />
-        {!novo && (mods.abrir || mods.inspecao) && <button className="primary" onClick={() => setNovo(true)}>＋ Novo chamado</button>}</span>
+        {!novo && (mods.abrir || mods.inspecao) && <button className="primary" onClick={() => setNovo(true)}>Novo chamado</button>}</span>
       </div>
       {aviso && <p className="panel aviso-ok" onClick={() => setAviso('')}>{aviso}</p>}
       {novo && <NovoChamado unidades={unidades} pre={pre ?? undefined} fechar={fecharNovo} />}
@@ -335,7 +378,7 @@ export function Chamados({ perfil, unidades, pre, limparPre }: { perfil: Perfil 
         ))}
       </div>
       {lista === null && <p className="dica">Carregando…</p>}
-      {lista && !daAba.length && <p className="panel dica">{aba === 'resolvido' ? 'Nenhum chamado resolvido ainda.' : 'Nada aqui. 👍'}</p>}
+      {lista && !daAba.length && <p className="panel dica">{aba === 'resolvido' ? 'Nenhum chamado resolvido ainda.' : 'Nada aqui.'}</p>}
       <div className="ch-lista">
         {daAba.map((c) => <Cartao key={c.id} c={c} perfil={perfil} admin={admin} equipe={equipe} aviso={setAviso} />)}
       </div>

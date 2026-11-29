@@ -12,6 +12,7 @@ import { entrarComPasse } from './lib/passe'
 import './estilo.css'
 import './visual.css'
 import './premium.css'
+import './operacao.css'
 
 registrarAplicativo()
 aplicarTema()
