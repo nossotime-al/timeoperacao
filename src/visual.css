@@ -488,7 +488,7 @@ button:active, a.btn:active, [role="button"]:active, li.clicavel:active, tr.clic
 .e2-passos { display: flex; gap: 8px; margin-top: 18px; font-size: 12px; }
 .e2-passos span { flex: 1; border-top: 4px solid #D4A017; padding-top: 6px; }
 .e2-corpo { padding: 22px 20px; }
-.e2-corpo h2 { font-family: Georgia, serif; font-size: 24px; color: #0B2A5B; }
+.e2-corpo h2 { font-family: Georgia, 'NT Status','Noto Emoji',serif; font-size: 24px; color: #0B2A5B; }
 .e2-c .e2-botao { background: #0B2A5B; }
 .e2-c .e2-link { color: #0B2A5B; }
 .e2-rodape { display: flex; }

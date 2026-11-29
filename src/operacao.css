@@ -15,7 +15,7 @@
   --nav-bg:#F7F5F0;--nav-ink:#6B6F76;--nav-active:#fff;--ac:#0F3B2E;--acx:#fff;--in:#fff;
   --u:#A3261B;--uB:#F6E5E1;--r1:#8A5A00;--rB:#F5ECD9;--n:#3D4A57;--nB:#ECEAE4;--ok:#1F5E3E;--okB:#E5EEE7;--ph:#DCD6CA}
 :is([data-tema=institucional],[data-tema=grafite],[data-tema=papel]),:is([data-tema=institucional],[data-tema=grafite],[data-tema=papel]) body{background:var(--bg);color:var(--ink)}
-[data-tema=papel] :is(h1,h2,.ms-escola,.ms-troca-t b){font-family:'Source Serif 4',Charter,'Bitstream Charter',Georgia,serif;font-weight:700;letter-spacing:-.01em}
+[data-tema=papel] :is(h1,h2,.ms-escola,.ms-troca-t b){font-family:'Source Serif 4',Charter,'Bitstream Charter',Georgia,'NT Status','Noto Emoji',serif;font-weight:700;letter-spacing:-.01em}
 
 /* base comum: cabeçalho fino, menu sóbrio, botões retos */
 :is([data-tema=institucional],[data-tema=grafite],[data-tema=papel]) header{background:var(--card);border-bottom:1px solid var(--line);box-shadow:none;backdrop-filter:none}
@@ -150,7 +150,7 @@ nav button i .ico{display:block;margin:auto}
   [data-tema=papel] .mesa:not(.n1) .ms-troca{display:flex;flex-direction:column;gap:0;background:transparent;padding:0;border-top:2px solid var(--ink);grid-row:2/4;align-self:start}
   [data-tema=papel] .mesa:not(.n1) .ms-troca button{justify-content:flex-start;align-items:baseline;gap:.8rem;border-bottom:1px solid var(--line);border-radius:0;padding:1rem .9rem;text-align:left;min-height:0}
   [data-tema=papel] .mesa:not(.n1) .ms-troca button.on{background:var(--card);box-shadow:inset 3px 0 0 var(--ac)}
-  [data-tema=papel] .mesa:not(.n1) .ms-troca .ms-num{display:inline;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.75rem;color:var(--muted)}
+  [data-tema=papel] .mesa:not(.n1) .ms-troca .ms-num{display:inline;font-family:'JetBrains Mono',ui-'NT Status','Noto Emoji',monospace,monospace;font-size:.75rem;color:var(--muted)}
   [data-tema=papel] .mesa:not(.n1) .ms-troca small{display:block;font-weight:500}
   [data-tema=papel] .mesa:not(.n1) .ms-troca-t b{font-size:1.15rem;color:var(--ink)}
   [data-tema=papel] .mesa:not(.n1) .ms-grade{grid-template-columns:1fr;grid-column:2}

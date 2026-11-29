@@ -2,8 +2,8 @@
    Experiência premium (29/11/2026), igual ao Nosso Time:
    [data-tema=noite] Noite premium (padrão), [data-tema=cartao] Cartão premium, [data-tema=briefing] Briefing.
    ===================================================================== */
-[data-tema=noite],[data-tema=cartao],[data-tema=briefing]{font-family:Inter,system-ui,sans-serif}
-:is([data-tema=noite],[data-tema=cartao],[data-tema=briefing]) :is(h1,h2,.hero h1,.kpis-painel strong){font-family:Outfit,Inter,sans-serif;letter-spacing:-.01em}
+[data-tema=noite],[data-tema=cartao],[data-tema=briefing]{font-family:Inter,system-ui,'NT Status','Noto Emoji',sans-serif}
+:is([data-tema=noite],[data-tema=cartao],[data-tema=briefing]) :is(h1,h2,.hero h1,.kpis-painel strong){font-family:Outfit,Inter,'NT Status','Noto Emoji',sans-serif;letter-spacing:-.01em}
 
 /* ---------------- Noite premium */
 [data-tema=noite]{--bg:#061630;--card:rgba(255,255,255,.055);--ink:#E8EEF8;--muted:#8FA6CC;--line:rgba(160,190,255,.16);--border:rgba(160,190,255,.18);
