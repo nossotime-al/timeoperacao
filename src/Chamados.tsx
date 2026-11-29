@@ -6,7 +6,7 @@ import {
 import { AMBIENTES_SUGERIDOS, CATEGORIAS_PROBLEMA, modulosDe, semAcento, type Perfil, type Unidade } from './lib/modelo'
 import { carregarUsuarios } from './lib/armazenamento'
 import { carimbar, localizacao } from './lib/imagem'
-import { DEMO, traduzirErro } from './lib/firebase'
+import { DEMO, DEMO_MODS, traduzirErro } from './lib/firebase'
 import { definirNumeros } from './Atualizar'
 import { Resolucao } from './Resolucao'
 import { BotaoRelatorio, relatorioChamados } from './RelatorioGeral'
@@ -224,7 +224,7 @@ function EditarChamado({ c, fechar }: { c: Chamado; fechar: (msg?: string) => vo
 
 export function Cartao({ c, perfil, admin, equipe, aviso }: { c: Chamado; perfil: Perfil | null; admin: boolean; equipe: Perfil[]; aviso: (m: string) => void }) {
   const [modo, setModo] = useState<'' | 'resolver' | 'distribuir' | 'historico' | 'editar'>('')
-  const verde = DEMO || podeResolver(perfil)
+  const verde = (DEMO ? DEMO_MODS.resolver : podeResolver(perfil))
   const fechar = (m?: string) => { setModo(''); if (m) aviso(m) }
   const ultimaReinc = Object.values(c.reincidencias ?? {}).sort((a, b) => b.em - a.em)[0]
   return (
@@ -311,7 +311,7 @@ export function Chamados({ perfil, unidades, pre, limparPre }: { perfil: Perfil 
   useEffect(() => { if (pre) setNovo(true) }, [pre])
 
   // quem só abre chamado vê os chamados que abriu; quem resolve (e o ADM) vê a fila toda
-  const mods = DEMO ? { inspecao: true, abrir: true, resolver: true } : modulosDe(perfil)
+  const mods = DEMO ? DEMO_MODS : modulosDe(perfil)
   const visiveis = useMemo(() => (lista ?? []).filter((c) => mods.resolver || c.aberto_por === perfil?.id), [lista, mods.resolver, perfil?.id])
   const r = useMemo(() => resumoChamados(visiveis), [visiveis])
   if (lista) definirNumeros([
@@ -359,7 +359,7 @@ export function Chamados({ perfil, unidades, pre, limparPre }: { perfil: Perfil 
       <div className="ch-topo">
         <div>
           <h1>{mods.resolver && !mods.abrir ? 'Resolver chamados' : mods.resolver ? 'Chamados' : 'Meus chamados'}</h1>
-          <p className="dica">{DEMO || podeResolver(perfil) ? 'Você vê e resolve' : 'Você vê, mas não resolve'} · {r.atrasados} atrasado(s) · {r.reincidentes} reincidente(s)</p>
+          <p className="dica">{(DEMO ? DEMO_MODS.resolver : podeResolver(perfil)) ? 'Você vê e resolve' : 'Você vê, mas não resolve'} · {r.atrasados} atrasado(s) · {r.reincidentes} reincidente(s)</p>
         </div>
         <span className="row"><BotaoRelatorio gerar={(d) => relatorioChamados(visiveis, d, mods.resolver ? 'Chamados' : 'Meus chamados', perfil?.name || perfil?.email)} />
         {!novo && (mods.abrir || mods.inspecao) && <button className="primary" onClick={() => setNovo(true)}>Novo chamado</button>}</span>
