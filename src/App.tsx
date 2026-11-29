@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Icone, Mesa } from './Mesa'
 import { Campo, Selo, VerMidia } from './ui'
 import logoNossoTime from './assets/nosso-time.svg'
 import { get, ref } from 'firebase/database'
@@ -39,7 +40,7 @@ import { registrarPush } from './lib/push'
 import { ligarPresenca } from './lib/presenca'
 import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/marcaApp'
 
-type Tela = 'inicio' | 'unidades' | 'painel' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas' | 'chamados'
+type Tela = 'mesa' | 'inicio' | 'unidades' | 'painel' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas' | 'chamados'
 
 function Atalho({ ic, t, n, e, onClick, destaque, alerta }: { ic: string; t: string; n: string; e: string; onClick: () => void; destaque?: boolean; alerta?: boolean }) {
   return (
@@ -112,7 +113,7 @@ export default function App() {
     const desde = tudo ? undefined : new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10)
     void carregarHistorico(desde).then((h) => { setHistorico(h); setHistoricoAte(tudo ? 'tudo' : desde!) })
   }
-  const [tela, setTela] = useState<Tela>((location.hash.slice(1) as Tela) || 'inicio')
+  const [tela, setTela] = useState<Tela>((location.hash.slice(1) as Tela) || 'mesa')
   const [secaoPainel, setSecaoPainel] = useState<SecaoPainel>('ranking')
   const [aberta, setAberta] = useState<Vistoria | null>(null)
   const [relatorioId, setRelatorioId] = useState('')
@@ -147,7 +148,8 @@ export default function App() {
   // cada pessoa só vê os módulos que tem (Inspeção / Abrir chamado / Resolver chamados); o ADM vê tudo
   const mods = DEMO ? { inspecao: true, abrir: true, resolver: true } : modulosDe(perfil)
   const soChamados = !mods.inspecao && (mods.abrir || mods.resolver)
-  useEffect(() => { if (soChamados && tela !== 'chamados') { location.hash = 'chamados'; setTela('chamados') } }, [soChamados, tela])
+  // quem não faz inspeção fica só na Mesa (Abrir/Resolver) e em Chamados
+  useEffect(() => { if (soChamados && tela !== 'chamados' && tela !== 'mesa') { location.hash = 'mesa'; setTela('mesa') } }, [soChamados, tela])
   const unidadeAberta = unidades.find((u) => u.id === aberta?.unit_id)
   const bloqueada = aberta?.status === 'completed' && !DEMO && !admin
   // rascunho: quem começou ou a administração; relatório concluído: quem fez ou a administração
@@ -161,7 +163,7 @@ export default function App() {
   function abrirPainel(s: SecaoPainel) { setSecaoPainel(s); ir('painel') }
 
   useEffect(() => {
-    const f = () => setTela((location.hash.slice(1) as Tela) || 'inicio')
+    const f = () => setTela((location.hash.slice(1) as Tela) || 'mesa')
     window.addEventListener('hashchange', f)
     return () => window.removeEventListener('hashchange', f)
   }, [])
@@ -492,7 +494,7 @@ export default function App() {
       await excluirVistoria(v, u?.name)
       // o que está no Google Drive nunca é apagado pelo app (a administração apaga lá quando quiser)
       setVistorias((l) => l.filter((x) => x.id !== v.id))
-      if (aberta?.id === v.id) { setAberta(null); setPendente(false); ir(rel ? 'relatorios' : 'inicio') }
+      if (aberta?.id === v.id) { setAberta(null); setPendente(false); ir(rel ? 'relatorios' : 'mesa') }
       if (relatorioId === v.id) setRelatorioId('')
       setAviso(rel ? 'Relatório excluído.' : 'Rascunho excluído.')
     })
@@ -558,7 +560,7 @@ export default function App() {
       {!DEMO && <AvisoOffline aoEnviar={() => void recarregar()} />}
       {guiaIos && <GuiaIphone nome={'Nosso Time ' + (marcaNome || nomeDaMarca(CFG.secretaria))} fechar={() => setGuiaIos(false)} />}
       <div className="menu-conta no-print">
-        <button className="quiet menu-btn" aria-expanded={menuAberto} aria-label="Menu" title="Menu" onClick={() => setMenuAberto(!menuAberto)}>☰</button>
+        <button className="quiet menu-btn" aria-expanded={menuAberto} aria-label="Menu" title="Menu" onClick={() => setMenuAberto(!menuAberto)}><svg className="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
         {menuAberto && (
           <div className="menu-fundo" onClick={() => setMenuAberto(false)}>
             <div className="menu-painel" role="menu" onClick={(e) => e.stopPropagation()}>
@@ -655,21 +657,21 @@ export default function App() {
       {cabecalho}
       <div className="layout">
         {(() => {
-          type Aba = { id: string; ic: string; t: string; ir: () => void; classe?: string }
+          type Aba = { id: string; ic: ReactNode; t: string; ir: () => void; classe?: string; ativa?: boolean }
           const abas: Aba[] = [
+            { id: 'mesa', ic: <Icone n="casa" t={20} />, t: 'Início', ir: () => ir('mesa') },
             ...(mods.inspecao ? [
-              { id: 'inicio', ic: '🏠', t: 'Início', ir: () => ir('inicio') },
-              ...(aberta ? [{ id: 'vistoria', ic: '📝', t: 'Vistoria', ir: () => ir('vistoria'), classe: 'aberta' }] : []),
-              { id: 'unidades', ic: '🏫', t: 'Escolas', ir: () => ir('unidades') },
+              ...(aberta ? [{ id: 'vistoria', ic: <Icone n="editar" t={20} />, t: 'Vistoria', ir: () => ir('vistoria'), classe: 'aberta' }] : []),
+              { id: 'unidades', ic: <Icone n="escola" t={20} />, t: 'Escolas', ir: () => ir('unidades'), ativa: tela === 'inicio' },
             ] : []),
-            ...(mods.abrir || mods.resolver ? [{ id: 'chamados', ic: mods.resolver && !mods.abrir ? '✅' : '🛠️', t: mods.resolver && !mods.abrir ? 'Resolver' : 'Chamados', ir: () => ir('chamados') }] : []),
+            ...(mods.abrir || mods.resolver ? [{ id: 'chamados', ic: <Icone n="res" t={20} />, t: 'Chamados', ir: () => ir('chamados') }] : []),
             ...(mods.inspecao ? [
-              { id: 'painel', ic: '📊', t: 'Painel', ir: () => ir('painel') },
-              { id: 'relatorios', ic: '📄', t: 'Relatórios', ir: () => { setRelatorioId(''); ir('relatorios') } },
+              { id: 'painel', ic: <Icone n="grafico" t={20} />, t: 'Painel', ir: () => ir('painel') },
+              { id: 'relatorios', ic: <Icone n="doc" t={20} />, t: 'Relatórios', ir: () => { setRelatorioId(''); ir('relatorios') } },
             ] : []),
             ...(admin ? [
-              { id: 'escolas', ic: '🗂️', t: 'Cadastro de escolas', ir: () => ir('escolas') },
-              { id: 'acessos', ic: '👥', t: 'Acessos', ir: () => ir('acessos') },
+              { id: 'escolas', ic: <Icone n="pasta" t={20} />, t: 'Cadastro de escolas', ir: () => ir('escolas') },
+              { id: 'acessos', ic: <Icone n="pessoas" t={20} />, t: 'Acessos', ir: () => ir('acessos') },
             ] : []),
           ]
           // no celular: no máximo 5 abas; o resto vai para "Mais"
@@ -679,9 +681,9 @@ export default function App() {
           return (
             <nav aria-label="Navegação principal">
               {abas.map((a, i) => (
-                <button key={a.id} className={[a.classe, tela === a.id ? 'active' : '', i >= cabem ? 'so-largo' : ''].filter(Boolean).join(' ')} onClick={a.ir}><i aria-hidden="true">{a.ic}</i>{a.t}</button>
+                <button key={a.id} className={[a.classe, tela === a.id || a.ativa ? 'active' : '', i >= cabem ? 'so-largo' : ''].filter(Boolean).join(' ')} onClick={a.ir}><i aria-hidden="true">{a.ic}</i>{a.t}</button>
               ))}
-              {extras.length > 0 && <button className={'so-celular' + (extraAtiva ? ' active' : '')} onClick={() => setMaisAberto(true)}><i aria-hidden="true">☰</i>Mais</button>}
+              {extras.length > 0 && <button className={'so-celular' + (extraAtiva ? ' active' : '')} onClick={() => setMaisAberto(true)}><i aria-hidden="true"><Icone n="mais" t={20} /></i>Mais</button>}
               {maisAberto && (
                 <div className="menu-fundo" onClick={() => setMaisAberto(false)}>
                   <div className="menu-painel baixo" role="menu" onClick={(e) => e.stopPropagation()}>
@@ -728,6 +730,7 @@ export default function App() {
 
           {tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} aoMudarLogo={setLogoUrl} /> :
           tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
+          tela === 'mesa' ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={mods} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
           tela === 'chamados' ? <Chamados perfil={perfil} unidades={unidades} pre={preChamado} limparPre={() => setPreChamado(null)} /> :
 
           tela === 'vistoria' && aberta && unidadeAberta ? (

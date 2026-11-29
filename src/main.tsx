@@ -11,6 +11,7 @@ import { sairPorInatividade } from './lib/inatividade'
 import './estilo.css'
 import './visual.css'
 import './premium.css'
+import './operacao.css'
 
 registrarAplicativo()
 aplicarTema()
