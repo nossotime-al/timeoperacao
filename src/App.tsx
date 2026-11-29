@@ -171,8 +171,9 @@ export default function App() {
   const focoAtivo: Funcao | null = usaFoco && foco && foco.orgao === ORGAO && minhasFuncoes.includes(foco.funcao) ? foco.funcao : null
   const locais: Local[] = [{ orgao: ORGAO, nome: nomeLocal || CFG.secretaria, detalhe: unidades.length ? `${unidades.filter((u) => !u.arquivada).length} escola(s)` : undefined }]
   // inspeção por região (RA / distrito): lembra a região escolhida
-  // só a SEMED (escolas por RA); a CEMED e os outros órgãos seguem com a inspeção como está (pedido do dono em 29/11)
-  const porRegiao = focoAtivo === 'insp' && ORGAO === 'semed-maceio'
+  // Inspeção por região (RA): pronta, mas DESLIGADA. O dono pediu (29/11) que a inspeção da SEMED continue como está; a região fica para depois.
+  const REGIAO_LIGADA = false
+  const porRegiao = REGIAO_LIGADA && focoAtivo === 'insp' && ORGAO === 'semed-maceio'
   useEffect(() => { if (porRegiao) marcarRegiao(distrito) }, [porRegiao, distrito])
   // uma tarefa só: entra direto, sem tela de escolha
   useEffect(() => { if (usaFoco && !focoAtivo && minhasFuncoes.length === 1) entrarNoLocal(minhasFuncoes[0]) }, [usaFoco, focoAtivo, minhasFuncoes.join()]) // eslint-disable-line react-hooks/exhaustive-deps
