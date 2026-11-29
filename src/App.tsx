@@ -171,7 +171,9 @@ export default function App() {
   const focoAtivo: Funcao | null = usaFoco && foco && foco.orgao === ORGAO && minhasFuncoes.includes(foco.funcao) ? foco.funcao : null
   const locais: Local[] = [{ orgao: ORGAO, nome: nomeLocal || CFG.secretaria, detalhe: unidades.length ? `${unidades.filter((u) => !u.arquivada).length} escola(s)` : undefined }]
   // inspeção por região (RA / distrito): lembra a região escolhida
-  useEffect(() => { if (focoAtivo === 'insp') marcarRegiao(distrito) }, [focoAtivo, distrito])
+  // só a SEMED (escolas por RA); a CEMED e os outros órgãos seguem com a inspeção como está (pedido do dono em 29/11)
+  const porRegiao = focoAtivo === 'insp' && ORGAO === 'semed-maceio'
+  useEffect(() => { if (porRegiao) marcarRegiao(distrito) }, [porRegiao, distrito])
   // uma tarefa só: entra direto, sem tela de escolha
   useEffect(() => { if (usaFoco && !focoAtivo && minhasFuncoes.length === 1) entrarNoLocal(minhasFuncoes[0]) }, [usaFoco, focoAtivo, minhasFuncoes.join()]) // eslint-disable-line react-hooks/exhaustive-deps
   // dentro da tarefa, só as telas dela
@@ -761,8 +763,8 @@ export default function App() {
         <main>
           {focoAtivo && (
             <FocoBarra funcao={focoAtivo} local={nomeLocal || CFG.secretaria} funcoes={minhasFuncoes} locais={locais} sair={() => void sair()}
-              escola={tela === 'vistoria' ? unidadeAberta?.name : undefined} regiao={focoAtivo === 'insp' ? (tela === 'vistoria' ? unidadeAberta?.district : distrito) : undefined}
-              voltar={focoAtivo === 'insp' && tela !== 'unidades' && tela !== 'inicio' ? { rotulo: distrito ? `Escolas da ${distrito}` : 'Início', ir: () => { marcarUnidade(); setRelatorioId(''); ir(distrito ? 'unidades' : 'inicio') } }
+              escola={tela === 'vistoria' ? unidadeAberta?.name : undefined} regiao={porRegiao ? (tela === 'vistoria' ? unidadeAberta?.district : distrito) : undefined}
+              voltar={focoAtivo === 'insp' && tela !== 'unidades' && tela !== 'inicio' ? { rotulo: porRegiao && distrito ? `Escolas da ${distrito}` : 'Início', ir: () => { marcarUnidade(); setRelatorioId(''); ir(porRegiao && distrito ? 'unidades' : 'inicio') } }
                 : focoAtivo !== 'insp' && tela === 'chamados' && !classico ? { rotulo: 'Voltar', ir: () => ir('mesa') } : undefined} />
           )}
           {DEMO && <div className="banner no-print">Modo de demonstração · Use dados fictícios. As vistorias ficam neste navegador.</div>}
@@ -956,14 +958,14 @@ export default function App() {
                 {admin && <Atalho ic="🗂️" t="Cadastro de escolas" n={String(unidades.length)} e="Importar, editar e arquivar escolas" onClick={() => ir('escolas')} />}
                 {admin && <Atalho ic="👥" t="Acessos" n="" e="Convites e perfis da equipe" onClick={() => ir('acessos')} />}
               </div>
-              {focoAtivo === 'insp' && !distrito ? (
+              {porRegiao && !distrito ? (
                 <EscolherRegiao unidades={unidades.filter((u) => !u.arquivada)} vistorias={vistorias} meus={meusRascunhos} escolher={(d) => { setDistrito(d); setBusca(''); setSituacao(''); ir('unidades') }} />
               ) : <>
-              {focoAtivo === 'insp' && <button type="button" className="foco-volta-regiao" onClick={() => { setDistrito(''); setBusca(''); setTimeout(() => document.getElementById('lista-unidades')?.scrollIntoView({ block: 'start' }), 60) }}>‹ Todas as regiões</button>}
-              <h2 id="lista-unidades" className="titulo-lista">{focoAtivo === 'insp' ? `Escolas da ${distrito}` : 'Unidades'} <small>{filtradas.length}</small></h2>
+              {porRegiao && <button type="button" className="foco-volta-regiao" onClick={() => { setDistrito(''); setBusca(''); setTimeout(() => document.getElementById('lista-unidades')?.scrollIntoView({ block: 'start' }), 60) }}>‹ Todas as regiões</button>}
+              <h2 id="lista-unidades" className="titulo-lista">{porRegiao ? `Escolas da ${distrito}` : 'Unidades'} <small>{filtradas.length}</small></h2>
               <div className="panel busca">
                 <input type="search" className="busca-campo" placeholder="🔎 Buscar por nome, bairro, INEP ou endereço" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar unidade" />
-                {focoAtivo !== 'insp' && <div className="chips" role="group" aria-label="Região">
+                {!porRegiao && <div className="chips" role="group" aria-label="Região">
                   <button className={'chip' + (!distrito ? ' ativo' : '')} onClick={() => setDistrito('')}>Todas as regiões</button>
                   {distritos.sort().map((d) => <button key={d} className={'chip' + (distrito === d ? ' ativo' : '')} onClick={() => setDistrito(distrito === d ? '' : d)}>{d}</button>)}
                 </div>}
@@ -976,7 +978,7 @@ export default function App() {
               </div>
               {!filtradas.length && <p>Nenhuma unidade disponível neste recorte.</p>}
               <div className="cards">
-                {(focoAtivo === 'insp' ? ordemDaVisita(filtradas) : filtradas).map((u) => {
+                {(porRegiao ? ordemDaVisita(filtradas) : filtradas).map((u) => {
                   const dela = vistorias.filter((v) => v.unit_id === u.id).sort((a, b) => b.inspected_on.localeCompare(a.inspected_on))
                   const rascunho = dela.find((v) => v.status === 'draft' && (DEMO || admin || v.owner === perfil?.id))
                   const ultima = dela.find((v) => v.status === 'completed')
