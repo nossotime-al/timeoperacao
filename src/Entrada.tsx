@@ -5,6 +5,9 @@ import { sair } from './lib/armazenamento'
 import type { Perfil } from './lib/modelo'
 import logoNossoTime from './assets/nosso-time.svg'
 import { marcaGuardada } from './lib/marcaApp'
+import { TelaCodigo } from './DuasEtapas'
+import { celularDoLogin, confirmarLogin, mandarCodigoLogin } from './lib/duasEtapas'
+import type { MultiFactorResolver } from 'firebase/auth'
 
 type Props = { sessao: boolean; perfil: Perfil | null; aoMudar: () => void }
 
@@ -135,6 +138,7 @@ export function Entrada({ sessao, perfil, aoMudar }: Props) {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const { erro, aviso, setAviso, ocupado, executar } = useAcao()
+  const [resolvedor, setResolvedor] = useState<MultiFactorResolver | null>(null)
 
   if (tokenConvite && !sessao) return <TelaConvite aoMudar={aoMudar} />
   if (primeiroAcesso && (!perfil)) return <TelaPrimeiroAcesso sessao={sessao} aoMudar={aoMudar} />
@@ -154,10 +158,15 @@ export function Entrada({ sessao, perfil, aoMudar }: Props) {
     </section>
   )
 
+  if (resolvedor) return (
+    <TelaCodigo marca={<Marca />} destino={celularDoLogin(resolvedor)} enviar={() => mandarCodigoLogin(resolvedor)}
+      confirmar={async (vid, c) => { await confirmarLogin(resolvedor, vid, c); aoMudar() }} voltar={() => setResolvedor(null)} />
+  )
+
   function enviar(e: FormEvent) {
     e.preventDefault()
     void executar(async () => {
-      if (modo === 'login') { await entrar(email, senha); aoMudar() }
+      if (modo === 'login') { const r = await entrar(email, senha); if (r) setResolvedor(r); else aoMudar() }
       else { await redefinirSenha(email); setAviso('Se o e-mail tiver acesso, chega um link para criar uma nova senha. Veja também o spam.') }
     })
   }
