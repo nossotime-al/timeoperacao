@@ -494,3 +494,7 @@ button:active, a.btn:active, [role="button"]:active, li.clicavel:active, tr.clic
 .e2-rodape { display: flex; }
 .e2-corpo small { display: block; margin-top: 14px; border-top: 1px solid #e6e1d6; padding-top: 10px; color: #5b6b85; }
 #robo-2e { position: fixed; bottom: 0; right: 0; }
+/* Marca do topo = botão Início (volta à tela principal) */
+header button.ir-inicio{margin-left:0;display:flex;align-items:center;gap:.8rem;background:none;border:0;padding:0;border-radius:8px;color:inherit;font:inherit;text-align:left;min-width:0}
+header button.ir-inicio:disabled{cursor:default;opacity:1}
+header button.ir-inicio:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
