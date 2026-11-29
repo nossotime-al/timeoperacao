@@ -465,10 +465,10 @@ export default function App() {
     const u = unidades.find((x) => x.id === v.unit_id)
     const rel = v.status === 'completed'
     if (!confirm(rel
-      ? `Excluir o relatório da vistoria em ${u?.name ?? 'unidade'} de ${dataBR(v.inspected_on)}? Ele sai do app (painel, ranking e lista). O PDF e as fotos continuam na nuvem.`
-      : `Excluir o rascunho da vistoria em ${u?.name ?? 'unidade'}${v.owner && v.owner !== perfil?.id && v.inspector ? ` (de ${v.inspector})` : ''}? Não dá para desfazer.`)) return
+      ? `Excluir o relatório da vistoria em ${u?.name ?? 'unidade'} de ${dataBR(v.inspected_on)}? Ele vai para a lixeira por 30 dias (o ADM pode restaurar). O PDF e as fotos continuam na nuvem.`
+      : `Excluir o rascunho da vistoria em ${u?.name ?? 'unidade'}${v.owner && v.owner !== perfil?.id && v.inspector ? ` (de ${v.inspector})` : ''}? Ele vai para a lixeira por 30 dias (o ADM pode restaurar).`)) return
     void executar(async () => {
-      await excluirVistoria(v)
+      await excluirVistoria(v, u?.name)
       // o que está no Google Drive nunca é apagado pelo app (a administração apaga lá quando quiser)
       setVistorias((l) => l.filter((x) => x.id !== v.id))
       if (aberta?.id === v.id) { setAberta(null); setPendente(false); ir(rel ? 'relatorios' : 'inicio') }

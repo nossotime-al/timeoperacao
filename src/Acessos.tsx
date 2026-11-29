@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { set } from 'firebase/database'
-import { carregarUsuarios, mudarUsuario } from './lib/armazenamento'
+import { carregarLixeira, carregarUsuarios, mudarUsuario, restaurarDaLixeira, type NaLixeira } from './lib/armazenamento'
 import { apagarConvite, carregarConvites, conviteValido, criarConvite, redefinirSenha, revogarConvite, type Convite } from './lib/acesso'
 import { no, traduzirErro } from './lib/firebase'
 import { PAPEIS, type Papel, type Perfil } from './lib/modelo'
@@ -25,7 +25,8 @@ export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAt
     setOcupado(true); setErro(''); setAviso('')
     try { await f() } catch (e) { setErro(traduzirErro(e)) } finally { setOcupado(false) }
   }
-  async function carregar() { const [u, c] = await Promise.all([carregarUsuarios(), carregarConvites()]); setUsuarios(u); setConvites(c) }
+  const [lixeira, setLixeira] = useState<NaLixeira[]>([])
+  async function carregar() { const [u, c, l] = await Promise.all([carregarUsuarios(), carregarConvites(), carregarLixeira().catch(() => [])]); setUsuarios(u); setConvites(c); setLixeira(l) }
   useEffect(() => { void executar(carregar) }, [])
 
   const abertos = convites.filter(conviteValido)
@@ -99,6 +100,18 @@ export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAt
               {u.ativo ? 'Desativar' : 'Reativar'}</button>}
           </article>
         ))}
+      </section>
+
+      <section className="panel">
+        <h2>🗑️ Lixeira ({lixeira.length})</h2>
+        <p className="dica">Rascunho excluído fica aqui por 30 dias. Restaure se foi engano. O banco inteiro também tem cópia automática todo dia.</p>
+        {lixeira.map((x) => (
+          <article key={x.id} className="linha-usuario">
+            <div><b>{x.titulo}</b><small> · excluído por {x.excluido_nome || '—'} em {quando(x.excluido_em)}</small></div>
+            <button className="quiet" disabled={ocupado} onClick={() => void executar(async () => { await restaurarDaLixeira(x); await carregar(); setAviso('Restaurado.') })}>↩️ Restaurar</button>
+          </article>
+        ))}
+        {!lixeira.length && <p className="dica">Lixeira vazia.</p>}
       </section>
 
       <section className="panel">
