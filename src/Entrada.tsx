@@ -165,6 +165,7 @@ export function Entrada({ sessao, perfil, aoMudar }: Props) {
     <section className="panel auth"><Marca />
       {erro && <div role="alert" className="error">{erro}</div>}
       {aviso && <div role="status" className="notice">{aviso}</div>}
+      {new URLSearchParams(location.search).get('de') === 'nt' && <div role="status" className="notice">Você veio do Nosso Time. Entre uma vez com o <b>mesmo e-mail e senha</b>; depois fica salvo neste aparelho.</div>}
       <form onSubmit={enviar}>
         <label className="field">E-mail<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         {modo === 'login' && <CampoSenha valor={senha} mudar={setSenha} />}

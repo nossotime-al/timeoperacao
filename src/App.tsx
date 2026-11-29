@@ -173,9 +173,9 @@ export default function App() {
     void (async () => {
       const m = await get(ref(db, `nossotime_orgaos/${perfil.id}`)).catch(() => null)
       const mapa = (m?.val() ?? {}) as Record<string, Record<string, boolean>>
-      for (const [inst, orgs] of Object.entries(mapa)) for (const [org, ok] of Object.entries(orgs)) if (ok) return setOutraPlataforma(`https://nossotime.site/?inst=${inst}&org=${org}`)
+      for (const [inst, orgs] of Object.entries(mapa)) for (const [org, ok] of Object.entries(orgs)) if (ok) return setOutraPlataforma(`https://nossotime.site/?inst=${inst}&org=${org}&de=op`)
       const v = await get(ref(db, `instituicoes/prefeitura-maceio/orgaos/${ORGAO}/membros/${perfil.id}/ativo`)).catch(() => null)
-      setOutraPlataforma(v?.val() === true ? `https://nossotime.site/?inst=prefeitura-maceio&org=${ORGAO}` : '')
+      setOutraPlataforma(v?.val() === true ? `https://nossotime.site/?inst=prefeitura-maceio&org=${ORGAO}&de=op` : '')
     })()
   }, [sessao, perfil?.id])
   useEffect(() => {
@@ -552,7 +552,7 @@ export default function App() {
               {!DEMO && sessao && perfil?.approved && precisaGuiaIphone() && <button className="menu-item" onClick={() => { setMenuAberto(false); setGuiaIos(true) }}>🔔 Ativar alertas</button>}
               {!DEMO && sessao && perfil?.approved && alertas === 'default' && <button className="menu-item" onClick={() => { setMenuAberto(false); void ativarAvisos().then(() => setAlertas('granted')).catch((e: Error) => { setErro(e.message); setAlertas(Notification.permission) }) }}>🔔 Ativar alertas</button>}
               {(DEMO || sessao) && <Instalar item />}
-              {outraPlataforma && <a className="menu-item" href={outraPlataforma}>⇄ Ir para o Nosso Time</a>}
+              {outraPlataforma && <a className="menu-item" href={outraPlataforma} target="_blank" rel="noopener">⇄ Ir para o Nosso Time</a>}
               {!DEMO && sessao && perfil && <button className="menu-item" onClick={() => { setMenuAberto(false); setEditandoNome(true) }}>✏️ Editar meu nome</button>}
               <p className="menu-titulo">🎨 Aparência</p>
               <AparenciaLista aoEscolher={() => setMenuAberto(false)} />
