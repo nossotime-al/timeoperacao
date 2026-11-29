@@ -31,9 +31,7 @@ function Marca() {
   return (
     <div className="marca-entrada">
       <img src={logoNossoTime} alt="Nosso Time" />
-      {marcaGuardada() && <p className="marca-cliente">{marcaGuardada()}</p>}
-      <p className="eyebrow">OPERAÇÃO</p>
-      <h1>Inspeção</h1>
+      <p className="marca-cliente">{marcaGuardada() || "Maceió"}</p>
     </div>
   )
 }
