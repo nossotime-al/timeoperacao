@@ -27,7 +27,7 @@ function Marca() {
   return (
     <div className="marca-entrada">
       <img src={logoNossoTime} alt="Nosso Time" />
-      <p className="eyebrow">TIME OPERAÇÃO</p>
+      <p className="eyebrow">OPERAÇÃO</p>
       <h1>Inspeção</h1>
     </div>
   )

@@ -512,7 +512,7 @@ export default function App() {
   const cabecalho = (
     <header>
       <img src={(sessao && logoUrl) || logoNossoTime} alt={sessao && logoUrl ? CFG.orgao_logo_alt : 'Nosso Time'} onError={(e) => { e.currentTarget.src = logoNossoTime }} />
-      <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Time Operação'}</b><small>{sessao ? CFG.titulo : 'Inspeção'}</small></span>
+      <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Operação'}</b><small>{sessao ? 'Operação · Inspeção' : 'Inspeção'}</small></span>
       {!DEMO && sessao && perfil?.approved && alertas === 'default' && <button className="quiet alertas-btn" onClick={() => void ativarAvisos().then(() => setAlertas('granted')).catch((e: Error) => { setErro(e.message); setAlertas(Notification.permission) })}>🔔 Ativar Alertas</button>}
       <Instalar />
       <Aparencia />
