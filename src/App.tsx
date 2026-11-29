@@ -32,6 +32,7 @@ import { gerarPdf, type ResultadoPdf } from './lib/pdf'
 import { CFG } from './config'
 import { GuiaIphone, precisaGuiaIphone } from './GuiaIphone'
 import { AvisoVersao, BotaoAtualizar } from './Atualizar'
+import { registrarPush } from './lib/push'
 import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/marcaApp'
 
 type Tela = 'inicio' | 'unidades' | 'painel' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas' | 'chamados'
@@ -188,6 +189,8 @@ export default function App() {
     }).catch(() => undefined)
     if (!sessao) voltarMarcaPadrao()
   }, [sessao, perfil?.id])
+  // alerta com o app fechado: registra o aparelho
+  useEffect(() => { if (!DEMO && perfil?.approved && alertas === 'granted') void registrarPush(perfil.id) }, [perfil?.id, alertas])
   // alertas no aparelho: inspeção começou ou foi concluída (de outras pessoas)
   useEffect(() => {
     if (DEMO || !perfil?.approved || alertas !== 'granted') return
