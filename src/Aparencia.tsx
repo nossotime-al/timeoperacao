@@ -1,23 +1,26 @@
 import { useEffect, useState } from 'react'
 import { guardarModeloResolucao, lerModeloResolucao, MODELOS_RESOLUCAO } from './Resolucao'
 
-/** Aparências do app (no máximo 3, pedido do dono); a escolha fica guardada neste aparelho. */
+/** Aparências do app; a escolha fica guardada neste aparelho.
+ *  O dono pediu (29/11): o modelo anterior (vindo do Vistoria Saúde, com a lista de escolas no Início) é o 4º e fica como PADRÃO. */
 export const TEMAS = [
-  { id: 'institucional', nome: 'Institucional', desc: 'Claro, azul-marinho, linhas finas (padrão)' },
-  { id: 'grafite', nome: 'Grafite', desc: 'Escuro neutro, uma cor só de destaque' },
-  { id: 'papel', nome: 'Papel e tinta', desc: 'Marfim, títulos com serifa, verde-escuro' },
+  { id: 'noite', nome: 'Clássico', desc: 'O modelo anterior, com a lista de escolas no Início (padrão)' },
+  { id: 'institucional', nome: 'Institucional', desc: 'Claro, azul-marinho, linhas finas, Mesa de trabalho' },
+  { id: 'grafite', nome: 'Grafite', desc: 'Escuro neutro, Mesa de trabalho' },
+  { id: 'papel', nome: 'Papel e tinta', desc: 'Marfim, títulos com serifa, Mesa de trabalho' },
 ] as const
 type Tema = (typeof TEMAS)[number]['id']
 
 function lerTema(): Tema {
-  try { const t = localStorage.getItem('tema'); return TEMAS.some((x) => x.id === t) ? (t as Tema) : 'institucional' } catch { return 'institucional' }
+  try { const t = localStorage.getItem('tema'); return TEMAS.some((x) => x.id === t) ? (t as Tema) : 'noite' } catch { return 'noite' }
 }
 export function aplicarTema(t: Tema = lerTema()) {
   document.documentElement.dataset.tema = t
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'grafite' ? '#111418' : t === 'papel' ? '#F7F5F0' : '#FFFFFF')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'noite' ? '#061630' : t === 'grafite' ? '#111418' : t === 'papel' ? '#F7F5F0' : '#FFFFFF')
+  dispatchEvent(new Event('tema-mudou'))
   if (!document.getElementById('fontes-premium')) {
     const l = document.createElement('link'); l.id = 'fontes-premium'; l.rel = 'stylesheet'
-    l.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap'
+    l.href = 'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap'
     document.head.appendChild(l)
   }
 }
@@ -72,4 +75,12 @@ function ModeloResolucaoLista() {
       ))}
     </>
   )
+}
+
+/** O modelo Clássico usa as telas anteriores (Início com a lista de escolas); os outros 3 usam a Mesa de trabalho. */
+export const ehClassico = () => (document.documentElement.dataset.tema || lerTema()) === 'noite'
+export function useClassico() {
+  const [c, setC] = useState(ehClassico)
+  useEffect(() => { const f = () => setC(ehClassico()); addEventListener('tema-mudou', f); return () => removeEventListener('tema-mudou', f) }, [])
+  return c
 }

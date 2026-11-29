@@ -21,7 +21,7 @@ import escolasSemed from './data/escolas-semed.json'
 import { Acessos } from './Acessos'
 import { Entrada } from './Entrada'
 import { Formulario, faltasDaObservacao, faltasDoAmbiente, type Destino } from './Formulario'
-import { AparenciaLista } from './Aparencia'
+import { AparenciaLista, ehClassico, useClassico } from './Aparencia'
 import { Chamados, type PreChamado } from './Chamados'
 import { fotosDoAmbiente, modulosDe } from './lib/modelo'
 import { Instalar } from './Instalar'
@@ -114,7 +114,7 @@ export default function App() {
     const desde = tudo ? undefined : new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10)
     void carregarHistorico(desde).then((h) => { setHistorico(h); setHistoricoAte(tudo ? 'tudo' : desde!) })
   }
-  const [tela, setTela] = useState<Tela>((location.hash.slice(1) as Tela) || 'mesa')
+  const [tela, setTela] = useState<Tela>((location.hash.slice(1) as Tela) || (ehClassico() ? 'inicio' : 'mesa'))
   const [secaoPainel, setSecaoPainel] = useState<SecaoPainel>('ranking')
   const [aberta, setAberta] = useState<Vistoria | null>(null)
   const [relatorioId, setRelatorioId] = useState('')
@@ -150,7 +150,14 @@ export default function App() {
   const mods = DEMO ? { inspecao: true, abrir: true, resolver: true } : modulosDe(perfil)
   const soChamados = !mods.inspecao && (mods.abrir || mods.resolver)
   // quem não faz inspeção fica só na Mesa (Abrir/Resolver) e em Chamados
-  useEffect(() => { if (soChamados && tela !== 'chamados' && tela !== 'mesa') { location.hash = 'mesa'; setTela('mesa') } }, [soChamados, tela])
+  const classico = useClassico()
+  // Clássico (modelo anterior): quem só mexe com chamados vai direto para Chamados, como antes; nos outros, para a Mesa
+  useEffect(() => {
+    const destino: Tela = classico ? 'chamados' : 'mesa'
+    if (soChamados && tela !== 'chamados' && tela !== destino) { location.hash = destino; setTela(destino) }
+  }, [soChamados, tela, classico])
+  // ao trocar de modelo, a tela inicial acompanha
+  useEffect(() => { if (classico && tela === 'mesa' && !soChamados) ir('inicio'); if (!classico && tela === 'inicio') ir('mesa') }, [classico]) // eslint-disable-line react-hooks/exhaustive-deps
   const unidadeAberta = unidades.find((u) => u.id === aberta?.unit_id)
   const bloqueada = aberta?.status === 'completed' && !DEMO && !admin
   // rascunho: quem começou ou a administração; relatório concluído: quem fez ou a administração
@@ -164,7 +171,7 @@ export default function App() {
   function abrirPainel(s: SecaoPainel) { setSecaoPainel(s); ir('painel') }
 
   useEffect(() => {
-    const f = () => setTela((location.hash.slice(1) as Tela) || 'mesa')
+    const f = () => setTela((location.hash.slice(1) as Tela) || (ehClassico() ? 'inicio' : 'mesa'))
     window.addEventListener('hashchange', f)
     return () => window.removeEventListener('hashchange', f)
   }, [])
@@ -495,7 +502,7 @@ export default function App() {
       await excluirVistoria(v, u?.name)
       // o que está no Google Drive nunca é apagado pelo app (a administração apaga lá quando quiser)
       setVistorias((l) => l.filter((x) => x.id !== v.id))
-      if (aberta?.id === v.id) { setAberta(null); setPendente(false); ir(rel ? 'relatorios' : 'mesa') }
+      if (aberta?.id === v.id) { setAberta(null); setPendente(false); ir(rel ? 'relatorios' : ehClassico() ? 'inicio' : 'mesa') }
       if (relatorioId === v.id) setRelatorioId('')
       setAviso(rel ? 'Relatório excluído.' : 'Rascunho excluído.')
     })
@@ -659,7 +666,23 @@ export default function App() {
       <div className="layout">
         {(() => {
           type Aba = { id: string; ic: ReactNode; t: string; ir: () => void; classe?: string; ativa?: boolean }
-          const abas: Aba[] = [
+          const abas: Aba[] = classico ? [
+            // modelo anterior (Vistoria Saúde), como era antes
+            ...(mods.inspecao ? [
+              { id: 'inicio', ic: '🏠', t: 'Início', ir: () => ir('inicio') },
+              ...(aberta ? [{ id: 'vistoria', ic: '📝', t: 'Vistoria', ir: () => ir('vistoria'), classe: 'aberta' }] : []),
+              { id: 'unidades', ic: '🏫', t: 'Escolas', ir: () => ir('unidades') },
+            ] : []),
+            ...(mods.abrir || mods.resolver ? [{ id: 'chamados', ic: mods.resolver && !mods.abrir ? '✅' : '🛠️', t: mods.resolver && !mods.abrir ? 'Resolver' : 'Chamados', ir: () => ir('chamados') }] : []),
+            ...(mods.inspecao ? [
+              { id: 'painel', ic: '📊', t: 'Painel', ir: () => ir('painel') },
+              { id: 'relatorios', ic: '📄', t: 'Relatórios', ir: () => { setRelatorioId(''); ir('relatorios') } },
+            ] : []),
+            ...(admin ? [
+              { id: 'escolas', ic: '🗂️', t: 'Cadastro de escolas', ir: () => ir('escolas') },
+              { id: 'acessos', ic: '👥', t: 'Acessos', ir: () => ir('acessos') },
+            ] : []),
+          ] : [
             { id: 'mesa', ic: <Icone n="casa" t={20} />, t: 'Início', ir: () => ir('mesa') },
             ...(mods.inspecao ? [
               ...(aberta ? [{ id: 'vistoria', ic: <Icone n="editar" t={20} />, t: 'Vistoria', ir: () => ir('vistoria'), classe: 'aberta' }] : []),
