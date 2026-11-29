@@ -430,3 +430,11 @@ button, a, [role="button"], .clicavel, summary { touch-action:manipulation; -web
 button:active, a.btn:active, [role="button"]:active, li.clicavel:active, tr.clicavel:active td { filter:brightness(1.1); transform:scale(.985) }
 :is(button, a, [role="button"], .clicavel):focus-visible { outline:3px solid #4FB3F2; outline-offset:2px }
 @media (prefers-reduced-motion:reduce) { button:active, [role="button"]:active, li.clicavel:active { transform:none } }
+/* Modo offline */
+.aviso-offline { position:sticky; top:0; z-index:60; background:#7a4b00; color:#fff; box-shadow:0 4px 14px rgba(0,0,0,.25) }
+.aviso-offline.enviando { background:#0b5a8a }
+.ao-linha { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:none; border:0; color:inherit; padding:10px 14px; font:inherit; font-size:14px; min-height:44px; border-radius:0 }
+.ao-linha > span:first-child { font-size:20px } .ao-linha i { margin-left:auto; font-style:normal }
+.ao-lista { list-style:none; margin:0; padding:0 14px 10px; display:grid; gap:6px }
+.ao-lista li { background:rgba(255,255,255,.12); border-radius:10px; padding:8px 10px; display:grid } .ao-lista small { opacity:.85 }
+.selo-fila { display:inline-block; font-size:11px; font-weight:800; background:#7a4b00; color:#fff; border-radius:99px; padding:2px 8px; margin-left:6px }

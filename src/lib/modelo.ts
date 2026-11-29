@@ -32,6 +32,8 @@ export type Vistoria = {
   id: string; unit_id: number; owner?: string; inspected_on: string; inspector: string
   status: 'draft' | 'completed'; rooms: Ambiente[]; photos?: Midia[]; observacoes?: Observacao[]; general_reason: string; general_by: string; updated_at?: string; created_at?: string
   summary?: ResumoCompacto
+  /** salvo sem internet, ainda só neste celular */
+  _na_fila?: boolean
 }
 /** Resumo de poucos bytes que fica para sempre; o relatório completo antigo é apagado para o banco não encher. */
 export type ResumoCompacto = { nivel: string; pontos: number; problemas: number; imediatas: number; principais: string[]; pdf?: string; pasta?: string }

@@ -2,6 +2,7 @@ import { get, onValue, push, ref, serverTimestamp, set, update } from 'firebase/
 import { getDownloadURL, ref as sref, uploadBytes } from 'firebase/storage'
 import { auth, caminho, db, limpo, no, storage, ORGAO } from './firebase'
 import { chavePendencia } from './armazenamento'
+import { comTempo, ehFalhaDeRede, guardarCache, guardarNaFila, lerCache, registrarEnvio, semInternet } from './offline'
 import { modulosDe, type Papel, type EscopoTela, type Modulos } from './modelo'
 
 /*
@@ -85,7 +86,17 @@ export type NovoChamado = {
  * Abre o chamado. Se já houver um aberto com a mesma chave, não duplica:
  * registra a reincidência nele e devolve { reincidente: true }.
  */
-export async function abrirChamado(n: NovoChamado): Promise<{ id: string; reincidente: boolean }> {
+export async function abrirChamado(n: NovoChamado): Promise<{ id: string; reincidente: boolean; naFila?: boolean }> {
+  // sem internet: guarda o chamado (com a foto) neste celular; ele é aberto sozinho quando a internet voltar
+  const naFila = async () => {
+    const { foto_antes, ...resto } = n
+    await guardarNaFila({ id: 'chamado:' + Date.now(), tipo: 'chamado', dados: { ...resto, foto_antes: foto_antes instanceof Blob ? undefined : foto_antes, quem: quem() }, blob: foto_antes instanceof Blob ? foto_antes : undefined, rotulo: `Chamado: ${n.unidade_nome} · ${n.ambiente}` })
+    return { id: '', reincidente: false, naFila: true }
+  }
+  if (semInternet()) return naFila()
+  try { return await comTempo(abrirChamadoNoServidor(n), 30000) } catch (e) { if (ehFalhaDeRede(e)) return naFila(); throw e }
+}
+async function abrirChamadoNoServidor(n: NovoChamado): Promise<{ id: string; reincidente: boolean }> {
   const q = quem()
   const chave = chaveChamado(n.unidade_id, n.ambiente, n.categoria_problema)
   const existente = await chamadoAbertoDaChave(chave)
@@ -122,16 +133,25 @@ export async function distribuir(id: string, campos: { responsavel_uid?: string;
 }
 
 export async function iniciar(id: string) {
-  const q = quem()
+  if (semInternet()) return guardarNaFila({ id: 'iniciar:' + id, tipo: 'iniciar', dados: { id, quem: quem(), em: Date.now() }, rotulo: 'Começar chamado' })
+  return iniciarNoServidor(id)
+}
+async function iniciarNoServidor(id: string, q0?: { uid: string; nome: string }, em = Date.now()) {
+  const q = q0 ?? quem()
   const h = push(no('chamados', id, 'historico')).key!
-  await update(no('chamados', id), { status: 'andamento', iniciado_em: Date.now(), responsavel_uid: q.uid, responsavel_nome: q.nome, [`historico/${h}`]: evento('Iniciou') })
+  await update(no('chamados', id), { status: 'andamento', iniciado_em: em, responsavel_uid: q.uid, responsavel_nome: q.nome, [`historico/${h}`]: evento('Iniciou') })
 }
 
 /** Resolver: relato escrito obrigatório (mín. 10 letras) + foto "depois" obrigatória. Foto sozinha não basta. */
-export async function resolver(id: string, relato: string, fotoDepois: Blob, geo?: { lat: number; lng: number }) {
+export async function resolver(id: string, relato: string, fotoDepois: Blob, geo?: { lat: number; lng: number }): Promise<{ naFila?: boolean }> {
   const texto = relato.trim()
   if (texto.length < 10) throw new Error('Escreva o que foi feito (pelo menos uma frase curta).')
   if (!fotoDepois) throw new Error('Tire a foto "depois" para concluir.')
+  const naFila = async () => { await guardarNaFila({ id: 'resolver:' + id, tipo: 'resolver', dados: { id, relato: texto, geo }, blob: fotoDepois, rotulo: 'Chamado resolvido' }); return { naFila: true } }
+  if (semInternet()) return naFila()
+  try { await comTempo(resolverNoServidor(id, texto, fotoDepois, geo), 45000); return {} } catch (e) { if (ehFalhaDeRede(e)) return naFila(); throw e }
+}
+async function resolverNoServidor(id: string, texto: string, fotoDepois: Blob, geo?: { lat: number; lng: number }) {
   const q = quem()
   const foto = await enviarFoto(id, 'depois', fotoDepois, geo)
   const c = (await get(no('chamados', id))).val() as Chamado
@@ -166,8 +186,24 @@ export async function cancelar(id: string, motivo: string) {
 
 /** Lista ao vivo. */
 export function ouvirChamados(cb: (cs: Chamado[]) => void) {
-  return onValue(no('chamados'), (s) => cb(Object.values((s.val() ?? {}) as Record<string, Chamado>)))
+  // abre na hora com a última lista guardada neste celular (funciona sem internet)
+  const guardada = lerCache<Chamado[]>('chamados')
+  if (guardada) cb(guardada)
+  return onValue(no('chamados'), (s) => { const l = Object.values((s.val() ?? {}) as Record<string, Chamado>); guardarCache('chamados', l); cb(l) })
 }
+
+registrarEnvio({
+  chamado: async (it) => {
+    const d = it.dados as NovoChamado
+    await abrirChamadoNoServidor({ ...d, foto_antes: it.blob ?? d.foto_antes })
+  },
+  resolver: async (it) => {
+    const d = it.dados as { id: string; relato: string; geo?: { lat: number; lng: number } }
+    if (!it.blob) throw new Error('A foto "depois" se perdeu neste celular. Resolva de novo.')
+    await resolverNoServidor(d.id, d.relato, it.blob, d.geo)
+  },
+  iniciar: async (it) => { const d = it.dados as { id: string; quem: { uid: string; nome: string }; em: number }; await iniciarNoServidor(d.id, d.quem, d.em) },
+})
 
 /** Ordem da fila: atrasados e urgentes primeiro, depois prazo. */
 export function ordenarFila(cs: Chamado[], agora = Date.now()) {
