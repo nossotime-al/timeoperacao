@@ -33,6 +33,7 @@ import { CFG } from './config'
 import { GuiaIphone, precisaGuiaIphone } from './GuiaIphone'
 import { AvisoVersao, BotaoAtualizar } from './Atualizar'
 import { registrarPush } from './lib/push'
+import { ligarPresenca } from './lib/presenca'
 import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/marcaApp'
 
 type Tela = 'inicio' | 'unidades' | 'painel' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas' | 'chamados'
@@ -191,6 +192,8 @@ export default function App() {
   }, [sessao, perfil?.id])
   // alerta com o app fechado: registra o aparelho
   useEffect(() => { if (!DEMO && perfil?.approved && alertas === 'granted') void registrarPush(perfil.id) }, [perfil?.id, alertas])
+  // presença (online / visto por último) para o Time ADM
+  useEffect(() => { if (!DEMO && sessao && perfil?.approved) return ligarPresenca(perfil.id) }, [sessao, perfil?.id, perfil?.approved])
   // alertas no aparelho: inspeção começou ou foi concluída (de outras pessoas)
   useEffect(() => {
     if (DEMO || !perfil?.approved || alertas !== 'granted') return
