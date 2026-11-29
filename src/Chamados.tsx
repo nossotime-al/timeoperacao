@@ -213,14 +213,21 @@ function Cartao({ c, perfil, admin, equipe, aviso }: { c: Chamado; perfil: Perfi
 
         {!modo && (
           <div className="ch-acoes">
-            {verde && c.status === 'aberto' && <button className="primary" onClick={() => void iniciar(c.id).then(() => aviso('Você começou este chamado. Ele foi para "Fazendo".'))}>▶ Começar</button>}
+            {verde && c.status === 'aberto' && <button className="primary grande" onClick={() => void iniciar(c.id).then(() => aviso('Você começou este chamado. Ele foi para "Fazendo".'))}>▶ Começar</button>}
             {verde && c.status === 'andamento' && <button className="primary ok grande" onClick={() => setModo('resolver')}>Resolver (foto + relato)</button>}
             {admin && emAberto(c) && <button onClick={() => setModo('distribuir')}>👤 Distribuir</button>}
-            <button className="quiet" onClick={() => setModo('historico')}>Histórico</button>
-            {admin && emAberto(c) && <button className="quiet excluir" onClick={async () => {
-              const m = prompt('Motivo do cancelamento:'); if (!m) return
-              try { await cancelar(c.id, m); aviso('Chamado cancelado.') } catch (e) { aviso(traduzirErro(e)) }
-            }}>Cancelar</button>}
+            {admin && emAberto(c) ? (
+              <details className="mais-menu">
+                <summary>⋯ Mais</summary>
+                <div className="mais-menu-itens">
+                  <button onClick={() => setModo('historico')}>🕘 Histórico</button>
+                  <button className="excluir" onClick={async () => {
+                    const m = prompt('Motivo do cancelamento:'); if (!m) return
+                    try { await cancelar(c.id, m); aviso('Chamado cancelado.') } catch (e) { aviso(traduzirErro(e)) }
+                  }}>🚫 Cancelar chamado</button>
+                </div>
+              </details>
+            ) : <button className="quiet" onClick={() => setModo('historico')}>🕘 Histórico</button>}
           </div>
         )}
         {modo === 'historico' && <button className="quiet" onClick={() => setModo('')}>Fechar histórico</button>}
