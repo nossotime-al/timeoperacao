@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icone, Mesa } from './Mesa'
 import { EscolherRegiao, FocoBarra, type Local } from './Foco'
 import { Inicio } from './Inicio'
-import { aoMudarTarefa, entrarNoLocal, lerUltima, marcarRegiao, marcarUnidade, type Funcao, type Ultima } from './lib/navegacao'
+import { aoMudarTarefa, lerUltima, marcarRegiao, marcarUnidade, sairDaTarefa, type Funcao, type Ultima } from './lib/navegacao'
 import { Campo, Selo, VerMidia } from './ui'
 import logoNossoTime from './assets/nosso-time.svg'
 import { get, ref } from 'firebase/database'
@@ -167,7 +167,8 @@ export default function App() {
   useEffect(() => aoMudarTarefa(setFoco), [])
   const [nomeLocal, setNomeLocal] = useState('')
   const minhasFuncoes = ([mods.inspecao && 'insp', mods.abrir && 'abrir', mods.resolver && 'res'].filter(Boolean)) as Funcao[]
-  const usaFoco = !admin && (DEMO || Boolean(perfil?.approved))
+  // todos passam pela tela inicial de cartões, inclusive o ADM (pedido do dono em 29/11)
+  const usaFoco = DEMO || Boolean(perfil?.approved)
   const focoAtivo: Funcao | null = usaFoco && foco && foco.orgao === ORGAO && minhasFuncoes.includes(foco.funcao) ? foco.funcao : null
   const locais: Local[] = [{ orgao: ORGAO, nome: nomeLocal || CFG.secretaria, detalhe: unidades.length ? `${unidades.filter((u) => !u.arquivada).length} escola(s)` : undefined }]
   // inspeção por região (RA / distrito): lembra a região escolhida
@@ -176,11 +177,10 @@ export default function App() {
   const porRegiao = REGIAO_LIGADA && focoAtivo === 'insp' && ORGAO === 'semed-maceio'
   useEffect(() => { if (porRegiao) marcarRegiao(distrito) }, [porRegiao, distrito])
   // uma tarefa só: entra direto, sem tela de escolha
-  useEffect(() => { if (usaFoco && !focoAtivo && minhasFuncoes.length === 1) entrarNoLocal(minhasFuncoes[0]) }, [usaFoco, focoAtivo, minhasFuncoes.join()]) // eslint-disable-line react-hooks/exhaustive-deps
   // dentro da tarefa, só as telas dela
   useEffect(() => {
     if (!focoAtivo) return
-    if (focoAtivo === 'insp' && !['inicio', 'unidades', 'vistoria', 'relatorios', 'painel', 'chamados'].includes(tela)) ir('inicio')
+    if (focoAtivo === 'insp' && !['inicio', 'unidades', 'vistoria', 'relatorios', 'painel', 'chamados', ...(admin ? ['escolas', 'acessos'] : [])].includes(tela)) ir('inicio')
     if (focoAtivo !== 'insp' && tela !== 'chamados' && (classico || tela !== 'mesa')) ir(classico ? 'chamados' : 'mesa')
   }, [focoAtivo, tela, classico]) // eslint-disable-line react-hooks/exhaustive-deps
   // ao abrir o app de novo: volta para a escola em que a pessoa estava (se a visita ainda está aberta)
@@ -588,6 +588,7 @@ export default function App() {
     await executar(async () => {
       if (pendente && aberta && !bloqueada) { await gravar(aberta); setPendente(false) }
       await sairDaConta()
+      sairDaTarefa() // no próximo login, abre de novo na tela de cartões
       setAberta(null); setUnidades([]); setVistorias([]); setPerfil(null); setRelatorioId(''); ir('inicio')
     })
   }
@@ -765,7 +766,7 @@ export default function App() {
           {focoAtivo && (
             <FocoBarra funcao={focoAtivo} local={nomeLocal || CFG.secretaria} funcoes={minhasFuncoes} locais={locais} sair={() => void sair()}
               escola={tela === 'vistoria' ? unidadeAberta?.name : undefined} regiao={porRegiao ? (tela === 'vistoria' ? unidadeAberta?.district : distrito) : undefined}
-              voltar={focoAtivo === 'insp' && tela !== 'unidades' && tela !== 'inicio' ? { rotulo: porRegiao && distrito ? `Escolas da ${distrito}` : 'Início', ir: () => { marcarUnidade(); setRelatorioId(''); ir(porRegiao && distrito ? 'unidades' : 'inicio') } }
+              voltar={focoAtivo === 'insp' && tela !== 'unidades' && tela !== 'inicio' ? { rotulo: porRegiao && distrito ? `Escolas da ${distrito}` : 'Escolas', ir: () => { marcarUnidade(); setRelatorioId(''); ir(porRegiao && distrito ? 'unidades' : 'inicio') } }
                 : focoAtivo !== 'insp' && tela === 'chamados' && !classico ? { rotulo: 'Voltar', ir: () => ir('mesa') } : undefined} />
           )}
           {DEMO && <div className="banner no-print">Modo de demonstração · Use dados fictícios. As vistorias ficam neste navegador.</div>}
@@ -803,9 +804,9 @@ export default function App() {
 
           {tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} aoMudarLogo={setLogoUrl} /> :
           tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
-          usaFoco && !focoAtivo ? (minhasFuncoes.length > 1 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} unidades={unidades} rascunhos={meusRascunhos}
+          usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} unidades={unidades} rascunhos={meusRascunhos}
             nomeOrgao={nomeLocal || CFG.secretaria} abrirUnidade={(u, v) => abrir(u, v)} /> : <p>Carregando…</p>) :
-          tela === 'mesa' && focoAtivo ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={{ inspecao: false, abrir: focoAtivo === 'abrir', resolver: focoAtivo === 'res' }} admin={false} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
+          tela === 'mesa' && focoAtivo ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={{ inspecao: false, abrir: focoAtivo === 'abrir', resolver: focoAtivo === 'res' }} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
           tela === 'mesa' ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={mods} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
           tela === 'chamados' ? <Chamados perfil={perfil} unidades={unidades} pre={preChamado} limparPre={() => setPreChamado(null)} /> :
 

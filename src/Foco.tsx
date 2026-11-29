@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Icone } from './Mesa'
-import { entrarNoLocal, type Funcao } from './lib/navegacao'
+import { entrarNoLocal, sairDaTarefa, type Funcao } from './lib/navegacao'
 import { ORGAO } from './lib/firebase'
 import type { Unidade, Vistoria } from './lib/modelo'
 
@@ -58,6 +58,7 @@ export function FocoBarra({ funcao, local, escola, regiao, voltar, funcoes, loca
                 )
               })}
             </div>
+            <button type="button" className="foco-sair foco-cartoes" onClick={() => { setFolha(false); sairDaTarefa() }}>Voltar para a tela inicial</button>
             <button type="button" className="foco-sair" onClick={() => { setFolha(false); sair() }}>Sair da conta</button>
           </div>
         </div>
