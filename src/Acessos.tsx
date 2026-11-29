@@ -103,11 +103,8 @@ export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAt
 
       <section className="panel">
         <h2>Brasão no cabeçalho</h2>
-        <p className="dica">Endereço da imagem do brasão da Prefeitura ou da SEMED. Vazio = logo do Nosso Time.</p>
-        <div className="row">
-          <input className="busca-campo" style={{ flex: 1 }} value={logo} onChange={(e) => setLogo(e.target.value)} placeholder="https://… ou ./marca-prefeitura.png" />
-          <button disabled={ocupado} onClick={() => void executar(async () => { await set(no('config', 'logo_url'), logo.trim()); aoMudarLogo(logo.trim()); setAviso('Brasão atualizado.') })}>Salvar</button>
-        </div>
+        <p className="dica">O brasão é cadastrado só pelo dono, no Time ADM (timeadm.site). Assim a identidade oficial fica travada.</p>
+        {logoAtual && <img src={logoAtual} alt="Brasão atual" style={{ maxHeight: 64 }} />}
       </section>
     </>
   )

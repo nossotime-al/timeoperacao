@@ -21,6 +21,8 @@ import { Acessos } from './Acessos'
 import { Entrada } from './Entrada'
 import { Formulario, faltasDaObservacao, faltasDoAmbiente, type Destino } from './Formulario'
 import { Aparencia } from './Aparencia'
+import { Chamados, type PreChamado } from './Chamados'
+import { fotosDoAmbiente } from './lib/modelo'
 import { Instalar } from './Instalar'
 import { Painel, type SecaoPainel } from './Painel'
 import { ESTILOS_RELATORIO, Relatorio, type EstiloRelatorio } from './Relatorio'
@@ -29,7 +31,7 @@ import { DRIVE_LIGADO, carregarArquivosRelatorio, enviarAoDrive, enviarFoto, arq
 import { gerarPdf, type ResultadoPdf } from './lib/pdf'
 import { CFG } from './config'
 
-type Tela = 'inicio' | 'unidades' | 'painel' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas'
+type Tela = 'inicio' | 'unidades' | 'painel' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas' | 'chamados'
 
 function Atalho({ ic, t, n, e, onClick, destaque, alerta }: { ic: string; t: string; n: string; e: string; onClick: () => void; destaque?: boolean; alerta?: boolean }) {
   return (
@@ -128,6 +130,7 @@ export default function App() {
   const versao = useRef(0)
   const fila = useRef<Promise<void>>(Promise.resolve())
   const [faltas, setFaltas] = useState<string[]>([])
+  const [preChamado, setPreChamado] = useState<PreChamado | null>(null)
 
   const admin = !DEMO && perfil?.role === 'adm_operacao' && perfil.approved
   const unidadeAberta = unidades.find((u) => u.id === aberta?.unit_id)
@@ -154,7 +157,13 @@ export default function App() {
     return aoMudarSessao((u) => { setSessao(Boolean(u)); if (!u) { setCarregando(false); setPerfil(null) } })
   }, [])
   // brasão do cabeçalho (config/logo_url), com a logo do Nosso Time quando vazio
-  useEffect(() => { if (sessao && !DEMO) void get(no('config', 'logo_url')).then((s) => setLogoUrl((s.val() as string) || '')).catch(() => undefined) }, [sessao])
+  const [suspenso, setSuspenso] = useState(false)
+  useEffect(() => {
+    if (sessao && !DEMO) void get(no('config')).then((s) => {
+      const c = (s.val() ?? {}) as { logo_url?: string; suspenso?: boolean }
+      setLogoUrl(c.logo_url || ''); setSuspenso(c.suspenso === true)
+    }).catch(() => undefined)
+  }, [sessao, perfil?.id])
   // alertas no aparelho: inspeção começou ou foi concluída (de outras pessoas)
   useEffect(() => {
     if (DEMO || !perfil?.approved || alertas !== 'granted') return
@@ -511,6 +520,16 @@ export default function App() {
       {!DEMO && sessao && <button className="quiet" disabled={ocupado} onClick={() => void sair()}>Sair</button>}
     </header>
   )
+  if (!DEMO && sessao && suspenso) {
+    return (
+      <div className="shell">{cabecalho}
+        <div className="layout"><main>
+          <section className="panel auth"><h2>Acesso suspenso</h2><p>O acesso deste órgão ao Time Operação está suspenso no momento. Fale com a administração.</p>
+            <button onClick={() => void sair()}>Sair</button></section>
+        </main></div>
+      </div>
+    )
+  }
   if (!DEMO && (!sessao || carregando || !perfil?.approved)) {
     return (
       <div className="shell">{cabecalho}
@@ -571,6 +590,7 @@ export default function App() {
           <button className={tela === 'inicio' ? 'active' : ''} onClick={() => ir('inicio')}><i aria-hidden="true">🏠</i>Início</button>
           <button className={tela === 'unidades' ? 'active' : ''} onClick={() => ir('unidades')}><i aria-hidden="true">🏫</i>Escolas</button>
           {aberta && <button className={'aberta ' + (tela === 'vistoria' ? 'active' : '')} onClick={() => ir('vistoria')}><i aria-hidden="true">📝</i>Vistoria</button>}
+          <button className={tela === 'chamados' ? 'active' : ''} onClick={() => ir('chamados')}><i aria-hidden="true">🛠️</i>Chamados</button>
           <button className={tela === 'painel' ? 'active' : ''} onClick={() => ir('painel')}><i aria-hidden="true">📊</i>Painel</button>
           <button className={tela === 'relatorios' ? 'active' : ''} onClick={() => { setRelatorioId(''); ir('relatorios') }}><i aria-hidden="true">📄</i>Relatórios</button>
           {admin && <button className={tela === 'escolas' ? 'active' : ''} onClick={() => ir('escolas')}><i aria-hidden="true">🗂️</i>Unidades / Escolas</button>}
@@ -612,6 +632,7 @@ export default function App() {
 
           {tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} aoMudarLogo={setLogoUrl} /> :
           tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
+          tela === 'chamados' ? <Chamados perfil={perfil} unidades={unidades} pre={preChamado} limparPre={() => setPreChamado(null)} /> :
 
           tela === 'vistoria' && aberta && unidadeAberta ? (
             <Formulario v={aberta} u={unidadeAberta} ocupado={ocupado} bloqueada={bloqueada} pendente={pendente} mudar={mudar} faltas={faltas}
@@ -678,6 +699,11 @@ export default function App() {
                         <div className="row"><span className={'nivel ' + (r.situacao === 'Péssimo' ? 'critica' : 'alta')}>{r.situacao === 'Péssimo' ? '🔴' : '🟡'} {r.situacao}</span><strong>{r.name}</strong></div>
                         <p>{u.name} · {dataBR(v.inspected_on)}</p>
                         {descricaoDoAmbiente(v, r) && <p>{descricaoDoAmbiente(v, r)}</p>}
+                        {!DEMO && <button className="no-print" onClick={() => {
+                          const f = fotosDoAmbiente(v, r.id).find((m) => m.drive)
+                          setPreChamado({ unidade: u, ambiente: r.name, categoria: r.categoria_problema, situacao: r.situacao as 'Regular' | 'Péssimo', descricao: descricaoDoAmbiente(v, r), fotoUrl: f?.drive, inspecao_id: v.id })
+                          ir('chamados')
+                        }}>🛠️ Abrir chamado</button>}
                       </article>
                     ))}
                   </div>
@@ -748,6 +774,7 @@ export default function App() {
                 <Atalho ic="🚨" t="Ambientes péssimos" n={String(imediatas)} e="O que precisa ser resolvido primeiro" onClick={() => abrirPainel('imediatas')} alerta={imediatas > 0} />
                 <Atalho ic="🗺️" t="Por região" n={String(new Set(rank.map((l) => l.unidade.district)).size) + '/' + distritos.length} e="Situação de cada região (RA)" onClick={() => abrirPainel('distritos')} />
                 <Atalho ic="📭" t="Sem vistoria" n={String(unidades.length - rank.length)} e="Unidades que ainda não foram vistoriadas" onClick={() => abrirPainel('sem')} />
+                <Atalho ic="🛠️" t="Chamados" n="" e="Problemas abertos, em andamento e resolvidos" onClick={() => ir('chamados')} />
                 <Atalho ic="📄" t="Relatórios" n={String(concluidas.length)} e="Vistorias concluídas, para imprimir em PDF" onClick={() => { setRelatorioId(''); ir('relatorios') }} />
                 {admin && <Atalho ic="🗂️" t="Unidades / Escolas" n={String(unidades.length)} e="Importar, editar e arquivar escolas" onClick={() => ir('escolas')} />}
                 {admin && <Atalho ic="👥" t="Acessos" n="" e="Convites e perfis da equipe" onClick={() => ir('acessos')} />}

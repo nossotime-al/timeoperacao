@@ -1,6 +1,6 @@
 import { get, ref, remove, set, update, serverTimestamp } from 'firebase/database'
 import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile } from 'firebase/auth'
-import { auth, caminho, db, limpo, no, resumo } from './firebase'
+import { auth, caminho, db, limpo, no, resumo, ORGAO } from './firebase'
 import type { EscopoTela, Papel, Unidade } from './modelo'
 import escolasSemed from '../data/escolas-semed.json'
 
@@ -18,7 +18,7 @@ const tokenAleatorio = () => {
   const b = crypto.getRandomValues(new Uint8Array(24))
   return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
-export const linkDoConvite = (token: string) => `${location.origin}${location.pathname}?convite=${token}`
+export const linkDoConvite = (token: string) => `${location.origin}${location.pathname}?convite=${token}&orgao=${ORGAO}`
 
 /** ADM: cria o convite e devolve o link (o token só aparece agora; depois não dá para ver de novo). */
 export async function criarConvite(role: Papel, horas: 48 | 72, nome_sugerido = ''): Promise<string> {
@@ -62,6 +62,7 @@ export async function aceitarConvite(token: string, nome: string, email: string,
         nome: nome.trim(), email: cred.user.email, role: c!.role, escopo_tela: c!.escopo_tela, unidade_id: null,
         ativo: true, criado_em: serverTimestamp(), convite: c!.hash,
       },
+      [`usuarios_orgao/${uid}`]: ORGAO,
       [caminho('convites', c!.hash, 'usado')]: true,
       [caminho('convites', c!.hash, 'usado_por')]: uid,
       [caminho('convites', c!.hash, 'usado_em')]: serverTimestamp(),
