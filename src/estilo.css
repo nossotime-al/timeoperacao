@@ -1,4 +1,7 @@
-:root{color:#16344c;font-synthesis:none;--navy:#103656;--blue:#076da5;--orange:#ed890d;--border:#d8e3eb;background:#f3f7fa;font-family:Inter,system-ui,sans-serif}
+/* Ícones sérios (pedido do dono, 29/11): emojis viram traço único na cor do texto (Noto Emoji);
+   só as bolinhas de situação (vermelho/amarelo/verde) e o alerta continuam coloridos. */
+@font-face{font-family:'NT Status';src:local('Apple Color Emoji'),local('Segoe UI Emoji'),local('Noto Color Emoji');unicode-range:U+1F534-1F535,U+1F7E0-1F7EB,U+26AA-26AB,U+26A0}
+:root{color:#16344c;font-synthesis:none;--navy:#103656;--blue:#076da5;--orange:#ed890d;--border:#d8e3eb;background:#f3f7fa;font-family:Inter,system-ui,'NT Status','Noto Emoji',sans-serif}
 *{box-sizing:border-box}
 body{margin:0}
 button,input,textarea,select{font:inherit}
