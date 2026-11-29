@@ -1,6 +1,6 @@
 // Time Operação · Inspeção — funciona como aplicativo instalado e recebe avisos.
 // Sempre busca a versão nova; o que ficou guardado só é usado sem internet.
-const CACHE = 'vistoria-v3'
+const CACHE = 'vistoria-v4'
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => {

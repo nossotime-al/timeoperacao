@@ -30,6 +30,7 @@ import { compactar, problemasDaRede, ranking, resumir } from './lib/analise'
 import { DRIVE_LIGADO, carregarArquivosRelatorio, enviarAoDrive, enviarFoto, arquivosNoDrive, enviandoAgora, jaNoDrive, salvarArquivosRelatorio, type ArquivosRelatorio } from './lib/drive'
 import { gerarPdf, type ResultadoPdf } from './lib/pdf'
 import { CFG } from './config'
+import { GuiaIphone, precisaGuiaIphone } from './GuiaIphone'
 import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/marcaApp'
 
 type Tela = 'inicio' | 'unidades' | 'painel' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas' | 'chamados'
@@ -125,6 +126,7 @@ export default function App() {
   const [pendente, setPendente] = useState(false)
   const [logoUrl, setLogoUrl] = useState('')
   const [alertas, setAlertas] = useState(() => avisosSuportados() && Notification.permission)
+  const [guiaIos, setGuiaIos] = useState(false)
   const [estilo, setEstilo] = useState<EstiloRelatorio>(() => {
     try { return (localStorage.getItem('estilo-relatorio') as EstiloRelatorio) || 'institucional' } catch { return 'institucional' }
   })
@@ -532,6 +534,8 @@ export default function App() {
     <header>
       <img src={(sessao && logoUrl) || logoNossoTime} alt={sessao && logoUrl ? CFG.orgao_logo_alt : 'Nosso Time'} onError={(e) => { e.currentTarget.src = logoNossoTime }} />
       <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Operação'}</b><small>{sessao ? `Nosso Time ${marcaNome || nomeDaMarca(CFG.secretaria)} · Operação` : 'Inspeção'}</small></span>
+      {!DEMO && sessao && perfil?.approved && precisaGuiaIphone() && <button className="quiet alertas-btn" onClick={() => setGuiaIos(true)}>🔔 Ativar Alertas</button>}
+      {guiaIos && <GuiaIphone nome={'Nosso Time ' + (marcaNome || nomeDaMarca(CFG.secretaria))} fechar={() => setGuiaIos(false)} />}
       {!DEMO && sessao && perfil?.approved && alertas === 'default' && <button className="quiet alertas-btn" onClick={() => void ativarAvisos().then(() => setAlertas('granted')).catch((e: Error) => { setErro(e.message); setAlertas(Notification.permission) })}>🔔 Ativar Alertas</button>}
       {(DEMO || sessao) && <Instalar />}
       {outraPlataforma && <a className="quiet mudar-plat" href={outraPlataforma} title="Mudar plataforma: ir para o Nosso Time">⇄<span> Nosso Time</span></a>}
