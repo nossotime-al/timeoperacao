@@ -34,6 +34,7 @@ import { GuiaIphone, precisaGuiaIphone } from './GuiaIphone'
 import { AvisoVersao, BotaoAtualizar, definirNumeros } from './Atualizar'
 import { AvisoOffline } from './AvisoOffline'
 import { ligarEnvioAutomatico } from './lib/offline'
+import { definirArea } from './lib/termos'
 import { registrarPush } from './lib/push'
 import { ligarPresenca } from './lib/presenca'
 import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/marcaApp'
@@ -187,7 +188,8 @@ export default function App() {
   }, [sessao, perfil?.id])
   useEffect(() => {
     if (sessao && !DEMO) void get(no('config')).then((s) => {
-      const c = (s.val() ?? {}) as { logo_url?: string; suspenso?: boolean; nome?: string; cor?: string; marca_nome?: string }
+      const c = (s.val() ?? {}) as { logo_url?: string; suspenso?: boolean; nome?: string; cor?: string; marca_nome?: string; area?: string }
+      definirArea(c.area)
       setLogoUrl(c.logo_url || ''); setSuspenso(c.suspenso === true)
       // ícone do app = brasão do cliente, só depois do login
       const marca = c.marca_nome || nomeDaMarca(c.nome || CFG.secretaria)
