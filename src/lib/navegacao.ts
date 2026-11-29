@@ -7,7 +7,7 @@ import { ORGAO, usarOrgao } from './firebase'
  * A tela inicial (src/Inicio.tsx) chama entrarNoLocal quando a pessoa escolhe um local.
  */
 export type Funcao = 'insp' | 'abrir' | 'res'
-export type Ultima = { funcao: Funcao; orgao: string; unidade?: number }
+export type Ultima = { funcao: Funcao; orgao: string; unidade?: number; regiao?: string }
 
 const CHAVE = 'op-ultima'
 const EVENTO = 'op-foco'
@@ -41,6 +41,14 @@ export function marcarUnidade(unidade?: number) {
   if (!u || u.orgao !== ORGAO) return
   const { unidade: _antiga, ...resto } = u
   guardar(unidade != null ? { ...resto, unidade } : resto)
+}
+
+/** Guarda a região (RA / distrito) em que a pessoa está inspecionando. */
+export function marcarRegiao(regiao?: string) {
+  const u = lerUltima()
+  if (!u || u.orgao !== ORGAO || (u.regiao ?? '') === (regiao ?? '')) return
+  const { regiao: _antiga, ...resto } = u
+  guardar(regiao ? { ...resto, regiao } : resto)
 }
 
 /** Sai da tarefa (volta para a escolha). A pessoa continua logada. */

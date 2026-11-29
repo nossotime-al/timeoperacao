@@ -38,3 +38,10 @@
 .foco-barra .foco-voltar{background:transparent!important;color:#fff!important}
 /* dentro da tarefa, o nome já está na faixa: some o título repetido da Mesa */
 .foco-barra ~ .mesa .ms-topo > div:first-child{visibility:hidden}
+.foco-regioes{margin:1.4rem 0 1rem;scroll-margin-top:1rem}
+.foco-regioes h2{margin:0 0 .2rem;font-size:1.25rem}
+.foco-num{display:flex;flex-direction:column;align-items:flex-end;gap:.1rem;text-align:right;white-space:nowrap}
+.foco-num b{font-size:.85rem;color:#13315C}
+[data-tema=grafite] .foco-num b{color:var(--ink)}
+.foco-num small{color:var(--muted,#5E6A78);font-size:.78rem}
+.foco-volta-regiao{margin:1.2rem 0 -.4rem;background:transparent!important;border:0!important;padding:.3rem 0!important;font-weight:600;color:inherit}

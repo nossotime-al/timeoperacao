@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icone, Mesa } from './Mesa'
-import { EscolherTarefa, FocoBarra, type Local } from './Foco'
-import { aoMudarTarefa, entrarNoLocal, lerUltima, marcarUnidade, type Funcao, type Ultima } from './lib/navegacao'
+import { EscolherRegiao, EscolherTarefa, FocoBarra, type Local } from './Foco'
+import { aoMudarTarefa, entrarNoLocal, lerUltima, marcarRegiao, marcarUnidade, type Funcao, type Ultima } from './lib/navegacao'
 import { Campo, Selo, VerMidia } from './ui'
 import logoNossoTime from './assets/nosso-time.svg'
 import { get, ref } from 'firebase/database'
@@ -122,7 +122,7 @@ export default function App() {
   const [relatorioId, setRelatorioId] = useState('')
   const [confirmarGerar, setConfirmarGerar] = useState(false)
   const [busca, setBusca] = useState('')
-  const [distrito, setDistrito] = useState('')
+  const [distrito, setDistrito] = useState(() => lerUltima()?.regiao ?? '')
   const [tipo, setTipo] = useState('')
   const [situacao, setSituacao] = useState('')
   const [fSituacao, setFSituacao] = useState('')
@@ -169,6 +169,8 @@ export default function App() {
   const usaFoco = !admin && (DEMO || Boolean(perfil?.approved))
   const focoAtivo: Funcao | null = usaFoco && foco && foco.orgao === ORGAO && minhasFuncoes.includes(foco.funcao) ? foco.funcao : null
   const locais: Local[] = [{ orgao: ORGAO, nome: nomeLocal || CFG.secretaria, detalhe: unidades.length ? `${unidades.filter((u) => !u.arquivada).length} escola(s)` : undefined }]
+  // inspeção por região (RA / distrito): lembra a região escolhida
+  useEffect(() => { if (focoAtivo === 'insp') marcarRegiao(distrito) }, [focoAtivo, distrito])
   // uma tarefa só: entra direto, sem tela de escolha
   useEffect(() => { if (usaFoco && !focoAtivo && minhasFuncoes.length === 1) entrarNoLocal(minhasFuncoes[0]) }, [usaFoco, focoAtivo, minhasFuncoes.join()]) // eslint-disable-line react-hooks/exhaustive-deps
   // dentro da tarefa, só as telas dela
@@ -653,6 +655,11 @@ export default function App() {
   const imediatas = rank.reduce((s, l) => s + l.resumo.pessimos, 0)
   const problemasRede = problemasDaRede(rank, 99).length
   const meusRascunhos = vistorias.filter((v) => v.status === 'draft' && (DEMO || v.owner === perfil?.id))
+  // na região: primeiro as visitas abertas, depois as nunca vistoriadas, depois as visitadas há mais tempo
+  const ordemDaVisita = (lista: Unidade[]) => {
+    const peso = (u: Unidade) => meusRascunhos.some((v) => v.unit_id === u.id) ? '0' : ultimaDe(u.id) ? '2' + ultimaDe(u.id)!.inspected_on : '1'
+    return [...lista].sort((a, b) => peso(a).localeCompare(peso(b)) || a.name.localeCompare(b.name))
+  }
   // "Seu dia em números": o que aparece ao tocar em 🔄 (Chamados e Painel registram os seus próprios números)
   if (tela !== 'chamados' && tela !== 'painel') {
     const dias = [...Array(7)].map((_, i) => new Date(Date.now() - (6 - i) * 864e5).toISOString().slice(0, 10))
@@ -753,8 +760,8 @@ export default function App() {
         <main>
           {focoAtivo && (
             <FocoBarra funcao={focoAtivo} local={nomeLocal || CFG.secretaria} funcoes={minhasFuncoes} locais={locais} sair={() => void sair()}
-              escola={tela === 'vistoria' ? unidadeAberta?.name : undefined}
-              voltar={focoAtivo === 'insp' && tela !== 'unidades' && tela !== 'inicio' ? { rotulo: 'Início', ir: () => { marcarUnidade(); setRelatorioId(''); ir('inicio') } }
+              escola={tela === 'vistoria' ? unidadeAberta?.name : undefined} regiao={focoAtivo === 'insp' ? (tela === 'vistoria' ? unidadeAberta?.district : distrito) : undefined}
+              voltar={focoAtivo === 'insp' && tela !== 'unidades' && tela !== 'inicio' ? { rotulo: distrito ? `Escolas da ${distrito}` : 'Início', ir: () => { marcarUnidade(); setRelatorioId(''); ir(distrito ? 'unidades' : 'inicio') } }
                 : focoAtivo !== 'insp' && tela === 'chamados' && !classico ? { rotulo: 'Voltar', ir: () => ir('mesa') } : undefined} />
           )}
           {DEMO && <div className="banner no-print">Modo de demonstração · Use dados fictícios. As vistorias ficam neste navegador.</div>}
@@ -948,13 +955,17 @@ export default function App() {
                 {admin && <Atalho ic="🗂️" t="Cadastro de escolas" n={String(unidades.length)} e="Importar, editar e arquivar escolas" onClick={() => ir('escolas')} />}
                 {admin && <Atalho ic="👥" t="Acessos" n="" e="Convites e perfis da equipe" onClick={() => ir('acessos')} />}
               </div>
-              <h2 id="lista-unidades" className="titulo-lista">Unidades <small>{filtradas.length}</small></h2>
+              {focoAtivo === 'insp' && !distrito ? (
+                <EscolherRegiao unidades={unidades.filter((u) => !u.arquivada)} vistorias={vistorias} meus={meusRascunhos} escolher={(d) => { setDistrito(d); setBusca(''); setSituacao(''); ir('unidades') }} />
+              ) : <>
+              {focoAtivo === 'insp' && <button type="button" className="foco-volta-regiao" onClick={() => { setDistrito(''); setBusca(''); setTimeout(() => document.getElementById('lista-unidades')?.scrollIntoView({ block: 'start' }), 60) }}>‹ Todas as regiões</button>}
+              <h2 id="lista-unidades" className="titulo-lista">{focoAtivo === 'insp' ? `Escolas da ${distrito}` : 'Unidades'} <small>{filtradas.length}</small></h2>
               <div className="panel busca">
                 <input type="search" className="busca-campo" placeholder="🔎 Buscar por nome, bairro, INEP ou endereço" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar unidade" />
-                <div className="chips" role="group" aria-label="Região">
+                {focoAtivo !== 'insp' && <div className="chips" role="group" aria-label="Região">
                   <button className={'chip' + (!distrito ? ' ativo' : '')} onClick={() => setDistrito('')}>Todas as regiões</button>
                   {distritos.sort().map((d) => <button key={d} className={'chip' + (distrito === d ? ' ativo' : '')} onClick={() => setDistrito(distrito === d ? '' : d)}>{d}</button>)}
-                </div>
+                </div>}
                 <div className="chips" role="group" aria-label="Situação">
                   {[['', 'Todas'], ['nunca', 'Nunca vistoriadas'], ['rascunho', 'Com rascunho'], ['critica', 'Situação péssima ou regular']].map(([k, t]) => (
                     <button key={k} className={'chip' + (situacao === k ? ' ativo' : '')} onClick={() => setSituacao(k)}>{t}</button>
@@ -964,7 +975,7 @@ export default function App() {
               </div>
               {!filtradas.length && <p>Nenhuma unidade disponível neste recorte.</p>}
               <div className="cards">
-                {filtradas.map((u) => {
+                {(focoAtivo === 'insp' ? ordemDaVisita(filtradas) : filtradas).map((u) => {
                   const dela = vistorias.filter((v) => v.unit_id === u.id).sort((a, b) => b.inspected_on.localeCompare(a.inspected_on))
                   const rascunho = dela.find((v) => v.status === 'draft' && (DEMO || admin || v.owner === perfil?.id))
                   const ultima = dela.find((v) => v.status === 'completed')
@@ -985,6 +996,7 @@ export default function App() {
                   )
                 })}
               </div>
+              </>}
             </>
           )}
         </main>
