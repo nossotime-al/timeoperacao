@@ -123,7 +123,7 @@ export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAt
 
       <section className="panel">
         <h2>🗑️ Lixeira ({lixeira.length})</h2>
-        <p className="dica">Rascunho excluído fica aqui por 30 dias. Restaure se foi engano. O banco inteiro também tem cópia automática todo dia.</p>
+        <p className="dica">Rascunho ou unidade excluída fica aqui por 30 dias. Restaure se foi engano. Depois de 30 dias some da tela. O banco inteiro também tem cópia automática todo dia.</p>
         {lixeira.map((x) => (
           <article key={x.id} className="linha-usuario">
             <div><b>{x.titulo}</b><small> · excluído por {x.excluido_nome || '—'} em {quando(x.excluido_em)}</small></div>

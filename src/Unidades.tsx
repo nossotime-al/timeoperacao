@@ -131,7 +131,7 @@ export function Unidades({ aoMudar }: { aoMudar: (us: Unidade[]) => void }) {
             <button onClick={() => setEditando(u)}>✏️ Editar</button>
             <button disabled={ocupado} onClick={() => void executar(async () => { await salvarUnidades([{ ...u, arquivada: !u.arquivada }]); await recarregar() })}>{u.arquivada ? 'Reativar' : '🗄️ Arquivar'}</button>
             {u.arquivada && <button className="excluir" disabled={ocupado} onClick={() => {
-              if (confirm(`Excluir de vez "${u.name}"? As inspeções feitas nela continuam, mas sem o nome da escola. Prefira arquivar.`)) void executar(async () => { await excluirUnidade(u.id); await recarregar() })
+              if (confirm(`Excluir de vez "${u.name}"? As inspeções feitas nela continuam, mas sem o nome da escola. Prefira arquivar.`)) void executar(async () => { await excluirUnidade(u); await recarregar() })
             }}>Excluir</button>}
           </div>
         ))}
