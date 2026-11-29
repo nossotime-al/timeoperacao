@@ -80,7 +80,9 @@ function NovoChamado({ unidades, pre, fechar }: { unidades: Unidade[]; pre?: Pre
         descricao, prioridade, inspecao_id: pre?.inspecao_id, geo: foto?.geo,
         foto_antes: foto?.blob ?? (pre?.fotoUrl ? { url: pre.fotoUrl, path: '', em: Date.now() } : undefined),
       })
-      fechar(r.reincidente
+      fechar(r.naFila
+        ? '📴 Sem internet: o chamado ficou guardado neste celular, com a foto. Ele é aberto sozinho quando a internet voltar.'
+        : r.reincidente
         ? 'Já havia um chamado aberto para este ambiente e este problema. Registrei como REINCIDÊNCIA nele, sem duplicar.'
         : 'Chamado aberto. Ele já aparece em "Abertos".')
     } catch (e) { setErro(traduzirErro(e)); setOcupado(false) }
@@ -149,7 +151,7 @@ function Resolver({ c, fechar }: { c: Chamado; fechar: (msg?: string) => void })
           if (!foto) return setErro('Tire a foto "depois".')
           if (relato.trim().length < 10) return setErro('Escreva o que foi feito (foto sozinha não basta).')
           setOcupado(true)
-          try { await resolver(c.id, relato, foto.blob, foto.geo); fechar('Chamado resolvido. ✅') } catch (e) { setErro(traduzirErro(e)); setOcupado(false) }
+          try { const r = await resolver(c.id, relato, foto.blob, foto.geo); fechar(r.naFila ? '📴 Sem internet: a resolução ficou guardada neste celular, com a foto. Ela é enviada sozinha quando a internet voltar.' : 'Chamado resolvido. ✅') } catch (e) { setErro(traduzirErro(e)); setOcupado(false) }
         }}>{ocupado ? 'Enviando…' : '✅ Concluir'}</button>
         <button onClick={() => fechar()}>Voltar</button>
       </div>

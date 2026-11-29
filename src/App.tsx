@@ -32,6 +32,8 @@ import { gerarPdf, type ResultadoPdf } from './lib/pdf'
 import { CFG } from './config'
 import { GuiaIphone, precisaGuiaIphone } from './GuiaIphone'
 import { AvisoVersao, BotaoAtualizar, definirNumeros } from './Atualizar'
+import { AvisoOffline } from './AvisoOffline'
+import { ligarEnvioAutomatico } from './lib/offline'
 import { registrarPush } from './lib/push'
 import { ligarPresenca } from './lib/presenca'
 import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/marcaApp'
@@ -221,6 +223,8 @@ export default function App() {
     } catch (e) { setErro(e instanceof Error ? e.message : 'Falha ao carregar.') } finally { setCarregando(false) }
   }
   useEffect(() => { if (sessao && !DEMO) void recarregar() }, [sessao])
+  // modo offline: envia sozinho o que ficou guardado no celular (ao abrir, ao voltar a internet e a cada minuto)
+  useEffect(() => (sessao && !DEMO ? ligarEnvioAutomatico() : undefined), [sessao])
 
   async function executar(acao: () => Promise<void>) {
     setOcupado(true); setErro(''); setAviso('')
@@ -549,6 +553,7 @@ export default function App() {
       <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Operação'}</b><small>{sessao ? `Nosso Time ${marcaNome || nomeDaMarca(CFG.secretaria)} · Operação` : 'Inspeção'}</small></span>
       <BotaoAtualizar className="quiet" />
       <AvisoVersao />
+      {!DEMO && <AvisoOffline aoEnviar={() => void recarregar()} />}
       {guiaIos && <GuiaIphone nome={'Nosso Time ' + (marcaNome || nomeDaMarca(CFG.secretaria))} fechar={() => setGuiaIos(false)} />}
       <div className="menu-conta no-print">
         <button className="quiet menu-btn" aria-expanded={menuAberto} aria-label="Menu" title="Menu" onClick={() => setMenuAberto(!menuAberto)}>☰</button>
@@ -820,7 +825,7 @@ export default function App() {
                     return u && (
                       <div key={v.id} className="continuar-linha">
                         <button className="continuar-item" onClick={() => abrir(u, v)}>
-                          <span><strong>{u.name}</strong><small>{v.rooms.length} ambiente(s) · {v.rooms.filter((r) => r.situacao).length} avaliado(s) · iniciada em {dataBR(v.inspected_on)}</small></span>
+                          <span><strong>{u.name}{v._na_fila && <span className="selo-fila" title="Salvo sem internet; sobe sozinho">📴 no celular</span>}</strong><small>{v.rooms.length} ambiente(s) · {v.rooms.filter((r) => r.situacao).length} avaliado(s) · iniciada em {dataBR(v.inspected_on)}</small></span>
                           <b>Retomar →</b>
                         </button>
                         <button className="excluir" onClick={() => excluir(v)} aria-label="Excluir rascunho" title="Excluir rascunho">🗑️</button>

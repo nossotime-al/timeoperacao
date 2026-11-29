@@ -3,6 +3,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
 import type { Ambiente, Perfil, Unidade, VisitaAntiga, Vistoria } from './modelo'
 import { CFG } from '../config'
 import { auth, db, DEMO, limpo, lista, no, ORGAO, usarOrgao } from './firebase'
+import { comTempo, ehFalhaDeRede, guardarNaFila, lerComCache, listarFila, registrarEnvio, semInternet } from './offline'
 
 /*
  * Dados do Time Operação no Firebase Realtime Database, sob orgaos/semed-maceio/ (veja firebase/database.rules.json).
@@ -68,18 +69,21 @@ export async function carregarPerfil(): Promise<Perfil | null> {
   const u = auth.currentUser
   if (!u) return null
   // de qual órgão (cliente) a pessoa é: gravado quando ela aceitou o convite
-  const o = await get(ref(db, `usuarios_orgao/${u.uid}`)).catch(() => null)
+  const o = semInternet() ? null : await comTempo(get(ref(db, `usuarios_orgao/${u.uid}`)), 10000).catch(() => null)
   if (o?.exists() && o.val() !== ORGAO) usarOrgao(String(o.val()))
-  const s = await get(no('usuarios', u.uid))
-  return s.exists() ? paraPerfil(u.uid, s.val() as UsuarioDb) : null
+  // sem internet: usa o perfil guardado neste celular
+  return lerComCache('perfil:' + u.uid, async () => {
+    const s = await get(no('usuarios', u.uid))
+    return s.exists() ? paraPerfil(u.uid, s.val() as UsuarioDb) : null
+  })
 }
 export async function salvarMeuNome(nome: string) { await set(no('usuarios', exigirUsuario().uid, 'nome'), nome) }
 
 const normalUnidade = (x: Unidade): Unidade => ({ ...x, cnes: x.cnes ?? '', status: x.status ?? '', address: x.address ?? '', kind: x.kind ?? 'Escola', district: x.district ?? '' })
 /** Escolas ativas (as arquivadas ficam de fora, menos para quem pede todas). */
 export async function carregarUnidades(todas = false): Promise<Unidade[]> {
-  const s = await get(no('unidades'))
-  return lista<Unidade>(s.val()).map(normalUnidade).filter((u) => todas || !u.arquivada).sort((a, b) => a.id - b.id)
+  const val = await lerComCache('unidades', async () => (await get(no('unidades'))).val() as unknown)
+  return lista<Unidade>(val).map(normalUnidade).filter((u) => todas || !u.arquivada).sort((a, b) => a.id - b.id)
 }
 export async function salvarUnidades(us: Unidade[]) {
   const mudancas: Record<string, unknown> = {}
@@ -93,8 +97,12 @@ const normalVistoria = (v: Vistoria): Vistoria => ({
   general_reason: v.general_reason ?? '', general_by: v.general_by ?? '', inspector: v.inspector ?? '',
 })
 export async function carregarVistorias(): Promise<Vistoria[]> {
-  const s = await get(no('inspecoes'))
-  return lista<Vistoria>(s.val()).map(normalVistoria).sort((a, b) => b.inspected_on.localeCompare(a.inspected_on))
+  const val = await lerComCache('inspecoes', async () => (await get(no('inspecoes'))).val() as unknown, 20000)
+  const doServidor = lista<Vistoria>(val).map(normalVistoria)
+  // o que está na fila deste celular (salvo sem internet) vale por cima da cópia do servidor
+  const naFila = (await listarFila()).filter((x) => x.tipo === 'vistoria').map((x) => ({ ...(x.dados as Vistoria), _na_fila: true }) as Vistoria)
+  const ids = new Set(naFila.map((v) => v.id))
+  return [...naFila, ...doServidor.filter((v) => !ids.has(v.id))].sort((a, b) => b.inspected_on.localeCompare(a.inspected_on))
 }
 /** Visitas antigas compactadas: ainda não há no Time Operação. */
 export async function carregarHistorico(_desde?: string): Promise<VisitaAntiga[]> { return [] }
@@ -135,8 +143,20 @@ export async function lerRascunhoNoServidor(id: string): Promise<Pick<Vistoria, 
 export const chavePendencia = (ambiente: string, categoria: string) =>
   `${ambiente}|${categoria}`.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[.#$\[\]/]/g, '-').replace(/\s+/g, ' ').trim().toLowerCase()
 
-/** Salva; num rascunho, antes junta com o que está no servidor. Devolve a versão salva. */
+/** Salva. Sem internet, guarda neste celular e envia sozinho quando a internet voltar. */
 export async function salvarVistoria(v: Vistoria): Promise<Vistoria> {
+  const naFila = () => guardarNaFila({ id: 'vistoria:' + v.id, tipo: 'vistoria', dados: { ...v, _na_fila: undefined }, rotulo: v.status === 'completed' ? 'Inspeção concluída' : 'Rascunho de inspeção' }).then(() => ({ ...v, _na_fila: true }))
+  if (semInternet()) return naFila()
+  try { return await comTempo(salvarVistoriaNoServidor(v), 20000) } catch (e) {
+    if (ehFalhaDeRede(e)) return naFila()
+    throw e
+  }
+}
+registrarEnvio({ vistoria: async (it) => { await salvarVistoriaNoServidor(it.dados as Vistoria) } })
+
+/** Salva no servidor; num rascunho, antes junta com o que está no servidor. Devolve a versão salva. */
+async function salvarVistoriaNoServidor(v: Vistoria): Promise<Vistoria> {
+  v = { ...v }; delete v._na_fila
   const u = exigirUsuario()
   let final = v
   try {
