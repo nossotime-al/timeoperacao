@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { REGRA_CLASSIFICACAO, problemasDaRede, ranking } from './lib/analise'
 import { dataBR, type Unidade, type VisitaAntiga, type Vistoria } from './lib/modelo'
 import { Campo } from './ui'
+import { definirNumeros } from './Atualizar'
 
 export type SecaoPainel = 'visitadas' | 'ranking' | 'problemas' | 'imediatas' | 'distritos' | 'sem'
 
@@ -28,6 +29,11 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
   const comProblema = linhas.reduce((s, l) => s + l.resumo.problemas, 0)
   // ambientes péssimos da última vistoria de cada unidade: o que resolver primeiro
   const listaImediatas = linhas.flatMap((l) => l.resumo.comProblema.filter((p) => p.situacao === 'Péssimo').map((p) => ({ l, p })))
+  definirNumeros([
+    { rotulo: 'Unidades péssimas', numero: pessimas, cor: '#ff7b7b', texto: `de ${linhas.length} unidades no painel` },
+    { rotulo: 'Ambientes com problema', numero: avaliados ? Math.round((comProblema / avaliados) * 100) : 0, sufixo: '%', cor: '#D9A637', texto: 'dos ambientes avaliados estão regulares ou péssimos' },
+    { rotulo: 'Unidades boas', numero: boas, cor: '#4fe3a1', texto: 'na última inspeção de cada uma' },
+  ])
   const semVistoria = doDistrito.filter((u) => !linhas.some((l) => l.unidade.id === u.id))
   // Uma unidade pode ser visitada quantas vezes for preciso: aqui entram todas as visitas concluídas.
   // relatórios completos + visitas antigas compactadas (só o resumo)
