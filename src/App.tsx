@@ -180,19 +180,8 @@ export default function App() {
   // dentro da tarefa, só as telas dela
   useEffect(() => {
     if (!focoAtivo) return
-    if (focoAtivo === 'insp' && !['inicio', 'unidades', 'vistoria', 'relatorios', 'painel', 'chamados', ...(admin ? ['escolas', 'acessos'] : [])].includes(tela)) ir('inicio')
     if (focoAtivo !== 'insp' && tela !== 'chamados' && (classico || tela !== 'mesa')) ir(classico ? 'chamados' : 'mesa')
   }, [focoAtivo, tela, classico]) // eslint-disable-line react-hooks/exhaustive-deps
-  // ao abrir o app de novo: volta para a escola em que a pessoa estava (se a visita ainda está aberta)
-  const retomado = useRef(false)
-  useEffect(() => {
-    if (retomado.current || focoAtivo !== 'insp' || aberta || !vistorias.length) return
-    retomado.current = true
-    const id = foco?.unidade
-    const u = id != null ? unidades.find((x) => x.id === id) : undefined
-    const v = u && vistorias.find((x) => x.unit_id === u.id && x.status === 'draft' && (DEMO || x.owner === perfil?.id))
-    if (u && v) abrir(u, v)
-  }, [focoAtivo, vistorias, unidades]) // eslint-disable-line react-hooks/exhaustive-deps
   const bloqueada = aberta?.status === 'completed' && !DEMO && !admin
   // rascunho: quem começou ou a administração; relatório concluído: quem fez ou a administração
   const podeExcluir = (v: Vistoria) => DEMO || admin || v.owner === perfil?.id || !v.owner
@@ -598,7 +587,7 @@ export default function App() {
     <header>
       {/* tocar na marca volta sempre para a tela principal */}
       <button type="button" className="ir-inicio" title="Início" aria-label="Voltar ao início" disabled={!sessao}
-        onClick={() => ir(classico ? (soChamados ? 'chamados' : 'inicio') : 'mesa')}>
+        onClick={() => (focoAtivo ? sairDaTarefa() : ir(classico ? (soChamados ? 'chamados' : 'inicio') : 'mesa'))}>
         <img src={(sessao && logoUrl) || logoNossoTime} alt={sessao && logoUrl ? CFG.orgao_logo_alt : 'Nosso Time'} onError={(e) => { e.currentTarget.src = logoNossoTime }} />
         <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Operação'}</b><small>{sessao ? `Nosso Time ${marcaNome || nomeDaMarca(CFG.secretaria)} · Operação` : 'Inspeção'}</small></span>
       </button>
@@ -614,6 +603,7 @@ export default function App() {
               {!DEMO && sessao && perfil && <p className="menu-quem">👤 {perfil.name || perfil.email}</p>}
               {!DEMO && sessao && perfil?.approved && precisaGuiaIphone() && <button className="menu-item" onClick={() => { setMenuAberto(false); setGuiaIos(true) }}>🔔 Ativar alertas</button>}
               {!DEMO && sessao && perfil?.approved && alertas === 'default' && <button className="menu-item" onClick={() => { setMenuAberto(false); void ativarAvisos().then(() => setAlertas('granted')).catch((e: Error) => { setErro(e.message); setAlertas(Notification.permission) }) }}>🔔 Ativar alertas</button>}
+              {focoAtivo && <button className="menu-item" onClick={() => { setMenuAberto(false); sairDaTarefa() }}>Voltar para a tela inicial</button>}
               {(DEMO || sessao) && <Instalar item />}
               {outraPlataforma && <a className="menu-item" href={outraPlataforma} target="_blank" rel="noopener" onClick={(e) => { e.preventDefault(); void abrirComPasse(outraPlataforma) }}>⇄ Ir para o Nosso Time</a>}
               {!DEMO && sessao && perfil && <button className="menu-item" onClick={() => { setMenuAberto(false); setEditandoNome(true) }}>✏️ Editar meu nome</button>}
@@ -708,7 +698,7 @@ export default function App() {
     <div className="shell">
       {cabecalho}
       <div className="layout">
-        {!usaFoco && (() => {
+        {(!usaFoco || focoAtivo === 'insp') && (() => {
           type Aba = { id: string; ic: ReactNode; t: string; ir: () => void; classe?: string; ativa?: boolean }
           const abas: Aba[] = classico ? [
             // modelo anterior (Vistoria Saúde), como era antes
@@ -763,11 +753,9 @@ export default function App() {
           )
         })()}
         <main>
-          {focoAtivo && (
+          {focoAtivo && focoAtivo !== 'insp' && (
             <FocoBarra funcao={focoAtivo} local={nomeLocal || CFG.secretaria} funcoes={minhasFuncoes} locais={locais} sair={() => void sair()}
-              escola={tela === 'vistoria' ? unidadeAberta?.name : undefined} regiao={porRegiao ? (tela === 'vistoria' ? unidadeAberta?.district : distrito) : undefined}
-              voltar={focoAtivo === 'insp' && tela !== 'unidades' && tela !== 'inicio' ? { rotulo: porRegiao && distrito ? `Escolas da ${distrito}` : 'Escolas', ir: () => { marcarUnidade(); setRelatorioId(''); ir(porRegiao && distrito ? 'unidades' : 'inicio') } }
-                : focoAtivo !== 'insp' && tela === 'chamados' && !classico ? { rotulo: 'Voltar', ir: () => ir('mesa') } : undefined} />
+              voltar={tela === 'chamados' && !classico ? { rotulo: 'Voltar', ir: () => ir('mesa') } : undefined} />
           )}
           {DEMO && <div className="banner no-print">Modo de demonstração · Use dados fictícios. As vistorias ficam neste navegador.</div>}
           {confirmarGerar && aberta && (
