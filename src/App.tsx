@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icone, Mesa } from './Mesa'
-import { EscolherRegiao, EscolherTarefa, FocoBarra, type Local } from './Foco'
+import { EscolherRegiao, FocoBarra, type Local } from './Foco'
+import { Inicio } from './Inicio'
 import { aoMudarTarefa, entrarNoLocal, lerUltima, marcarRegiao, marcarUnidade, type Funcao, type Ultima } from './lib/navegacao'
 import { Campo, Selo, VerMidia } from './ui'
 import logoNossoTime from './assets/nosso-time.svg'
@@ -799,8 +800,8 @@ export default function App() {
 
           {tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} aoMudarLogo={setLogoUrl} /> :
           tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
-          usaFoco && !focoAtivo ? (minhasFuncoes.length > 1 ? <EscolherTarefa nome={perfil?.name} funcoes={minhasFuncoes} locais={locais}
-            rascunho={meusRascunhos[0] && { orgao: ORGAO, escola: unidades.find((u) => u.id === meusRascunhos[0].unit_id)?.name ?? '' }} /> : <p>Carregando…</p>) :
+          usaFoco && !focoAtivo ? (minhasFuncoes.length > 1 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} unidades={unidades} rascunhos={meusRascunhos}
+            nomeOrgao={nomeLocal || CFG.secretaria} abrirUnidade={(u, v) => abrir(u, v)} /> : <p>Carregando…</p>) :
           tela === 'mesa' && focoAtivo ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={{ inspecao: false, abrir: focoAtivo === 'abrir', resolver: focoAtivo === 'res' }} admin={false} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
           tela === 'mesa' ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={mods} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
           tela === 'chamados' ? <Chamados perfil={perfil} unidades={unidades} pre={preChamado} limparPre={() => setPreChamado(null)} /> :
