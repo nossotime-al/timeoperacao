@@ -17,8 +17,21 @@ export const auth = getAuth(app)
 export const db = getDatabase(app)
 export const storage = getStorage(app)
 
-/** Órgão desta instalação (Modelo 3: secretaria única). */
-export const ORGAO = 'semed-maceio'
+/**
+ * Órgão (cliente) em uso. Padrão: SEMED Maceió (Modelo 3: secretaria única).
+ * Clientes novos são criados no Time ADM (timeadm.site); o link de convite leva ?orgao=…
+ * e, depois do primeiro acesso, o app descobre o órgão da pessoa em usuarios_orgao/{uid}.
+ */
+const ORGAO_PADRAO = 'semed-maceio'
+function orgaoInicial() {
+  try {
+    const q = new URLSearchParams(location.search).get('orgao')
+    if (q && /^[a-z0-9-]{3,40}$/.test(q)) { localStorage.setItem('orgao', q); return q }
+    return localStorage.getItem('orgao') || ORGAO_PADRAO
+  } catch { return ORGAO_PADRAO }
+}
+export let ORGAO = typeof location === 'undefined' ? ORGAO_PADRAO : orgaoInicial()
+export function usarOrgao(id: string) { ORGAO = id; try { localStorage.setItem('orgao', id) } catch { /* sem armazenamento */ } }
 /** Caminho dentro do órgão: no('unidades', '12') → orgaos/semed-maceio/unidades/12 */
 export const no = (...partes: (string | number)[]): DatabaseReference => ref(db, ['orgaos', ORGAO, ...partes].join('/'))
 export const caminho = (...partes: (string | number)[]) => ['orgaos', ORGAO, ...partes].join('/')

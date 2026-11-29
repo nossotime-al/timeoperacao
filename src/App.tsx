@@ -157,7 +157,13 @@ export default function App() {
     return aoMudarSessao((u) => { setSessao(Boolean(u)); if (!u) { setCarregando(false); setPerfil(null) } })
   }, [])
   // brasão do cabeçalho (config/logo_url), com a logo do Nosso Time quando vazio
-  useEffect(() => { if (sessao && !DEMO) void get(no('config', 'logo_url')).then((s) => setLogoUrl((s.val() as string) || '')).catch(() => undefined) }, [sessao])
+  const [suspenso, setSuspenso] = useState(false)
+  useEffect(() => {
+    if (sessao && !DEMO) void get(no('config')).then((s) => {
+      const c = (s.val() ?? {}) as { logo_url?: string; suspenso?: boolean }
+      setLogoUrl(c.logo_url || ''); setSuspenso(c.suspenso === true)
+    }).catch(() => undefined)
+  }, [sessao, perfil?.id])
   // alertas no aparelho: inspeção começou ou foi concluída (de outras pessoas)
   useEffect(() => {
     if (DEMO || !perfil?.approved || alertas !== 'granted') return
@@ -514,6 +520,16 @@ export default function App() {
       {!DEMO && sessao && <button className="quiet" disabled={ocupado} onClick={() => void sair()}>Sair</button>}
     </header>
   )
+  if (!DEMO && sessao && suspenso) {
+    return (
+      <div className="shell">{cabecalho}
+        <div className="layout"><main>
+          <section className="panel auth"><h2>Acesso suspenso</h2><p>O acesso deste órgão ao Time Operação está suspenso no momento. Fale com a administração.</p>
+            <button onClick={() => void sair()}>Sair</button></section>
+        </main></div>
+      </div>
+    )
+  }
   if (!DEMO && (!sessao || carregando || !perfil?.approved)) {
     return (
       <div className="shell">{cabecalho}

@@ -1,8 +1,8 @@
-import { get, query, orderByChild, equalTo, remove, set, update, serverTimestamp } from 'firebase/database'
+import { get, query, orderByChild, equalTo, ref, remove, set, update, serverTimestamp } from 'firebase/database'
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
 import type { Ambiente, Perfil, Unidade, VisitaAntiga, Vistoria } from './modelo'
 import { CFG } from '../config'
-import { auth, DEMO, limpo, lista, no } from './firebase'
+import { auth, db, DEMO, limpo, lista, no, ORGAO, usarOrgao } from './firebase'
 
 /*
  * Dados do Time Operação no Firebase Realtime Database, sob orgaos/semed-maceio/ (veja firebase/database.rules.json).
@@ -67,6 +67,9 @@ const paraPerfil = (id: string, u: UsuarioDb): Perfil => ({ ...u, id, name: u.no
 export async function carregarPerfil(): Promise<Perfil | null> {
   const u = auth.currentUser
   if (!u) return null
+  // de qual órgão (cliente) a pessoa é: gravado quando ela aceitou o convite
+  const o = await get(ref(db, `usuarios_orgao/${u.uid}`)).catch(() => null)
+  if (o?.exists() && o.val() !== ORGAO) usarOrgao(String(o.val()))
   const s = await get(no('usuarios', u.uid))
   return s.exists() ? paraPerfil(u.uid, s.val() as UsuarioDb) : null
 }
