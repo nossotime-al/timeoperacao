@@ -105,7 +105,16 @@ export async function carregarVistorias(): Promise<Vistoria[]> {
   return [...naFila, ...doServidor.filter((v) => !ids.has(v.id))].sort((a, b) => b.inspected_on.localeCompare(a.inspected_on))
 }
 /** Visitas antigas compactadas: ainda não há no Time Operação. */
-export async function carregarHistorico(_desde?: string): Promise<VisitaAntiga[]> { return [] }
+/** Visitas antigas trazidas de outro sistema (só o resumo), em relatorios/_antigas. Nunca impede o app de abrir. */
+export async function carregarHistorico(desde?: string): Promise<VisitaAntiga[]> {
+  if (DEMO) return []
+  try {
+    const s = await get(no('relatorios', '_antigas'))
+    return lista<VisitaAntiga>(s.val())
+      .filter((h) => !desde || h.inspected_on >= desde)
+      .sort((a, b) => b.inspected_on.localeCompare(a.inspected_on))
+  } catch { return [] }
+}
 
 /* ---- trabalho em dupla no mesmo rascunho: ninguém apaga o que o outro fez ---- */
 const removidos = new Map<string, Set<string>>()
