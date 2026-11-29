@@ -15,7 +15,7 @@ const ICONE: Record<Funcao, string> = { insp: 'insp', abrir: 'abrir', res: 'res'
 export const sigla = (nome: string) => {
   const p = nome.replace(/[·.-]/g, ' ').split(/\s+/).filter(Boolean)
   const caixa = p.find((x) => x.length >= 2 && x === x.toUpperCase())
-  return (caixa ?? p.map((x) => x[0]).join('')).slice(0, 3).toUpperCase()
+  return (caixa ?? p.map((x) => x[0]).join('')).slice(0, 5).toUpperCase()
 }
 
 export type Local = { orgao: string; nome: string; detalhe?: string }
@@ -31,8 +31,8 @@ export function FocoBarra({ funcao, local, escola, voltar, funcoes, locais, sair
       <div className="foco-barra no-print">
         <div className="foco-l1">
           <div className="foco-onde">
-            <span className="foco-mod"><Icone n={ICONE[funcao]} t={15} /> {NOME_FUNCAO[funcao]}</span>
-            <h1>{local}{escola && <small> · {escola}</small>}</h1>
+            <span className="foco-mod"><Icone n={ICONE[funcao]} t={15} /> {NOME_FUNCAO[funcao]}{escola && <> · {local}</>}</span>
+            <h1>{escola || local}</h1>
           </div>
           <button type="button" className="foco-trocar" onClick={() => setFolha(true)}><Icone n="troca" t={16} /> Trocar</button>
         </div>

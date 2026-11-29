@@ -174,7 +174,7 @@ export default function App() {
   // dentro da tarefa, só as telas dela
   useEffect(() => {
     if (!focoAtivo) return
-    if (focoAtivo === 'insp' && !['unidades', 'vistoria', 'relatorios'].includes(tela)) ir('unidades')
+    if (focoAtivo === 'insp' && !['inicio', 'unidades', 'vistoria', 'relatorios', 'painel', 'chamados'].includes(tela)) ir('inicio')
     if (focoAtivo !== 'insp' && tela !== 'chamados' && (classico || tela !== 'mesa')) ir(classico ? 'chamados' : 'mesa')
   }, [focoAtivo, tela, classico]) // eslint-disable-line react-hooks/exhaustive-deps
   // ao abrir o app de novo: volta para a escola em que a pessoa estava (se a visita ainda está aberta)
@@ -754,7 +754,7 @@ export default function App() {
           {focoAtivo && (
             <FocoBarra funcao={focoAtivo} local={nomeLocal || CFG.secretaria} funcoes={minhasFuncoes} locais={locais} sair={() => void sair()}
               escola={tela === 'vistoria' ? unidadeAberta?.name : undefined}
-              voltar={focoAtivo === 'insp' && tela !== 'unidades' ? { rotulo: 'Escolas', ir: () => { marcarUnidade(); setRelatorioId(''); ir('unidades') } }
+              voltar={focoAtivo === 'insp' && tela !== 'unidades' && tela !== 'inicio' ? { rotulo: 'Início', ir: () => { marcarUnidade(); setRelatorioId(''); ir('inicio') } }
                 : focoAtivo !== 'insp' && tela === 'chamados' && !classico ? { rotulo: 'Voltar', ir: () => ir('mesa') } : undefined} />
           )}
           {DEMO && <div className="banner no-print">Modo de demonstração · Use dados fictícios. As vistorias ficam neste navegador.</div>}
@@ -881,11 +881,11 @@ export default function App() {
             </>
           ) : (
             <>
-              {!focoAtivo && <div className="hero">
+              <div className="hero">
                 <p className="eyebrow">{CFG.secretaria.toUpperCase()} · {CFG.vinculo.toUpperCase()}</p>
                 <h1>{perfil?.name ? `Olá, ${perfil.name.split(' ')[0]}!` : 'Inspeção das escolas'}</h1>
                 <p>Inspeção das escolas da {CFG.rede}. Escolha a unidade e toque em <b>Nova vistoria</b>; tudo é salvo sozinho enquanto você preenche.</p>
-              </div>}
+              </div>
               {!DEMO && perfil && !perfil.name && <PedirNome aoSalvar={(n) => setPerfil({ ...perfil, name: n })} />}
               {meusRascunhos.length > 0 && (
                 <div className="panel continuar">
@@ -904,14 +904,14 @@ export default function App() {
                   })}
                 </div>
               )}
-              {!focoAtivo && (
+              {(
                 <div className="panel em-visita-lista">
                   <h2>🟢 Em visita agora <small>{emVisita.length}</small></h2>
                   {!emVisita.length && <p className="dica">Ninguém em visita neste momento.</p>}
                   {emVisita.map((x) => <p key={x.id}><strong>{x.inspector || 'Vistoriador'}</strong> · {unidades.find((u) => u.id === x.unit_id)?.name} · desde {new Date(x.created_at ?? x.updated_at ?? '').toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Maceio' })}</p>)}
                 </div>
               )}
-              {!focoAtivo && rascunhosEquipe.length > 0 && (
+              {rascunhosEquipe.length > 0 && (
                 <div className="panel rascunhos-equipe">
                   <h2>📝 Rascunhos da equipe <small>{rascunhosEquipe.length}</small></h2>
                   <p className="dica">Vistorias que outras pessoas começaram. Toque em <b>Ajudar</b> para trabalhar junto na mesma visita: as fotos de cada um vão para o mesmo relatório.{admin ? ' A administração também pode excluir os abandonados.' : ''}</p>
@@ -929,7 +929,6 @@ export default function App() {
                   })}
                 </div>
               )}
-              {!focoAtivo && <>
               <div className="stats">
                 <button onClick={() => abrirPainel('visitadas')}><strong>{rank.length}<small>/{unidades.length}</small></strong><span>Unidades vistoriadas</span></button>
                 <button onClick={() => abrirPainel('sem')}><strong>{unidades.length - rank.length}</strong><span>Faltam vistoriar</span></button>
@@ -949,7 +948,6 @@ export default function App() {
                 {admin && <Atalho ic="🗂️" t="Cadastro de escolas" n={String(unidades.length)} e="Importar, editar e arquivar escolas" onClick={() => ir('escolas')} />}
                 {admin && <Atalho ic="👥" t="Acessos" n="" e="Convites e perfis da equipe" onClick={() => ir('acessos')} />}
               </div>
-              </>}
               <h2 id="lista-unidades" className="titulo-lista">Unidades <small>{filtradas.length}</small></h2>
               <div className="panel busca">
                 <input type="search" className="busca-campo" placeholder="🔎 Buscar por nome, bairro, INEP ou endereço" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar unidade" />
