@@ -30,6 +30,7 @@ import { compactar, problemasDaRede, ranking, resumir } from './lib/analise'
 import { DRIVE_LIGADO, carregarArquivosRelatorio, enviarAoDrive, enviarFoto, arquivosNoDrive, enviandoAgora, jaNoDrive, salvarArquivosRelatorio, type ArquivosRelatorio } from './lib/drive'
 import { gerarPdf, type ResultadoPdf } from './lib/pdf'
 import { CFG } from './config'
+import { aplicarMarcaDoCliente, voltarMarcaPadrao } from './lib/marcaApp'
 
 type Tela = 'inicio' | 'unidades' | 'painel' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas' | 'chamados'
 
@@ -160,9 +161,12 @@ export default function App() {
   const [suspenso, setSuspenso] = useState(false)
   useEffect(() => {
     if (sessao && !DEMO) void get(no('config')).then((s) => {
-      const c = (s.val() ?? {}) as { logo_url?: string; suspenso?: boolean }
+      const c = (s.val() ?? {}) as { logo_url?: string; suspenso?: boolean; nome?: string; cor?: string }
       setLogoUrl(c.logo_url || ''); setSuspenso(c.suspenso === true)
+      // ícone do app = brasão do cliente, só depois do login
+      if (c.logo_url && /^https?:/.test(c.logo_url)) aplicarMarcaDoCliente(c.logo_url, `Operação · ${c.nome || CFG.secretaria}`, c.cor)
     }).catch(() => undefined)
+    if (!sessao) voltarMarcaPadrao()
   }, [sessao, perfil?.id])
   // alertas no aparelho: inspeção começou ou foi concluída (de outras pessoas)
   useEffect(() => {
@@ -514,7 +518,7 @@ export default function App() {
       <img src={(sessao && logoUrl) || logoNossoTime} alt={sessao && logoUrl ? CFG.orgao_logo_alt : 'Nosso Time'} onError={(e) => { e.currentTarget.src = logoNossoTime }} />
       <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Operação'}</b><small>{sessao ? 'Operação · Inspeção' : 'Inspeção'}</small></span>
       {!DEMO && sessao && perfil?.approved && alertas === 'default' && <button className="quiet alertas-btn" onClick={() => void ativarAvisos().then(() => setAlertas('granted')).catch((e: Error) => { setErro(e.message); setAlertas(Notification.permission) })}>🔔 Ativar Alertas</button>}
-      <Instalar />
+      {(DEMO || sessao) && <Instalar />}
       <Aparencia />
       {!DEMO && sessao && perfil && <button className="quiet quem-btn" title="Editar meu nome" onClick={() => setEditandoNome(true)}>👤<span className="quem">{(perfil.name || perfil.email).split(/[ @]/)[0]}</span></button>}
       {!DEMO && sessao && <button className="quiet" disabled={ocupado} onClick={() => void sair()}>Sair</button>}
