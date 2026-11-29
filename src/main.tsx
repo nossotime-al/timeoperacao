@@ -8,6 +8,7 @@ import { enviandoAgora } from './lib/drive'
 import { fotosSoNaMemoria } from './lib/armazenamento'
 import { auth } from './lib/firebase'
 import { sairPorInatividade } from './lib/inatividade'
+import { entrarComPasse } from './lib/passe'
 import './estilo.css'
 import './visual.css'
 import './premium.css'
@@ -15,6 +16,7 @@ import './operacao.css'
 
 registrarAplicativo()
 aplicarTema()
+void entrarComPasse()
 sairPorInatividade(auth, 8, false, () => document.querySelector('[data-pendente="sim"]') !== null || enviandoAgora() || fotosSoNaMemoria())
 // só recarrega sozinho se não houver vistoria com alteração ainda não salva
 vigiarAtualizacoes(() => document.querySelector('[data-pendente="sim"]') !== null || enviandoAgora() || fotosSoNaMemoria() || document.body.dataset.ocupado === 'sim')

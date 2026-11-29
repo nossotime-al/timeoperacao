@@ -39,6 +39,7 @@ import { definirArea } from './lib/termos'
 import { registrarPush } from './lib/push'
 import { ligarPresenca } from './lib/presenca'
 import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/marcaApp'
+import { abrirComPasse } from './lib/passe'
 
 type Tela = 'mesa' | 'inicio' | 'unidades' | 'painel' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas' | 'chamados'
 
@@ -568,7 +569,7 @@ export default function App() {
               {!DEMO && sessao && perfil?.approved && precisaGuiaIphone() && <button className="menu-item" onClick={() => { setMenuAberto(false); setGuiaIos(true) }}>🔔 Ativar alertas</button>}
               {!DEMO && sessao && perfil?.approved && alertas === 'default' && <button className="menu-item" onClick={() => { setMenuAberto(false); void ativarAvisos().then(() => setAlertas('granted')).catch((e: Error) => { setErro(e.message); setAlertas(Notification.permission) }) }}>🔔 Ativar alertas</button>}
               {(DEMO || sessao) && <Instalar item />}
-              {outraPlataforma && <a className="menu-item" href={outraPlataforma} target="_blank" rel="noopener">⇄ Ir para o Nosso Time</a>}
+              {outraPlataforma && <a className="menu-item" href={outraPlataforma} target="_blank" rel="noopener" onClick={(e) => { e.preventDefault(); void abrirComPasse(outraPlataforma) }}>⇄ Ir para o Nosso Time</a>}
               {!DEMO && sessao && perfil && <button className="menu-item" onClick={() => { setMenuAberto(false); setEditandoNome(true) }}>✏️ Editar meu nome</button>}
               <p className="menu-titulo">🎨 Aparência</p>
               <AparenciaLista aoEscolher={() => setMenuAberto(false)} />
