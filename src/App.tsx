@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icone, Mesa } from './Mesa'
+import { EscolherTarefa, FocoBarra, type Local } from './Foco'
+import { aoMudarTarefa, entrarNoLocal, lerUltima, marcarUnidade, type Funcao, type Ultima } from './lib/navegacao'
 import { Campo, Selo, VerMidia } from './ui'
 import logoNossoTime from './assets/nosso-time.svg'
 import { get, ref } from 'firebase/database'
@@ -159,6 +161,32 @@ export default function App() {
   // ao trocar de modelo, a tela inicial acompanha
   useEffect(() => { if (classico && tela === 'mesa' && !soChamados) ir('inicio'); if (!classico && tela === 'inicio') ir('mesa') }, [classico]) // eslint-disable-line react-hooks/exhaustive-deps
   const unidadeAberta = unidades.find((u) => u.id === aberta?.unit_id)
+  // Entrar direto na tarefa (29/11): fora do Clássico, quem não é ADM fica só na tarefa escolhida, sem abas
+  const [foco, setFoco] = useState<Ultima | null>(() => lerUltima())
+  useEffect(() => aoMudarTarefa(setFoco), [])
+  const [nomeLocal, setNomeLocal] = useState('')
+  const minhasFuncoes = ([mods.inspecao && 'insp', mods.abrir && 'abrir', mods.resolver && 'res'].filter(Boolean)) as Funcao[]
+  const usaFoco = !admin && (DEMO || Boolean(perfil?.approved))
+  const focoAtivo: Funcao | null = usaFoco && foco && foco.orgao === ORGAO && minhasFuncoes.includes(foco.funcao) ? foco.funcao : null
+  const locais: Local[] = [{ orgao: ORGAO, nome: nomeLocal || CFG.secretaria, detalhe: unidades.length ? `${unidades.filter((u) => !u.arquivada).length} escola(s)` : undefined }]
+  // uma tarefa só: entra direto, sem tela de escolha
+  useEffect(() => { if (usaFoco && !focoAtivo && minhasFuncoes.length === 1) entrarNoLocal(minhasFuncoes[0]) }, [usaFoco, focoAtivo, minhasFuncoes.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  // dentro da tarefa, só as telas dela
+  useEffect(() => {
+    if (!focoAtivo) return
+    if (focoAtivo === 'insp' && !['unidades', 'vistoria', 'relatorios'].includes(tela)) ir('unidades')
+    if (focoAtivo !== 'insp' && tela !== 'chamados' && (classico || tela !== 'mesa')) ir(classico ? 'chamados' : 'mesa')
+  }, [focoAtivo, tela, classico]) // eslint-disable-line react-hooks/exhaustive-deps
+  // ao abrir o app de novo: volta para a escola em que a pessoa estava (se a visita ainda está aberta)
+  const retomado = useRef(false)
+  useEffect(() => {
+    if (retomado.current || focoAtivo !== 'insp' || aberta || !vistorias.length) return
+    retomado.current = true
+    const id = foco?.unidade
+    const u = id != null ? unidades.find((x) => x.id === id) : undefined
+    const v = u && vistorias.find((x) => x.unit_id === u.id && x.status === 'draft' && (DEMO || x.owner === perfil?.id))
+    if (u && v) abrir(u, v)
+  }, [focoAtivo, vistorias, unidades]) // eslint-disable-line react-hooks/exhaustive-deps
   const bloqueada = aberta?.status === 'completed' && !DEMO && !admin
   // rascunho: quem começou ou a administração; relatório concluído: quem fez ou a administração
   const podeExcluir = (v: Vistoria) => DEMO || admin || v.owner === perfil?.id || !v.owner
@@ -203,7 +231,7 @@ export default function App() {
       setLogoUrl(c.logo_url || ''); setSuspenso(c.suspenso === true)
       // ícone do app = brasão do cliente, só depois do login
       const marca = c.marca_nome || nomeDaMarca(c.nome || CFG.secretaria)
-      setMarcaNome(marca)
+      setMarcaNome(marca); setNomeLocal(c.nome || '')
       aplicarMarcaDoCliente(marca, 'Operação', c.logo_url, c.cor)
     }).catch(() => undefined)
     if (!sessao) voltarMarcaPadrao()
@@ -458,7 +486,7 @@ export default function App() {
         status: 'draft', rooms: [], general_reason: '', general_by: '',
       }
       if (!existente) await gravar(v)
-      setAberta(v); setPendente(false); ir('vistoria')
+      setAberta(v); setPendente(false); marcarUnidade(u.id); ir('vistoria')
     })
   }
 
@@ -668,7 +696,7 @@ export default function App() {
     <div className="shell">
       {cabecalho}
       <div className="layout">
-        {(() => {
+        {!usaFoco && (() => {
           type Aba = { id: string; ic: ReactNode; t: string; ir: () => void; classe?: string; ativa?: boolean }
           const abas: Aba[] = classico ? [
             // modelo anterior (Vistoria Saúde), como era antes
@@ -723,6 +751,12 @@ export default function App() {
           )
         })()}
         <main>
+          {focoAtivo && (
+            <FocoBarra funcao={focoAtivo} local={nomeLocal || CFG.secretaria} funcoes={minhasFuncoes} locais={locais} sair={() => void sair()}
+              escola={tela === 'vistoria' ? unidadeAberta?.name : undefined}
+              voltar={focoAtivo === 'insp' && tela !== 'unidades' ? { rotulo: 'Escolas', ir: () => { marcarUnidade(); setRelatorioId(''); ir('unidades') } }
+                : focoAtivo !== 'insp' && tela === 'chamados' && !classico ? { rotulo: 'Voltar', ir: () => ir('mesa') } : undefined} />
+          )}
           {DEMO && <div className="banner no-print">Modo de demonstração · Use dados fictícios. As vistorias ficam neste navegador.</div>}
           {confirmarGerar && aberta && (
             <div className="modal-fundo no-print" role="dialog" aria-modal="true" aria-labelledby="gerar-tit" onClick={() => setConfirmarGerar(false)}>
@@ -758,6 +792,9 @@ export default function App() {
 
           {tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} aoMudarLogo={setLogoUrl} /> :
           tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
+          usaFoco && !focoAtivo ? (minhasFuncoes.length > 1 ? <EscolherTarefa nome={perfil?.name} funcoes={minhasFuncoes} locais={locais}
+            rascunho={meusRascunhos[0] && { orgao: ORGAO, escola: unidades.find((u) => u.id === meusRascunhos[0].unit_id)?.name ?? '' }} /> : <p>Carregando…</p>) :
+          tela === 'mesa' && focoAtivo ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={{ inspecao: false, abrir: focoAtivo === 'abrir', resolver: focoAtivo === 'res' }} admin={false} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
           tela === 'mesa' ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={mods} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
           tela === 'chamados' ? <Chamados perfil={perfil} unidades={unidades} pre={preChamado} limparPre={() => setPreChamado(null)} /> :
 
@@ -844,11 +881,11 @@ export default function App() {
             </>
           ) : (
             <>
-              <div className="hero">
+              {!focoAtivo && <div className="hero">
                 <p className="eyebrow">{CFG.secretaria.toUpperCase()} · {CFG.vinculo.toUpperCase()}</p>
                 <h1>{perfil?.name ? `Olá, ${perfil.name.split(' ')[0]}!` : 'Inspeção das escolas'}</h1>
                 <p>Inspeção das escolas da {CFG.rede}. Escolha a unidade e toque em <b>Nova vistoria</b>; tudo é salvo sozinho enquanto você preenche.</p>
-              </div>
+              </div>}
               {!DEMO && perfil && !perfil.name && <PedirNome aoSalvar={(n) => setPerfil({ ...perfil, name: n })} />}
               {meusRascunhos.length > 0 && (
                 <div className="panel continuar">
@@ -867,14 +904,14 @@ export default function App() {
                   })}
                 </div>
               )}
-              {(
+              {!focoAtivo && (
                 <div className="panel em-visita-lista">
                   <h2>🟢 Em visita agora <small>{emVisita.length}</small></h2>
                   {!emVisita.length && <p className="dica">Ninguém em visita neste momento.</p>}
                   {emVisita.map((x) => <p key={x.id}><strong>{x.inspector || 'Vistoriador'}</strong> · {unidades.find((u) => u.id === x.unit_id)?.name} · desde {new Date(x.created_at ?? x.updated_at ?? '').toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Maceio' })}</p>)}
                 </div>
               )}
-              {rascunhosEquipe.length > 0 && (
+              {!focoAtivo && rascunhosEquipe.length > 0 && (
                 <div className="panel rascunhos-equipe">
                   <h2>📝 Rascunhos da equipe <small>{rascunhosEquipe.length}</small></h2>
                   <p className="dica">Vistorias que outras pessoas começaram. Toque em <b>Ajudar</b> para trabalhar junto na mesma visita: as fotos de cada um vão para o mesmo relatório.{admin ? ' A administração também pode excluir os abandonados.' : ''}</p>
@@ -892,6 +929,7 @@ export default function App() {
                   })}
                 </div>
               )}
+              {!focoAtivo && <>
               <div className="stats">
                 <button onClick={() => abrirPainel('visitadas')}><strong>{rank.length}<small>/{unidades.length}</small></strong><span>Unidades vistoriadas</span></button>
                 <button onClick={() => abrirPainel('sem')}><strong>{unidades.length - rank.length}</strong><span>Faltam vistoriar</span></button>
@@ -911,6 +949,7 @@ export default function App() {
                 {admin && <Atalho ic="🗂️" t="Cadastro de escolas" n={String(unidades.length)} e="Importar, editar e arquivar escolas" onClick={() => ir('escolas')} />}
                 {admin && <Atalho ic="👥" t="Acessos" n="" e="Convites e perfis da equipe" onClick={() => ir('acessos')} />}
               </div>
+              </>}
               <h2 id="lista-unidades" className="titulo-lista">Unidades <small>{filtradas.length}</small></h2>
               <div className="panel busca">
                 <input type="search" className="busca-campo" placeholder="🔎 Buscar por nome, bairro, INEP ou endereço" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar unidade" />

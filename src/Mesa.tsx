@@ -30,6 +30,7 @@ const P: Record<string, ReactNode> = {
   pasta: <><path d="M3 6h6l2 2h10v11H3z" /></>,
   editar: <><path d="M4 20h4L19 9l-4-4L4 16z" /></>,
   mais: <path d="M4 7h16M4 12h16M4 17h16" />,
+  troca: <path d="M4 8h13l-3-3M20 16H7l3 3" />,
 }
 export function Icone({ n, t = 18 }: { n: string; t?: number }) {
   return <svg className="ico" width={t} height={t} viewBox="0 0 24 24" aria-hidden="true">{P[n]}</svg>
