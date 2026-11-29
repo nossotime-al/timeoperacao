@@ -561,8 +561,12 @@ export default function App() {
   /* ---------------------------------------------------------------- entrada, cadastro e aprovação */
   const cabecalho = (
     <header>
-      <img src={(sessao && logoUrl) || logoNossoTime} alt={sessao && logoUrl ? CFG.orgao_logo_alt : 'Nosso Time'} onError={(e) => { e.currentTarget.src = logoNossoTime }} />
-      <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Operação'}</b><small>{sessao ? `Nosso Time ${marcaNome || nomeDaMarca(CFG.secretaria)} · Operação` : 'Inspeção'}</small></span>
+      {/* tocar na marca volta sempre para a tela principal */}
+      <button type="button" className="ir-inicio" title="Início" aria-label="Voltar ao início" disabled={!sessao}
+        onClick={() => ir(classico ? (soChamados ? 'chamados' : 'inicio') : 'mesa')}>
+        <img src={(sessao && logoUrl) || logoNossoTime} alt={sessao && logoUrl ? CFG.orgao_logo_alt : 'Nosso Time'} onError={(e) => { e.currentTarget.src = logoNossoTime }} />
+        <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Operação'}</b><small>{sessao ? `Nosso Time ${marcaNome || nomeDaMarca(CFG.secretaria)} · Operação` : 'Inspeção'}</small></span>
+      </button>
       <BotaoAtualizar className="quiet" />
       <AvisoVersao />
       {!DEMO && <AvisoOffline aoEnviar={() => void recarregar()} />}
