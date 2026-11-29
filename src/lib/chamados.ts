@@ -2,7 +2,7 @@ import { get, onValue, push, ref, serverTimestamp, set, update } from 'firebase/
 import { getDownloadURL, ref as sref, uploadBytes } from 'firebase/storage'
 import { auth, caminho, db, limpo, no, storage, ORGAO } from './firebase'
 import { chavePendencia } from './armazenamento'
-import type { Papel, EscopoTela } from './modelo'
+import { modulosDe, type Papel, type EscopoTela, type Modulos } from './modelo'
 
 /*
  * Módulo Chamados (Fase 3 · Manual v17.1 + Diretriz v15).
@@ -44,10 +44,8 @@ export const reincidente = (c: Chamado) => vezes(c) > 1
 export const atrasado = (c: Chamado, agora = Date.now()) => emAberto(c) && c.prazo < agora
 
 /** Verde = vê e resolve; vermelho = só vê. ADM e operador(a) de chamados resolvem. */
-export function podeResolver(p: { role: Papel; escopo_tela: EscopoTela } | null | undefined) {
-  if (!p) return false
-  if (p.role === 'adm_operacao') return true
-  return p.role === 'operador_chamados' && (p.escopo_tela === 'chamados' || p.escopo_tela === 'ambos')
+export function podeResolver(p: { role: Papel; escopo_tela: EscopoTela; modulos?: Modulos } | null | undefined) {
+  return modulosDe(p).resolver
 }
 
 const quem = () => {

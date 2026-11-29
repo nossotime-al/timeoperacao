@@ -3,16 +3,32 @@ import { set } from 'firebase/database'
 import { carregarLixeira, carregarUsuarios, mudarUsuario, restaurarDaLixeira, type NaLixeira } from './lib/armazenamento'
 import { apagarConvite, carregarConvites, conviteValido, criarConvite, redefinirSenha, revogarConvite, type Convite } from './lib/acesso'
 import { no, traduzirErro } from './lib/firebase'
-import { PAPEIS, type Papel, type Perfil } from './lib/modelo'
+import { MODULOS, modulosDe, nomeModulos, papelDosModulos, PAPEIS, type Modulos, type Papel, type Perfil } from './lib/modelo'
 
 const nomePapel = (p: Papel) => PAPEIS.find((x) => x.p === p)?.t ?? p
+const nomeConvite = (c: Convite) => (c.role === 'adm_operacao' ? nomePapel(c.role) : nomeModulos(modulosDe(c)))
+
+/** As 3 permissões em botões grandes de liga/desliga (pode marcar 1, 2 ou as 3). */
+function EscolherModulos({ valor, mudar, desligado }: { valor: Modulos; mudar: (m: Modulos) => void; desligado?: boolean }) {
+  return (
+    <div className="modulos-escolha" role="group" aria-label="Módulos">
+      {MODULOS.map((x) => (
+        <button key={x.m} type="button" disabled={desligado} aria-pressed={Boolean(valor[x.m])} className={'modulo-tg' + (valor[x.m] ? ' on' : '')}
+          onClick={() => mudar({ ...valor, [x.m]: !valor[x.m] })}>
+          <span>{valor[x.m] ? '☑️' : '⬜'} {x.ic} <b>{x.t}</b></span><small>{x.d}</small>
+        </button>
+      ))}
+    </div>
+  )
+}
 const quando = (n?: number) => (n ? new Date(n).toLocaleString('pt-BR', { timeZone: 'America/Maceio', dateStyle: 'short', timeStyle: 'short' }) : '')
 
 /** ADM: convites de uso único, perfis, desativação e redefinição de senha. Ninguém vê senha nenhuma. */
 export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAtual: string; aoMudarLogo: (url: string) => void }) {
   const [usuarios, setUsuarios] = useState<Perfil[]>([])
   const [convites, setConvites] = useState<Convite[]>([])
-  const [papel, setPapel] = useState<Papel>('inspetor')
+  const [papel, setPapel] = useState<'equipe' | 'adm_operacao'>('equipe')
+  const [mods, setMods] = useState<Modulos>({ inspecao: true })
   const [horas, setHoras] = useState<48 | 72>(48)
   const [nomeConvidado, setNomeConvidado] = useState('')
   const [link, setLink] = useState('')
@@ -42,15 +58,16 @@ export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAt
         <h2>➕ Novo convite</h2>
         <div className="grid">
           <label className="field">Nome da pessoa (opcional)<input value={nomeConvidado} onChange={(e) => setNomeConvidado(e.target.value)} placeholder="Já aparece preenchido no cadastro" /></label>
-          <label className="field">Perfil<select value={papel} onChange={(e) => setPapel(e.target.value as Papel)}>
-            {PAPEIS.filter((x) => x.p !== 'operador_chamados').map((x) => <option key={x.p} value={x.p}>{x.t}</option>)}
+          <label className="field">Perfil<select value={papel} onChange={(e) => setPapel(e.target.value as 'equipe' | 'adm_operacao')}>
+            <option value="equipe">Equipe (escolha os módulos)</option><option value="adm_operacao">ADM do Time Operação (vê tudo)</option>
           </select></label>
           <label className="field">Validade<select value={horas} onChange={(e) => setHoras(Number(e.target.value) as 48 | 72)}>
             <option value={48}>48 horas</option><option value={72}>72 horas</option>
           </select></label>
         </div>
-        <button className="primary" disabled={ocupado} onClick={() => void executar(async () => {
-          setLink(await criarConvite(papel, horas, nomeConvidado.trim())); setNomeConvidado(''); await carregar()
+        {papel === 'equipe' && <><p className="rot">O que essa pessoa vai usar? (pode marcar mais de um)</p><EscolherModulos valor={mods} mudar={setMods} /></>}
+        <button className="primary" disabled={ocupado || (papel === 'equipe' && !Object.values(mods).some(Boolean))} onClick={() => void executar(async () => {
+          setLink(papel === 'adm_operacao' ? await criarConvite('adm_operacao', horas, nomeConvidado.trim()) : await criarConvite(papelDosModulos(mods).role, horas, nomeConvidado.trim(), mods)); setNomeConvidado(''); await carregar()
         })}>Gerar link de convite</button>
         {link && (
           <div className="convite-pronto">
@@ -69,7 +86,7 @@ export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAt
         {!abertos.length && <p className="dica">Nenhum convite esperando uso.</p>}
         {abertos.map((c) => (
           <div className="linha" key={c.hash}>
-            <div><strong>{c.nome_sugerido || 'Convite'}</strong> · {nomePapel(c.role)}<small>Vence em {quando(c.expira_em)}</small></div>
+            <div><strong>{c.nome_sugerido || 'Convite'}</strong> · {nomeConvite(c)}<small>Vence em {quando(c.expira_em)}</small></div>
             <button className="excluir" disabled={ocupado} onClick={() => void executar(async () => { await revogarConvite(c.hash); await carregar(); setAviso('Convite revogado.') })}>Revogar</button>
           </div>
         ))}
@@ -77,7 +94,7 @@ export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAt
           <details><summary>Usados, vencidos ou revogados ({convites.length - abertos.length})</summary>
             {convites.filter((c) => !conviteValido(c)).map((c) => (
               <div className="linha" key={c.hash}>
-                <div>{c.nome_sugerido || 'Convite'} · {nomePapel(c.role)}<small>{c.usado ? `Usado em ${quando(c.usado_em)}` : c.revogado ? 'Revogado' : `Venceu em ${quando(c.expira_em)}`}</small></div>
+                <div>{c.nome_sugerido || 'Convite'} · {nomeConvite(c)}<small>{c.usado ? `Usado em ${quando(c.usado_em)}` : c.revogado ? 'Revogado' : `Venceu em ${quando(c.expira_em)}`}</small></div>
                 <button className="quiet" disabled={ocupado} onClick={() => void executar(async () => { await apagarConvite(c.hash); await carregar() })}>Apagar</button>
               </div>
             ))}
@@ -90,10 +107,12 @@ export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAt
         {usuarios.map((u) => (
           <article className={'linha usuario' + (u.ativo ? '' : ' inativo')} key={u.id}>
             <div><strong>{u.name || u.email}</strong>{u.id === euId && ' (você)'}<small>{u.email}{u.ativo ? '' : ' · desativado'}</small></div>
-            <select aria-label="Perfil" value={u.role} disabled={ocupado || u.id === euId}
-              onChange={(e) => void executar(async () => { await mudarUsuario(u.id, { role: e.target.value as Papel, escopo_tela: e.target.value === 'operador_chamados' ? 'chamados' : e.target.value === 'adm_operacao' ? 'ambos' : 'inspecao' }); await carregar() })}>
-              {PAPEIS.map((x) => <option key={x.p} value={x.p}>{x.t}</option>)}
+            <select aria-label="Perfil" value={u.role === 'adm_operacao' ? 'adm_operacao' : 'equipe'} disabled={ocupado || u.id === euId}
+              onChange={(e) => void executar(async () => { const m = modulosDe(u); await mudarUsuario(u.id, e.target.value === 'adm_operacao' ? { role: 'adm_operacao', escopo_tela: 'ambos' } : { ...papelDosModulos(m), modulos: m }); await carregar() })}>
+              <option value="equipe">Equipe</option><option value="adm_operacao">ADM (vê tudo)</option>
             </select>
+            {u.role !== 'adm_operacao' && <EscolherModulos valor={modulosDe(u)} desligado={ocupado || u.id === euId}
+              mudar={(m) => void executar(async () => { if (!Object.values(m).some(Boolean)) throw new Error('Deixe pelo menos um módulo marcado (ou desative a pessoa).'); await mudarUsuario(u.id, { ...papelDosModulos(m), modulos: m }); await carregar() })} />}
             <button disabled={ocupado} onClick={() => void executar(async () => { await redefinirSenha(u.email); setAviso(`Link de nova senha enviado para ${u.email}.`) })}>🔑 Redefinir senha</button>
             {u.id !== euId && <button className={u.ativo ? 'excluir' : ''} disabled={ocupado}
               onClick={() => { if (!u.ativo || confirm(`Desativar o acesso de ${u.name || u.email}? As inspeções dela continuam no app.`)) void executar(async () => { await mudarUsuario(u.id, { ativo: !u.ativo }); await carregar() }) }}>

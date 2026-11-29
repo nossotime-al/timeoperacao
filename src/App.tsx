@@ -22,7 +22,7 @@ import { Entrada } from './Entrada'
 import { Formulario, faltasDaObservacao, faltasDoAmbiente, type Destino } from './Formulario'
 import { AparenciaLista } from './Aparencia'
 import { Chamados, type PreChamado } from './Chamados'
-import { fotosDoAmbiente } from './lib/modelo'
+import { fotosDoAmbiente, modulosDe } from './lib/modelo'
 import { Instalar } from './Instalar'
 import { Painel, type SecaoPainel } from './Painel'
 import { ESTILOS_RELATORIO, Relatorio, type EstiloRelatorio } from './Relatorio'
@@ -141,6 +141,10 @@ export default function App() {
   const [preChamado, setPreChamado] = useState<PreChamado | null>(null)
 
   const admin = !DEMO && perfil?.role === 'adm_operacao' && perfil.approved
+  // cada pessoa só vê os módulos que tem (Inspeção / Abrir chamado / Resolver chamados); o ADM vê tudo
+  const mods = DEMO ? { inspecao: true, abrir: true, resolver: true } : modulosDe(perfil)
+  const soChamados = !mods.inspecao && (mods.abrir || mods.resolver)
+  useEffect(() => { if (soChamados && tela !== 'chamados') { location.hash = 'chamados'; setTela('chamados') } }, [soChamados, tela])
   const unidadeAberta = unidades.find((u) => u.id === aberta?.unit_id)
   const bloqueada = aberta?.status === 'completed' && !DEMO && !admin
   // rascunho: quem começou ou a administração; relatório concluído: quem fez ou a administração
@@ -646,12 +650,16 @@ export default function App() {
         {(() => {
           type Aba = { id: string; ic: string; t: string; ir: () => void; classe?: string }
           const abas: Aba[] = [
-            { id: 'inicio', ic: '🏠', t: 'Início', ir: () => ir('inicio') },
-            ...(aberta ? [{ id: 'vistoria', ic: '📝', t: 'Vistoria', ir: () => ir('vistoria'), classe: 'aberta' }] : []),
-            { id: 'unidades', ic: '🏫', t: 'Escolas', ir: () => ir('unidades') },
-            { id: 'chamados', ic: '🛠️', t: 'Chamados', ir: () => ir('chamados') },
-            { id: 'painel', ic: '📊', t: 'Painel', ir: () => ir('painel') },
-            { id: 'relatorios', ic: '📄', t: 'Relatórios', ir: () => { setRelatorioId(''); ir('relatorios') } },
+            ...(mods.inspecao ? [
+              { id: 'inicio', ic: '🏠', t: 'Início', ir: () => ir('inicio') },
+              ...(aberta ? [{ id: 'vistoria', ic: '📝', t: 'Vistoria', ir: () => ir('vistoria'), classe: 'aberta' }] : []),
+              { id: 'unidades', ic: '🏫', t: 'Escolas', ir: () => ir('unidades') },
+            ] : []),
+            ...(mods.abrir || mods.resolver ? [{ id: 'chamados', ic: mods.resolver && !mods.abrir ? '✅' : '🛠️', t: mods.resolver && !mods.abrir ? 'Resolver' : 'Chamados', ir: () => ir('chamados') }] : []),
+            ...(mods.inspecao ? [
+              { id: 'painel', ic: '📊', t: 'Painel', ir: () => ir('painel') },
+              { id: 'relatorios', ic: '📄', t: 'Relatórios', ir: () => { setRelatorioId(''); ir('relatorios') } },
+            ] : []),
             ...(admin ? [
               { id: 'escolas', ic: '🗂️', t: 'Cadastro de escolas', ir: () => ir('escolas') },
               { id: 'acessos', ic: '👥', t: 'Acessos', ir: () => ir('acessos') },

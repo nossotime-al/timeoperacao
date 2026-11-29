@@ -2,7 +2,7 @@ import { get, ref, remove, set, update, serverTimestamp } from 'firebase/databas
 import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile } from 'firebase/auth'
 import { comTrava } from './trava'
 import { auth, caminho, db, limpo, no, resumo, ORGAO } from './firebase'
-import type { EscopoTela, Papel, Unidade } from './modelo'
+import { papelDosModulos, type EscopoTela, type Modulos, type Papel, type Unidade } from './modelo'
 import escolasSemed from '../data/escolas-semed.json'
 
 /*
@@ -12,7 +12,7 @@ import escolasSemed from '../data/escolas-semed.json'
  */
 export type Convite = {
   hash: string; role: Papel; escopo_tela: EscopoTela; criado_por: string; criado_em: number; expira_em: number
-  usado: boolean; revogado: boolean; usado_por?: string; usado_em?: number; nome_sugerido?: string
+  usado: boolean; revogado: boolean; usado_por?: string; usado_em?: number; nome_sugerido?: string; modulos?: Modulos
 }
 
 const tokenAleatorio = () => {
@@ -22,14 +22,15 @@ const tokenAleatorio = () => {
 export const linkDoConvite = (token: string) => `${location.origin}${location.pathname}?convite=${token}&orgao=${ORGAO}`
 
 /** ADM: cria o convite e devolve o link (o token só aparece agora; depois não dá para ver de novo). */
-export async function criarConvite(role: Papel, horas: 48 | 72, nome_sugerido = ''): Promise<string> {
+export async function criarConvite(role: Papel, horas: 48 | 72, nome_sugerido = '', modulos?: Modulos): Promise<string> {
   const u = auth.currentUser
   if (!u) throw new Error('Entre de novo.')
   const token = tokenAleatorio()
   const hash = await resumo(token)
   const agora = Date.now()
   await set(no('convites', hash), limpo({
-    role, escopo_tela: role === 'operador_chamados' ? 'chamados' : 'inspecao', criado_por: u.uid, criado_em: agora,
+    ...(role === 'adm_operacao' || !modulos ? { role, escopo_tela: role === 'adm_operacao' ? 'ambos' : role === 'operador_chamados' ? 'chamados' : 'inspecao' } : papelDosModulos(modulos)),
+    modulos: role === 'adm_operacao' ? undefined : modulos, criado_por: u.uid, criado_em: agora,
     expira_em: agora + horas * 3600e3, usado: false, revogado: false, nome_sugerido: nome_sugerido || undefined,
   }))
   return linkDoConvite(token)
@@ -60,7 +61,7 @@ export async function aceitarConvite(token: string, nome: string, email: string,
   try {
     await update(ref(db), {
       [caminho('usuarios', uid)]: {
-        nome: nome.trim(), email: cred.user.email, role: c!.role, escopo_tela: c!.escopo_tela, unidade_id: null,
+        nome: nome.trim(), email: cred.user.email, role: c!.role, escopo_tela: c!.escopo_tela, unidade_id: null, ...(c!.modulos ? { modulos: c!.modulos } : {}),
         ativo: true, criado_em: serverTimestamp(), convite: c!.hash,
       },
       [`usuarios_orgao/${uid}`]: ORGAO,

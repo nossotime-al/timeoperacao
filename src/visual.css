@@ -330,3 +330,8 @@ nav .so-celular{display:none}
 .result-abrir{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;text-align:left;background:transparent;border:0;padding:.4rem 0;min-height:48px;color:inherit;font:inherit;cursor:pointer}
 .result-abrir .seta{margin-left:auto;font-size:1.4rem;opacity:.5}
 @media (pointer:coarse){button,.btn,select,input:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:44px}}
+/* 3 permissões (Inspeção / Abrir chamado / Resolver) em botões de liga/desliga */
+.modulos-escolha{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:.4rem 0 .8rem}
+.modulo-tg{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card,#fff);min-height:56px}
+.modulo-tg small{color:var(--muted);font-weight:500}.modulo-tg.on{border-color:#0f5fa8;background:#eaf2f9}
+.usuario .modulos-escolha{grid-column:1/-1;margin:.3rem 0 0}

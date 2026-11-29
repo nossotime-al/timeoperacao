@@ -169,7 +169,7 @@ export async function carregarUsuarios(): Promise<Perfil[]> {
   return Object.entries((s.val() ?? {}) as Record<string, UsuarioDb>).map(([id, u]) => paraPerfil(id, u))
     .sort((a, b) => (a.name ?? a.email).localeCompare(b.name ?? b.email))
 }
-export async function mudarUsuario(id: string, campos: Partial<Pick<UsuarioDb, 'role' | 'escopo_tela' | 'ativo' | 'unidade_id'>>) {
+export async function mudarUsuario(id: string, campos: Partial<Pick<UsuarioDb, 'role' | 'escopo_tela' | 'ativo' | 'unidade_id' | 'modulos'>>) {
   await update(no('usuarios', id), limpo(campos))
 }
 export async function contarUsuarios(): Promise<number> {
