@@ -59,21 +59,21 @@ type Props = {
 export function Inicio(p: Props) {
   const v = useVariante()
   const [tela, setTela] = useState<'inicio' | 'insp'>('inicio')
-  const [busca, setBusca] = useState('')
   const ativas = p.unidades.filter((u) => !u.arquivada)
   const retomar = p.rascunhos[0]
   const retomarUnidade = retomar && ativas.find((u) => u.id === retomar.unit_id)
-  const lista = ativas
-    .filter((u) => !busca || (u.name + ' ' + (u.district || '')).toLowerCase().includes(busca.toLowerCase()))
-    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-  const emCurso = (u: Unidade) => p.rascunhos.find((r) => r.unit_id === u.id)
-  const escolher = (u: Unidade) => { entrarNoLocal('insp', ORGAO, u.id); p.abrirUnidade(u, emCurso(u)) }
   const continuar = () => { if (retomarUnidade) { entrarNoLocal('insp', ORGAO, retomarUnidade.id); p.abrirUnidade(retomarUnidade, retomar) } }
   const abrirFuncao = (f: Funcao) => (f === 'insp' ? setTela('insp') : entrarNoLocal(f, ORGAO))
 
   // ---------- lista de escolas (Inspeção) ----------
   if (tela === 'insp') {
-    const campoBusca = <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar escola ou bairro" aria-label="Buscar escola ou bairro" />
+    // Inspeção da SEMED: lista única do local (como no ar desde o PR #50)
+    const unico = (
+      <button type="button" className={v === 'm1' ? 'inicio-lr' : 'lr'} style={v === 'm1' ? undefined : { width: '100%', textAlign: 'left' }} onClick={() => entrarNoLocal('insp', ORGAO)}>
+        <span className={v === 'm1' ? 'inicio-lr-t' : 't'}><b>{p.nomeOrgao}</b><small>{ativas.length} escola(s){p.rascunhos.length ? ` · ${p.rascunhos.length} em andamento` : ''}</small></span>
+        {v === 'm1' && <Ic d={SETA} t={16} />}
+      </button>
+    )
     if (v === 'm1') {
       return (
         <div className="inicio m1">
@@ -82,18 +82,8 @@ export function Inicio(p: Props) {
             <h2>Inspeção</h2>
             <p>Escolha o local. Só aparecem os liberados para você.</p>
           </div>
-          <div className="inicio-busca">{campoBusca}</div>
-          <div className="inicio-sec"><span className="inicio-rot">Escolas liberadas</span><span className="inicio-rot">{lista.length}</span></div>
-          <div className="inicio-lista">
-            {lista.map((u) => (
-              <button key={u.id} type="button" className="inicio-lr" onClick={() => escolher(u)}>
-                <span className="inicio-lr-t"><b>{u.name}</b><small>{u.district || u.kind}</small></span>
-                {emCurso(u) && <span className="inicio-tag and">Em andamento</span>}
-                <Ic d={SETA} t={16} />
-              </button>
-            ))}
-            {lista.length === 0 && <p className="inicio-vazio">Nenhum local encontrado.</p>}
-          </div>
+          <div className="inicio-sec"><span className="inicio-rot">Locais liberados</span><span className="inicio-rot">1</span></div>
+          <div className="inicio-lista">{unico}</div>
         </div>
       )
     }
@@ -104,16 +94,10 @@ export function Inicio(p: Props) {
           <div className="rot">01 · Inspeção</div>
           <h2>{v === 'm3' ? 'Onde será a inspeção?' : 'Inspeção'}</h2>
         </div>
-        <div className="busca"><Ic d="M11 5.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z M20 20l-4.5-4.5" t={17} />{campoBusca}</div>
         <div className="corpo">
           <div className="grupo">
-            <div className="gl"><b>Todas as escolas, de A a Z</b><span className="rot">{lista.length}</span></div>
-            {lista.map((u) => (
-              <button key={u.id} type="button" className="lr" style={{ width: '100%', textAlign: 'left' }} onClick={() => escolher(u)}>
-                <span className="t"><b>{u.name}</b><small>{u.district || u.kind}</small></span>
-                <span className={'d' + (emCurso(u) ? ' a' : '')}>{emCurso(u) ? 'em andamento' : ''}</span>
-              </button>
-            ))}
+            <div className="gl"><b>Locais liberados</b><span className="rot">1</span></div>
+            {unico}
           </div>
         </div>
       </div>
@@ -121,8 +105,7 @@ export function Inicio(p: Props) {
   }
 
   // ---------- tela inicial ----------
-  const total = ativas.length
-  const numero = (f: Funcao) => ({ n: total, rotulo: f === 'insp' ? 'locais liberados' : 'locais liberados' })
+  const numero = (_f: Funcao) => ({ n: 1, rotulo: 'local liberado' })
 
   if (v === 'm2') {
     return (
@@ -191,7 +174,7 @@ export function Inicio(p: Props) {
               <Ic d={SETA} t={18} />
             </span>
             <span className="inicio-met">
-              <span><b>{numero(f).n}</b><small>{numero(f).rotulo}</small></span>
+              <span><b>1</b><small>local liberado</small></span>
               {f === 'insp' && <span><b>{p.rascunhos.length}</b><small>em andamento</small></span>}
             </span>
           </button>

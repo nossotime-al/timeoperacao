@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Icone } from './Mesa'
-import { entrarNoLocal, type Funcao } from './lib/navegacao'
+import { entrarNoLocal, sairDaTarefa, type Funcao } from './lib/navegacao'
 import { ORGAO } from './lib/firebase'
+import type { Unidade, Vistoria } from './lib/modelo'
 
 /*
  * Tela exclusiva da tarefa (Modelo 1 · Lista institucional, escolhido pelo dono em 29/11).
@@ -20,8 +21,8 @@ export const sigla = (nome: string) => {
 
 export type Local = { orgao: string; nome: string; detalhe?: string }
 
-export function FocoBarra({ funcao, local, escola, voltar, funcoes, locais, sair }: {
-  funcao: Funcao; local: string; escola?: string; voltar?: { rotulo: string; ir: () => void }
+export function FocoBarra({ funcao, local, escola, regiao, voltar, funcoes, locais, sair }: {
+  funcao: Funcao; local: string; escola?: string; regiao?: string; voltar?: { rotulo: string; ir: () => void }
   funcoes: Funcao[]; locais: Local[]; sair: () => void
 }) {
   const [folha, setFolha] = useState(false)
@@ -31,8 +32,8 @@ export function FocoBarra({ funcao, local, escola, voltar, funcoes, locais, sair
       <div className="foco-barra no-print">
         <div className="foco-l1">
           <div className="foco-onde">
-            <span className="foco-mod"><Icone n={ICONE[funcao]} t={15} /> {NOME_FUNCAO[funcao]}{escola && <> · {local}</>}</span>
-            <h1>{escola || local}</h1>
+            <span className="foco-mod"><Icone n={ICONE[funcao]} t={15} /> {NOME_FUNCAO[funcao]}{(escola || regiao) && <> · {escola ? (regiao || local) : local}</>}</span>
+            <h1>{escola || regiao || local}</h1>
           </div>
           <button type="button" className="foco-trocar" onClick={() => setFolha(true)}><Icone n="troca" t={16} /> Trocar</button>
         </div>
@@ -57,6 +58,7 @@ export function FocoBarra({ funcao, local, escola, voltar, funcoes, locais, sair
                 )
               })}
             </div>
+            <button type="button" className="foco-sair foco-cartoes" onClick={() => { setFolha(false); sairDaTarefa() }}>Voltar para a tela inicial</button>
             <button type="button" className="foco-sair" onClick={() => { setFolha(false); sair() }}>Sair da conta</button>
           </div>
         </div>
@@ -89,5 +91,46 @@ export function EscolherTarefa({ nome, funcoes, locais, rascunho }: {
         </section>
       ))}
     </div>
+  )
+}
+
+/* Bairros de cada Região de Articulação, como na relação oficial de unidades da SEMED Maceió. */
+const BAIRROS: Record<string, string> = {
+  'RA 1': 'Mangabeiras, Jatiúca, Poço, Ponta Verde, Ponta da Terra, Jaraguá e Pajuçara',
+  'RA 2': 'Vergel do Lago, Levada, Centro, Prado, Ponta Grossa, Trapiche e Pontal da Barra',
+  'RA 3': 'Petrópolis, Canaã, Pitanguinha, Farol, Gruta de Lourdes, Santo Amaro, Ouro Preto e Pinheiro',
+  'RA 5': 'Serraria, Feitosa, Barro Duro, São Jorge e Jacintinho',
+  'RA 6': 'Antares e Benedito Bentes',
+  'RA 7': 'Cidade Universitária, Santos Dumont, Tabuleiro, Clima Bom e Santa Lúcia',
+  'Rede parceira': 'Gigantinhos',
+}
+
+/** Inspeção por região: primeiro a RA (ou o distrito, na Saúde), depois a escola. As escolas de uma região ficam perto. */
+export function EscolherRegiao({ unidades, vistorias, meus, escolher }: {
+  unidades: Unidade[]; vistorias: Vistoria[]; meus: Vistoria[]; escolher: (regiao: string) => void
+}) {
+  const regioes = [...new Set(unidades.map((u) => u.district).filter(Boolean))]
+    .sort((a, b) => (a === 'Rede parceira' ? 1 : b === 'Rede parceira' ? -1 : a.localeCompare(b, 'pt-BR', { numeric: true })))
+  const feitas = new Set(vistorias.filter((v) => v.status === 'completed').map((v) => v.unit_id))
+  return (
+    <section className="foco-regioes" id="lista-unidades">
+      <h2>Qual região você vai visitar?</h2>
+      <p className="foco-dica">As escolas de cada região ficam perto umas das outras.</p>
+      <div className="foco-lista">
+        {regioes.map((d) => {
+          const dela = unidades.filter((u) => u.district === d)
+          const faltam = dela.filter((u) => !feitas.has(u.id)).length
+          const abertas = meus.filter((v) => dela.some((u) => u.id === v.unit_id)).length
+          return (
+            <button key={d} type="button" className="foco-it" onClick={() => escolher(d)}>
+              <span className="foco-it-t"><b>{d}</b>{BAIRROS[d] && <small>{BAIRROS[d]}</small>}
+                {abertas > 0 && <span className="foco-em">{abertas === 1 ? '1 visita aberta' : `${abertas} visitas abertas`}</span>}</span>
+              <span className="foco-num"><b>{dela.length} escola(s)</b><small>{faltam ? `${faltam} sem visita` : 'todas visitadas'}</small></span>
+              <Icone n="seta" t={18} />
+            </button>
+          )
+        })}
+      </div>
+    </section>
   )
 }

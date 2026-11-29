@@ -1,6 +1,7 @@
 import { get, query, orderByChild, equalTo, ref, remove, set, update, serverTimestamp } from 'firebase/database'
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
 import type { Ambiente, Perfil, Unidade, VisitaAntiga, Vistoria } from './modelo'
+import type { Convite } from './acesso'
 import { CFG } from '../config'
 import { auth, db, DEMO, limpo, lista, no, ORGAO, usarOrgao, DONO_EMAIL, ORGAO_DO_LINK } from './firebase'
 import { comTempo, ehFalhaDeRede, guardarNaFila, lerComCache, listarFila, registrarEnvio, semInternet } from './offline'
@@ -94,7 +95,14 @@ export async function salvarUnidades(us: Unidade[]) {
   for (const u of us) mudancas[String(u.id)] = limpo(u)
   await update(no('unidades'), mudancas)
 }
-export async function excluirUnidade(id: number) { await remove(no('unidades', id)) }
+/** Excluir unidade: vai para a lixeira (30 dias, o ADM pode restaurar). As inspeções feitas nela continuam. */
+export async function excluirUnidade(u: Unidade) {
+  const su = auth.currentUser
+  await update(ref(db), JSON.parse(JSON.stringify({
+    [`orgaos/${ORGAO}/lixeira/unidade_${u.id}`]: { tipo: 'unidade', titulo: `Unidade · ${u.name}`, dados: u, excluido_por: su?.uid, excluido_nome: su?.displayName || su?.email || '', excluido_em: Date.now() },
+    [`orgaos/${ORGAO}/unidades/${u.id}`]: null,
+  })))
+}
 
 const normalVistoria = (v: Vistoria): Vistoria => ({
   ...v, rooms: lista<Ambiente>(v.rooms), photos: lista(v.photos), observacoes: lista(v.observacoes),
@@ -228,6 +236,16 @@ export async function carregarLixeira(): Promise<NaLixeira[]> {
     .filter((x) => x.excluido_em > Date.now() - 30 * 864e5).sort((a, b) => b.excluido_em - a.excluido_em)
 }
 export async function restaurarDaLixeira(x: NaLixeira) {
+  if (x.tipo === 'convite') {
+    const d = x.dados as unknown as Convite
+    await update(ref(db), { [`orgaos/${ORGAO}/convites/${d.hash}`]: d, [`orgaos/${ORGAO}/lixeira/${x.id}`]: null })
+    return
+  }
+  if (x.tipo === 'unidade') {
+    const d = x.dados as unknown as Unidade
+    await update(ref(db), { [`orgaos/${ORGAO}/unidades/${d.id}`]: d, [`orgaos/${ORGAO}/lixeira/${x.id}`]: null })
+    return
+  }
   const id = x.id.replace(/^inspecao_/, '')
   await update(ref(db), { [`orgaos/${ORGAO}/inspecoes/${id}`]: x.dados, [`orgaos/${ORGAO}/lixeira/${x.id}`]: null })
 }
