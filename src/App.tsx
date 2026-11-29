@@ -601,15 +601,18 @@ export default function App() {
           <div className="menu-fundo" onClick={() => setMenuAberto(false)}>
             <div className="menu-painel" role="menu" onClick={(e) => e.stopPropagation()}>
               {!DEMO && sessao && perfil && <p className="menu-quem">👤 {perfil.name || perfil.email}</p>}
+              {!DEMO && sessao && <button className="menu-item sair menu-sair-topo" disabled={ocupado} onClick={() => { setMenuAberto(false); void sair() }}>Sair da conta</button>}
               {!DEMO && sessao && perfil?.approved && precisaGuiaIphone() && <button className="menu-item" onClick={() => { setMenuAberto(false); setGuiaIos(true) }}>🔔 Ativar alertas</button>}
               {!DEMO && sessao && perfil?.approved && alertas === 'default' && <button className="menu-item" onClick={() => { setMenuAberto(false); void ativarAvisos().then(() => setAlertas('granted')).catch((e: Error) => { setErro(e.message); setAlertas(Notification.permission) }) }}>🔔 Ativar alertas</button>}
               {focoAtivo && <button className="menu-item" onClick={() => { setMenuAberto(false); sairDaTarefa() }}>Voltar para a tela inicial</button>}
               {(DEMO || sessao) && <Instalar item />}
               {outraPlataforma && <a className="menu-item" href={outraPlataforma} target="_blank" rel="noopener" onClick={(e) => { e.preventDefault(); void abrirComPasse(outraPlataforma) }}>⇄ Ir para o Nosso Time</a>}
               {!DEMO && sessao && perfil && <button className="menu-item" onClick={() => { setMenuAberto(false); setEditandoNome(true) }}>✏️ Editar meu nome</button>}
-              <p className="menu-titulo">🎨 Aparência</p>
-              <AparenciaLista aoEscolher={() => setMenuAberto(false)} />
-              {!DEMO && sessao && <button className="menu-item sair" disabled={ocupado} onClick={() => { setMenuAberto(false); void sair() }}>Sair</button>}
+              {/* Aparência fechada por padrão: não atrapalha o menu (pedido do dono em 29/11) */}
+              <details className="menu-aparencia">
+                <summary className="menu-item">Aparência</summary>
+                <AparenciaLista aoEscolher={() => setMenuAberto(false)} />
+              </details>
             </div>
           </div>
         )}
