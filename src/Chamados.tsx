@@ -3,7 +3,7 @@ import {
   PRIORIDADES_CHAMADO, abrirChamado, atrasado, cancelar, distribuir, emAberto, iniciar, ordenarFila, ouvirChamados, podeResolver,
   reincidente, resolver, resumoChamados, vezes, type Chamado, type Prioridade,
 } from './lib/chamados'
-import { AMBIENTES_SUGERIDOS, CATEGORIAS_PROBLEMA, semAcento, type Perfil, type Unidade } from './lib/modelo'
+import { AMBIENTES_SUGERIDOS, CATEGORIAS_PROBLEMA, modulosDe, semAcento, type Perfil, type Unidade } from './lib/modelo'
 import { carregarUsuarios } from './lib/armazenamento'
 import { carimbar, localizacao } from './lib/imagem'
 import { DEMO, traduzirErro } from './lib/firebase'
@@ -261,19 +261,22 @@ export function Chamados({ perfil, unidades, pre, limparPre }: { perfil: Perfil 
   useEffect(() => { if (admin && !DEMO) void carregarUsuarios().then(setEquipe).catch(() => undefined) }, [admin])
   useEffect(() => { if (pre) setNovo(true) }, [pre])
 
-  const r = useMemo(() => resumoChamados(lista ?? []), [lista])
+  // quem só abre chamado vê os chamados que abriu; quem resolve (e o ADM) vê a fila toda
+  const mods = DEMO ? { inspecao: true, abrir: true, resolver: true } : modulosDe(perfil)
+  const visiveis = useMemo(() => (lista ?? []).filter((c) => mods.resolver || c.aberto_por === perfil?.id), [lista, mods.resolver, perfil?.id])
+  const r = useMemo(() => resumoChamados(visiveis), [visiveis])
   if (lista) definirNumeros([
     { rotulo: 'Chamados abertos', numero: r.abertos + r.andamento, cor: '#4FB3F2', texto: `${r.andamento} em andamento agora` },
     { rotulo: 'Urgentes', numero: r.urgentes, cor: '#ff7b7b', texto: r.atrasados ? `${r.atrasados} com prazo vencido` : 'nenhum com prazo vencido' },
     { rotulo: 'Resolvidos no prazo', numero: r.taxaNoPrazo, sufixo: '%', cor: '#4fe3a1', texto: `${r.resolvidos} chamados resolvidos` },
   ])
   const daAba = useMemo(() => {
-    let l = (lista ?? []).filter((c) => c.status === aba)
+    let l = visiveis.filter((c) => c.status === aba)
     if (filtro === 'meus') l = l.filter((c) => c.responsavel_uid === perfil?.id || c.aberto_por === perfil?.id)
     if (filtro === 'urgentes') l = l.filter((c) => c.prioridade === 'Urgente')
     if (filtro === 'reincidentes') l = l.filter(reincidente)
     return aba === 'resolvido' ? l.sort((a, b) => (b.resolvido_em ?? 0) - (a.resolvido_em ?? 0)) : ordenarFila(l)
-  }, [lista, aba, filtro, perfil?.id])
+  }, [visiveis, aba, filtro, perfil?.id])
 
   const fecharNovo = (m?: string) => { setNovo(false); limparPre(); if (m) { setAviso(m); setAba('aberto') } }
 
@@ -281,10 +284,10 @@ export function Chamados({ perfil, unidades, pre, limparPre }: { perfil: Perfil 
     <div className="chamados">
       <div className="ch-topo">
         <div>
-          <h1>Chamados</h1>
+          <h1>{mods.resolver && !mods.abrir ? 'Resolver chamados' : mods.resolver ? 'Chamados' : 'Meus chamados'}</h1>
           <p className="dica">{DEMO || podeResolver(perfil) ? '🟢 Você vê e resolve' : '🔴 Você vê, mas não resolve'} · {r.atrasados} atrasado(s) · {r.reincidentes} reincidente(s)</p>
         </div>
-        {!novo && <button className="primary" onClick={() => setNovo(true)}>＋ Novo chamado</button>}
+        {!novo && (mods.abrir || mods.inspecao) && <button className="primary" onClick={() => setNovo(true)}>＋ Novo chamado</button>}
       </div>
       {aviso && <p className="panel aviso-ok" onClick={() => setAviso('')}>{aviso}</p>}
       {novo && <NovoChamado unidades={unidades} pre={pre ?? undefined} fechar={fecharNovo} />}

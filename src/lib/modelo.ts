@@ -46,7 +46,29 @@ export const PAPEIS: { p: Papel; t: string }[] = [
 export type Perfil = {
   id: string; email: string; name?: string; approved: boolean; role: Papel; escopo_tela: EscopoTela; unidade_id?: number | null
   ativo: boolean; criado_em?: number; convite?: string
+  /** Módulos que a pessoa usa (pode ter 1, 2 ou os 3). Sem isto, vale o perfil antigo (role). */
+  modulos?: Modulos
 }
+/** As 3 permissões do Time Operação: Inspeção, Abrir chamado e Resolver chamados. */
+export type Modulos = { inspecao?: boolean; abrir?: boolean; resolver?: boolean }
+export const MODULOS: { m: keyof Modulos; ic: string; t: string; d: string }[] = [
+  { m: 'inspecao', ic: '📝', t: 'Inspeção', d: 'faz as vistorias das escolas' },
+  { m: 'abrir', ic: '🛠️', t: 'Abrir chamado', d: 'abre e acompanha os próprios chamados' },
+  { m: 'resolver', ic: '✅', t: 'Resolver chamados', d: 'recebe e resolve os chamados' },
+]
+/** Módulos efetivos: ADM tem tudo; perfil antigo sem módulos usa o role. */
+export function modulosDe(p: { role: Papel; escopo_tela?: EscopoTela; modulos?: Modulos } | null | undefined): Required<Modulos> {
+  if (!p) return { inspecao: false, abrir: false, resolver: false }
+  if (p.role === 'adm_operacao') return { inspecao: true, abrir: true, resolver: true }
+  if (p.modulos) return { inspecao: Boolean(p.modulos.inspecao), abrir: Boolean(p.modulos.abrir), resolver: Boolean(p.modulos.resolver) }
+  if (p.role === 'operador_chamados') return { inspecao: p.escopo_tela === 'ambos', abrir: true, resolver: p.escopo_tela !== 'inspecao' }
+  return { inspecao: true, abrir: true, resolver: false }
+}
+/** Perfil antigo (role/escopo) que acompanha os módulos, para as regras antigas continuarem valendo. */
+export function papelDosModulos(m: Modulos): { role: Papel; escopo_tela: EscopoTela } {
+  return { role: m.resolver ? 'operador_chamados' : 'inspetor', escopo_tela: m.inspecao && (m.abrir || m.resolver) ? 'ambos' : m.inspecao ? 'inspecao' : 'chamados' }
+}
+export const nomeModulos = (m: Required<Modulos>) => MODULOS.filter((x) => m[x.m]).map((x) => x.t).join(' + ') || 'Nenhum módulo'
 
 /** A base de escolas começa vazia (Manual v17.1). O ADM importa as escolas na aba Unidades / Escolas (Bloco 4). */
 export const UNIDADES: Unidade[] = []
