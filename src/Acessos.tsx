@@ -95,7 +95,7 @@ export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAt
             {convites.filter((c) => !conviteValido(c)).map((c) => (
               <div className="linha" key={c.hash}>
                 <div>{c.nome_sugerido || 'Convite'} · {nomeConvite(c)}<small>{c.usado ? `Usado em ${quando(c.usado_em)}` : c.revogado ? 'Revogado' : `Venceu em ${quando(c.expira_em)}`}</small></div>
-                <button className="quiet" disabled={ocupado} onClick={() => void executar(async () => { await apagarConvite(c.hash); await carregar() })}>Apagar</button>
+                <button className="quiet" disabled={ocupado} onClick={() => void executar(async () => { await apagarConvite(c); await carregar() })}>Apagar</button>
               </div>
             ))}
           </details>

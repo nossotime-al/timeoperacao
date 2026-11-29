@@ -1,6 +1,7 @@
 import { get, query, orderByChild, equalTo, ref, remove, set, update, serverTimestamp } from 'firebase/database'
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
 import type { Ambiente, Perfil, Unidade, VisitaAntiga, Vistoria } from './modelo'
+import type { Convite } from './acesso'
 import { CFG } from '../config'
 import { auth, db, DEMO, limpo, lista, no, ORGAO, usarOrgao, DONO_EMAIL, ORGAO_DO_LINK } from './firebase'
 import { comTempo, ehFalhaDeRede, guardarNaFila, lerComCache, listarFila, registrarEnvio, semInternet } from './offline'
@@ -235,6 +236,11 @@ export async function carregarLixeira(): Promise<NaLixeira[]> {
     .filter((x) => x.excluido_em > Date.now() - 30 * 864e5).sort((a, b) => b.excluido_em - a.excluido_em)
 }
 export async function restaurarDaLixeira(x: NaLixeira) {
+  if (x.tipo === 'convite') {
+    const d = x.dados as unknown as Convite
+    await update(ref(db), { [`orgaos/${ORGAO}/convites/${d.hash}`]: d, [`orgaos/${ORGAO}/lixeira/${x.id}`]: null })
+    return
+  }
   if (x.tipo === 'unidade') {
     const d = x.dados as unknown as Unidade
     await update(ref(db), { [`orgaos/${ORGAO}/unidades/${d.id}`]: d, [`orgaos/${ORGAO}/lixeira/${x.id}`]: null })

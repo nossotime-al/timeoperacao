@@ -42,7 +42,14 @@ export async function carregarConvites(): Promise<Convite[]> {
     .sort((a, b) => b.criado_em - a.criado_em)
 }
 export async function revogarConvite(hash: string) { await set(no('convites', hash, 'revogado'), true) }
-export async function apagarConvite(hash: string) { await remove(no('convites', hash)) }
+/** Apagar convite: vai para a lixeira (30 dias, o ADM pode restaurar). O link antigo deixa de valer quando ele some. */
+export async function apagarConvite(c: Convite) {
+  const u = auth.currentUser
+  await update(no(), JSON.parse(JSON.stringify({
+    [`lixeira/convite_${c.hash}`]: { tipo: 'convite', titulo: `Convite · ${c.nome_sugerido || c.role}`, dados: c, excluido_por: u?.uid, excluido_nome: u?.displayName || u?.email || '', excluido_em: Date.now() },
+    [`convites/${c.hash}`]: null,
+  })))
+}
 export const conviteValido = (c: Pick<Convite, 'usado' | 'revogado' | 'expira_em'> | null) => Boolean(c && !c.usado && !c.revogado && c.expira_em > Date.now())
 
 /** Quem abriu o link: lê o convite pelo token (sem estar logado). */
