@@ -335,3 +335,39 @@ nav .so-celular{display:none}
 .modulo-tg{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card,#fff);min-height:56px}
 .modulo-tg small{color:var(--muted);font-weight:500}.modulo-tg.on{border-color:#0f5fa8;background:#eaf2f9}
 .usuario .modulos-escolha{grid-column:1/-1;margin:.3rem 0 0}
+/* Painel de Resolução (modelos A, B e C) */
+.rz{display:grid;gap:10px}.rz-cab{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rz-cab h1{margin:0;font-size:1.4rem}.rz-conta{color:var(--muted);font-weight:700}
+.rz-visao{display:flex;gap:4px;background:var(--card,#fff);border:1px solid var(--line);border-radius:999px;padding:3px;margin-left:auto}
+.rz-visao button{border:0;border-radius:999px;min-height:38px;padding:0 14px;background:transparent;font-weight:800}.rz-visao button.on{background:var(--ink,#14233a);color:#fff}
+.chamados>.rz-visao{margin:0 0 10px auto;width:max-content}
+.rz-numeros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rz-numeros button{background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:10px 6px;display:grid;justify-items:center;gap:2px;min-height:72px}
+.rz-numeros b{font-size:1.8rem;line-height:1}.rz-numeros span{font-size:.8rem;color:var(--muted)}
+.rz .r{color:#dc2626}.rz .y{color:#d97706}.rz .g{color:#16a34a}
+.rz-fila{display:grid;gap:8px}
+.rz-item{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:8px;min-height:72px;color:inherit}
+.rz-foto{width:58px;height:58px;flex:none;border-radius:10px;background:#cbd5e1 center/cover;display:grid;place-items:center;font-size:1.3rem}
+.rz-txt{display:grid;gap:2px;flex:1}.rz-txt small{color:var(--muted)}.rz-item>i,.rz-linha>i{font-style:normal;font-size:1.5rem;opacity:.4}
+.rz-pill{display:inline-block;width:max-content;border-radius:99px;padding:2px 9px;font-size:.72rem;font-weight:800;background:#dcfce7;color:#166534}
+.rz-pill.r{background:#fee2e2;color:#b91c1c}.rz-pill.y{background:#fef3c7;color:#92400e}
+.rz-acao{width:100%;margin-top:6px;min-height:52px;font-size:1.05rem}
+.rz-feitos h3{font-size:1rem;margin:.4rem 0}.rz-linha{width:100%;display:flex;align-items:center;gap:8px;text-align:left;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:6px;min-height:50px;color:inherit}.rz-linha span{color:var(--muted);flex:1}
+/* B · quadro escuro */
+.rz-b{background:#0b1626;color:#e6eef8;border-radius:18px;padding:12px}.rz-b .rz-numeros button{background:#12243c;border-color:#1d3352;color:#e6eef8}.rz-b .rz-numeros span{color:#8aa3bf}
+.rz-b .rz-visao{background:#12243c;border-color:#1d3352}.rz-b .rz-visao button{color:#cfe0f5}.rz-b .rz-visao button.on{background:#5fb3ff;color:#04121f}
+.rz-quadro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rz-col{background:#12243c;border-radius:12px;padding:6px;min-height:200px}.rz-col h4{font-size:.72rem;letter-spacing:.06em;color:#8aa3bf;margin:2px 2px 6px}
+.rz-k{width:100%;display:grid;gap:1px;text-align:left;background:#1a3150;color:#e6eef8;border:0;border-left:4px solid #ef4444;border-radius:8px;padding:7px;margin-bottom:6px;min-height:58px;font-size:.82rem}
+.rz-k.y{border-left-color:#f59e0b}.rz-k.g{border-left-color:#22c55e}.rz-k span,.rz-k small{color:#9fb6d1}.rz-vazio{color:#47607e;text-align:center}
+@media(max-width:420px){.rz-quadro{grid-template-columns:repeat(3,minmax(96px,1fr));overflow-x:auto}}
+/* C · próximo chamado */
+.rz-hero{width:100%;display:grid;gap:6px;text-align:left;border:0;border-radius:18px;padding:14px;color:#fff;background:linear-gradient(160deg,#14233a,#0f5fa8);box-shadow:var(--shadow)}
+.rz-escola{font-size:1.25rem}.rz-fotogrande{height:190px;border-radius:12px;background:#64748b center/cover;display:flex;align-items:flex-end;padding:8px}.rz-fotogrande small{background:#0008;border-radius:8px;padding:2px 8px}
+.rz-desc{opacity:.85}.rz-tempos{display:flex;gap:24px;margin-top:4px}.rz-tempos span{display:grid}.rz-tempos b{font-size:1.5rem}.rz-tempos small{opacity:.8}
+.rz-gigante{width:100%;min-height:64px;font-size:1.25rem;border-radius:16px}
+.rz-tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rz-tres button{min-height:52px;border-radius:12px}
+/* folha com o chamado completo */
+.rz-folha{position:fixed;inset:0;z-index:80;background:#0009;display:grid;align-items:end;justify-items:center;overflow:auto;padding:16px 0 0}
+.rz-folha-corpo{position:relative;width:min(640px,100%);background:var(--bg,#f5f7fb);border-radius:18px 18px 0 0;padding:44px 10px 16px;max-height:92vh;overflow:auto}
+.rz-fechar{position:absolute;top:6px;right:8px;font-size:1.3rem;min-width:44px}
+.aparencia-sub{display:block;margin:10px 4px 4px}.amostra-letra{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#14233a;color:#fff;font-weight:900;flex:none}

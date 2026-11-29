@@ -8,6 +8,7 @@ import { carregarUsuarios } from './lib/armazenamento'
 import { carimbar, localizacao } from './lib/imagem'
 import { DEMO, traduzirErro } from './lib/firebase'
 import { definirNumeros } from './Atualizar'
+import { Resolucao } from './Resolucao'
 
 /*
  * Tela de Chamados · Modelo B (escolhido pelo dono em 29/11): abas Abertos / Fazendo / Resolvidos,
@@ -255,6 +256,8 @@ export function Chamados({ perfil, unidades, pre, limparPre }: { perfil: Perfil 
   const [aviso, setAviso] = useState('')
   const [equipe, setEquipe] = useState<Perfil[]>([])
   const [filtro, setFiltro] = useState<'' | 'meus' | 'urgentes' | 'reincidentes'>('')
+  const [visao, setVisao] = useState<'resolver' | 'lista'>('resolver')
+  const [aberto, setAberto] = useState<string>('')
   const admin = perfil?.role === 'adm_operacao'
 
   useEffect(() => (DEMO ? undefined : ouvirChamados(setLista)), [])
@@ -280,8 +283,33 @@ export function Chamados({ perfil, unidades, pre, limparPre }: { perfil: Perfil 
 
   const fecharNovo = (m?: string) => { setNovo(false); limparPre(); if (m) { setAviso(m); setAba('aberto') } }
 
+  const cAberto = aberto ? (lista ?? []).find((c) => c.id === aberto) : undefined
+  const folha = cAberto && (
+    <div className="rz-folha" role="dialog" aria-modal="true" onClick={(e) => { if (e.target === e.currentTarget) setAberto('') }}>
+      <div className="rz-folha-corpo">
+        <button className="quiet rz-fechar" onClick={() => setAberto('')} aria-label="Fechar">✕</button>
+        <Cartao c={cAberto} perfil={perfil} admin={admin} equipe={equipe} aviso={(m) => { setAviso(m); if (/resolvid/i.test(m)) setAberto('') }} />
+      </div>
+    </div>
+  )
+  const trocaVisao = (mods.abrir || admin) && (
+    <div className="rz-visao" role="tablist">
+      <button role="tab" aria-selected={visao === 'resolver'} className={visao === 'resolver' ? 'on' : ''} onClick={() => setVisao('resolver')}>✅ Resolver</button>
+      <button role="tab" aria-selected={visao === 'lista'} className={visao === 'lista' ? 'on' : ''} onClick={() => setVisao('lista')}>🛠️ Todos</button>
+    </div>
+  )
+  if (mods.resolver && visao === 'resolver') return (
+    <div className="chamados">
+      {aviso && <p className="panel aviso-ok" onClick={() => setAviso('')}>{aviso}</p>}
+      {lista === null ? <p className="dica">Carregando…</p> : <Resolucao lista={visiveis} uid={perfil?.id} abrir={(c) => setAberto(c.id)} aviso={setAviso} extra={trocaVisao} />}
+      {folha}
+    </div>
+  )
+
   return (
     <div className="chamados">
+      {mods.resolver && trocaVisao}
+      {folha}
       <div className="ch-topo">
         <div>
           <h1>{mods.resolver && !mods.abrir ? 'Resolver chamados' : mods.resolver ? 'Chamados' : 'Meus chamados'}</h1>
