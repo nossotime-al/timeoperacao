@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 
-/** Três aparências do app; a escolha fica guardada neste aparelho. */
+/** Aparências do app; a escolha fica guardada neste aparelho. */
 export const TEMAS = [
+  { id: 'noite', nome: 'Noite premium', desc: 'Escuro e elegante, igual à Sala de Comando (padrão)' },
+  { id: 'cartao', nome: 'Cartão premium', desc: 'Claro, com cartão azul em destaque' },
+  { id: 'briefing', nome: 'Briefing', desc: 'Marfim e dourado, letras de revista' },
   { id: 'padrao', nome: 'Institucional', desc: 'Azul da Prefeitura, menu lateral escuro' },
   { id: 'moderno', nome: 'Moderno', desc: 'Claro e arejado, cartões com sombra suave' },
   { id: 'sol', nome: 'Sol forte', desc: 'Alto contraste e letras maiores, para usar na rua' },
@@ -9,9 +12,17 @@ export const TEMAS = [
 type Tema = (typeof TEMAS)[number]['id']
 
 function lerTema(): Tema {
-  try { return (localStorage.getItem('tema') as Tema) || 'moderno' } catch { return 'moderno' }
+  try { return (localStorage.getItem('tema') as Tema) || 'noite' } catch { return 'noite' }
 }
-export function aplicarTema(t: Tema = lerTema()) { document.documentElement.dataset.tema = t }
+export function aplicarTema(t: Tema = lerTema()) {
+  document.documentElement.dataset.tema = t
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'noite' ? '#061630' : t === 'cartao' ? '#F3F6FB' : t === 'briefing' ? '#FBFAF7' : '#103656')
+  if (['noite', 'cartao', 'briefing'].includes(t) && !document.getElementById('fontes-premium')) {
+    const l = document.createElement('link'); l.id = 'fontes-premium'; l.rel = 'stylesheet'
+    l.href = 'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap'
+    document.head.appendChild(l)
+  }
+}
 
 export function Aparencia() {
   const [aberto, setAberto] = useState(false)

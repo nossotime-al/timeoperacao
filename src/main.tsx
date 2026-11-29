@@ -8,6 +8,7 @@ import { enviandoAgora } from './lib/drive'
 import { fotosSoNaMemoria } from './lib/armazenamento'
 import './estilo.css'
 import './visual.css'
+import './premium.css'
 
 registrarAplicativo()
 aplicarTema()
