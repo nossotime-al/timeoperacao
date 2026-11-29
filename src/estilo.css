@@ -403,3 +403,8 @@ a.data-antiga{text-decoration:none}
 .filtro-nivel{margin:.2rem 0 .6rem}.filtro-nivel .chip small{opacity:.75;margin-left:.2rem}
 .quem-btn{display:inline-flex;align-items:center;gap:.3rem;padding:.4rem .6rem}
 .modal .panel.continuar{box-shadow:none;border:0;padding:0;margin:0}
+.btn-atualizar { min-width:40px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer }
+.btn-atualizar .gira { display:inline-block; animation:gira-atualizar .8s linear infinite }
+@keyframes gira-atualizar { to { transform:rotate(360deg) } }
+.aviso-versao { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(86px + env(safe-area-inset-bottom)); z-index:999; background:#103656; color:#fff; border:0; border-radius:999px; padding:10px 18px; font:inherit; font-size:.95rem; box-shadow:0 6px 24px rgba(0,0,0,.3); cursor:pointer; max-width:calc(100% - 32px); white-space:nowrap }
+.aviso-versao b { color:#ffd27a }
