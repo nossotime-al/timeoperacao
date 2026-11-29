@@ -4,6 +4,7 @@ import { CFG } from '../config'
 import { REGRA_CLASSIFICACAO, impactosDoTexto, resumir } from './analise'
 import { midiaDemo } from './armazenamento'
 import { baixarFoto } from './drive'
+import { trocarTermos } from './termos'
 import { dataBR, descricaoDoAmbiente, fotosDaObservacao, fotosDoAmbiente, obsComConteudo, precisaFoto, type Midia, type Unidade, type Vistoria } from './modelo'
 
 /* Relatório em PDF de verdade (A4), montado no próprio celular: não depende da janela de impressão. */
@@ -22,7 +23,7 @@ const COR_NIVEL: Record<string, string> = { 'Péssima': 'Péssimo', Regular: 'Re
 /** A fonte padrão do PDF não tem emoji nem alguns símbolos: tira o que ela não sabe desenhar. */
 function limpar(fonte: PDFFont, t: string): string {
   let s = ''
-  for (const c of (t ?? '').replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}️]/gu, '')) {
+  for (const c of trocarTermos(t ?? '').replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}️]/gu, '')) {
     try { fonte.encodeText(c); s += c } catch { /* símbolo sem suporte */ }
   }
   return s.replace(/\s+/g, ' ').trim()
