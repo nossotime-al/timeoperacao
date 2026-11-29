@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   PRIORIDADES_CHAMADO, abrirChamado, atrasado, cancelar, distribuir, emAberto, iniciar, ordenarFila, ouvirChamados, podeResolver,
-  reincidente, resolver, resumoChamados, vezes, type Chamado, type Prioridade,
+  reincidente, resolver, resumoChamados, editarChamado, reabrir, vezes, type Chamado, type Prioridade,
 } from './lib/chamados'
 import { AMBIENTES_SUGERIDOS, CATEGORIAS_PROBLEMA, modulosDe, semAcento, type Perfil, type Unidade } from './lib/modelo'
 import { carregarUsuarios } from './lib/armazenamento'
@@ -185,8 +185,45 @@ function Distribuir({ c, equipe, fechar }: { c: Chamado; equipe: Perfil[]; fecha
   )
 }
 
+function EditarChamado({ c, fechar }: { c: Chamado; fechar: (msg?: string) => void }) {
+  const [descricao, setDescricao] = useState(c.descricao)
+  const [ambiente, setAmbiente] = useState(c.ambiente)
+  const [categoria, setCategoria] = useState(c.categoria_problema)
+  const [pri, setPri] = useState<Prioridade>(c.prioridade)
+  const [prazo, setPrazo] = useState(new Date(c.prazo - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10))
+  const [erro, setErro] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  return (
+    <div className="ch-resolver">
+      <p className="ch-rot">Descrição</p>
+      <textarea rows={2} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+      <p className="ch-rot">Ambiente</p>
+      <input list="ch-amb-ed" value={ambiente} onChange={(e) => setAmbiente(e.target.value)} />
+      <datalist id="ch-amb-ed">{AMBIENTES_SUGERIDOS.map((a) => <option key={a} value={a} />)}</datalist>
+      <p className="ch-rot">Problema</p>
+      <div className="chips">{CATEGORIAS_PROBLEMA.map((x) => <button key={x} className={'chip' + (categoria === x ? ' ativo' : '')} onClick={() => setCategoria(x)}>{x}</button>)}</div>
+      <p className="ch-rot">Prioridade</p>
+      <div className="chips">{PRIORIDADES_CHAMADO.map((p) => <button key={p.p} className={'chip ch-pri p-' + p.p.toLowerCase() + (pri === p.p ? ' ativo' : '')} onClick={() => setPri(p.p)}>{p.p}</button>)}</div>
+      <p className="ch-rot">Prazo</p>
+      <input type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} />
+      {erro && <p className="error">{erro}</p>}
+      <div className="row">
+        <button className="primary" disabled={ocupado} onClick={async () => {
+          if (!ambiente.trim()) return setErro('Informe o ambiente.')
+          setOcupado(true)
+          try {
+            await editarChamado(c.id, { descricao: descricao.trim(), ambiente: ambiente.trim(), categoria_problema: categoria, prioridade: pri, prazo: prazo ? new Date(prazo + 'T17:00:00-03:00').getTime() : c.prazo })
+            fechar('Chamado atualizado.')
+          } catch (e) { setErro(traduzirErro(e)); setOcupado(false) }
+        }}>{ocupado ? 'Salvando…' : 'Salvar'}</button>
+        <button onClick={() => fechar()}>Voltar</button>
+      </div>
+    </div>
+  )
+}
+
 function Cartao({ c, perfil, admin, equipe, aviso }: { c: Chamado; perfil: Perfil | null; admin: boolean; equipe: Perfil[]; aviso: (m: string) => void }) {
-  const [modo, setModo] = useState<'' | 'resolver' | 'distribuir' | 'historico'>('')
+  const [modo, setModo] = useState<'' | 'resolver' | 'distribuir' | 'historico' | 'editar'>('')
   const verde = DEMO || podeResolver(perfil)
   const fechar = (m?: string) => { setModo(''); if (m) aviso(m) }
   const ultimaReinc = Object.values(c.reincidencias ?? {}).sort((a, b) => b.em - a.em)[0]
@@ -210,6 +247,7 @@ function Cartao({ c, perfil, admin, equipe, aviso }: { c: Chamado; perfil: Perfi
 
         {modo === 'resolver' && <Resolver c={c} fechar={fechar} />}
         {modo === 'distribuir' && <Distribuir c={c} equipe={equipe} fechar={fechar} />}
+        {modo === 'editar' && <EditarChamado c={c} fechar={fechar} />}
         {modo === 'historico' && (
           <ol className="ch-hist">{Object.values(c.historico ?? {}).sort((a, b) => a.em - b.em).map((h, i) => (
             <li key={i}><b>{quando(h.em)}</b> · {h.nome}: {h.acao}{h.texto ? ` (${h.texto})` : ''}</li>
@@ -221,15 +259,20 @@ function Cartao({ c, perfil, admin, equipe, aviso }: { c: Chamado; perfil: Perfi
             {verde && c.status === 'aberto' && <button className="primary grande" onClick={() => void iniciar(c.id).then(() => aviso('Você começou este chamado. Ele foi para "Fazendo".'))}>▶ Começar</button>}
             {verde && c.status === 'andamento' && <button className="primary ok grande" onClick={() => setModo('resolver')}>Resolver (foto + relato)</button>}
             {admin && emAberto(c) && <button onClick={() => setModo('distribuir')}>👤 Distribuir</button>}
-            {admin && emAberto(c) ? (
+            {admin ? (
               <details className="mais-menu">
                 <summary>⋯ Mais</summary>
                 <div className="mais-menu-itens">
                   <button onClick={() => setModo('historico')}>🕘 Histórico</button>
-                  <button className="excluir" onClick={async () => {
+                  <button onClick={() => setModo('editar')}>✏️ Editar</button>
+                  {!emAberto(c) && <button onClick={async () => {
+                    const m = prompt('Por que reabrir este chamado?'); if (!m) return
+                    try { await reabrir(c.id, m); aviso('Chamado reaberto. Ele voltou para "Abertos".') } catch (e) { aviso(traduzirErro(e)) }
+                  }}>↩️ Reabrir</button>}
+                  {emAberto(c) && <button className="excluir" onClick={async () => {
                     const m = prompt('Motivo do cancelamento:'); if (!m) return
                     try { await cancelar(c.id, m); aviso('Chamado cancelado.') } catch (e) { aviso(traduzirErro(e)) }
-                  }}>🚫 Cancelar chamado</button>
+                  }}>🚫 Cancelar chamado</button>}
                 </div>
               </details>
             ) : <button className="quiet" onClick={() => setModo('historico')}>🕘 Histórico</button>}
