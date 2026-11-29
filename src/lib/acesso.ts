@@ -1,5 +1,6 @@
 import { get, ref, remove, set, update, serverTimestamp } from 'firebase/database'
 import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile } from 'firebase/auth'
+import { comTrava } from './trava'
 import { auth, caminho, db, limpo, no, resumo, ORGAO } from './firebase'
 import type { EscopoTela, Papel, Unidade } from './modelo'
 import escolasSemed from '../data/escolas-semed.json'
@@ -74,7 +75,7 @@ export async function aceitarConvite(token: string, nome: string, email: string,
   }
 }
 
-export async function entrar(email: string, senha: string) { await signInWithEmailAndPassword(auth, email.trim(), senha) }
+export async function entrar(email: string, senha: string) { await comTrava(email, () => signInWithEmailAndPassword(auth, email.trim(), senha)) }
 /** Fluxo nativo do Firebase: manda o link de nova senha ao e-mail. Ninguém vê senha nenhuma. */
 export async function redefinirSenha(email: string) { await sendPasswordResetEmail(auth, email.trim()) }
 
