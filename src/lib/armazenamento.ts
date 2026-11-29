@@ -177,11 +177,26 @@ export async function contarUsuarios(): Promise<number> {
   return s.size
 }
 
-/** Exclui um rascunho (e tenta apagar as fotos dele). */
-export async function excluirVistoria(v: Vistoria) {
+/** Exclui um rascunho: vai para a lixeira (30 dias, o ADM pode restaurar). As fotos ficam guardadas na nuvem. */
+export async function excluirVistoria(v: Vistoria, unidade = '') {
+  if (DEMO) { await apagarFotosLocais(v).catch(() => undefined); localStorage.setItem(CHAVE_DEMO, JSON.stringify(lerDemo().filter((x) => x.id !== v.id))); return }
+  const u = auth.currentUser
+  await update(ref(db), JSON.parse(JSON.stringify({
+    [`orgaos/${ORGAO}/lixeira/inspecao_${v.id}`]: { tipo: 'inspecao', titulo: `${unidade || 'Inspeção'} · ${v.inspected_on.split('-').reverse().join('/')} · ${v.inspector}`, dados: v, excluido_por: u?.uid, excluido_nome: u?.displayName || u?.email || '', excluido_em: Date.now() },
+    [`orgaos/${ORGAO}/inspecoes/${v.id}`]: null,
+  })))
   await apagarFotosLocais(v).catch(() => undefined)
-  if (DEMO) { localStorage.setItem(CHAVE_DEMO, JSON.stringify(lerDemo().filter((x) => x.id !== v.id))); return }
-  await remove(no('inspecoes', v.id))
+}
+
+export type NaLixeira = { id: string; tipo: string; titulo: string; dados: Vistoria; excluido_nome?: string; excluido_em: number }
+export async function carregarLixeira(): Promise<NaLixeira[]> {
+  const s = await get(no('lixeira'))
+  return Object.entries((s.val() ?? {}) as Record<string, Omit<NaLixeira, 'id'>>).map(([id, x]) => ({ ...x, id }))
+    .filter((x) => x.excluido_em > Date.now() - 30 * 864e5).sort((a, b) => b.excluido_em - a.excluido_em)
+}
+export async function restaurarDaLixeira(x: NaLixeira) {
+  const id = x.id.replace(/^inspecao_/, '')
+  await update(ref(db), { [`orgaos/${ORGAO}/inspecoes/${id}`]: x.dados, [`orgaos/${ORGAO}/lixeira/${x.id}`]: null })
 }
 
 /** Ids de todas as fotos de uma vistoria (galeria + problemas). */
