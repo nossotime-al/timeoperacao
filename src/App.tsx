@@ -12,7 +12,7 @@ import {
   juntarRascunho, lerRascunhoNoServidor, limparFotosAntigas, marcarRemovidos, midiaDemo, salvarVistoria, temFotosLocais,
   aoMudarSessao, sair as sairDaConta, salvarMeuNome,
 } from './lib/armazenamento'
-import { db, no, ORGAO } from './lib/firebase'
+import { db, no, ORGAO, DEMO_MODS } from './lib/firebase'
 import { Unidades } from './Unidades'
 import { ativarAvisos, avisosSuportados, vigiarInspecoes } from './lib/pwa'
 import { carimbar, localizacao } from './lib/imagem'
@@ -147,7 +147,7 @@ export default function App() {
 
   const admin = !DEMO && perfil?.role === 'adm_operacao' && perfil.approved
   // cada pessoa só vê os módulos que tem (Inspeção / Abrir chamado / Resolver chamados); o ADM vê tudo
-  const mods = DEMO ? { inspecao: true, abrir: true, resolver: true } : modulosDe(perfil)
+  const mods = DEMO ? DEMO_MODS : modulosDe(perfil)
   const soChamados = !mods.inspecao && (mods.abrir || mods.resolver)
   // quem não faz inspeção fica só na Mesa (Abrir/Resolver) e em Chamados
   const classico = useClassico()

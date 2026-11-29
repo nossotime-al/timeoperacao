@@ -10,6 +10,12 @@ import cfg from '../firebase.config.json'
  * Para testar sem servidor, abra o app com ?demo no endereço.
  */
 export const DEMO = typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo')
+/** Demonstração como um perfil só: ?demo=resolver, ?demo=abrir, ?demo=inspecao (sem valor = as 3 permissões). */
+export const DEMO_MODS = (() => {
+  const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('demo') ?? '' : ''
+  const so = v.split(',').filter((x) => ['inspecao', 'abrir', 'resolver'].includes(x))
+  return so.length ? { inspecao: so.includes('inspecao'), abrir: so.includes('abrir'), resolver: so.includes('resolver') } : { inspecao: true, abrir: true, resolver: true }
+})()
 
 const { _leia: _, ...config } = cfg
 export const app = initializeApp(config)
