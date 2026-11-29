@@ -1,0 +1,66 @@
+/* =====================================================================
+   Experiência premium (29/11/2026), igual ao Nosso Time:
+   [data-tema=noite] Noite premium (padrão), [data-tema=cartao] Cartão premium, [data-tema=briefing] Briefing.
+   ===================================================================== */
+[data-tema=noite],[data-tema=cartao],[data-tema=briefing]{font-family:Inter,system-ui,sans-serif}
+:is([data-tema=noite],[data-tema=cartao],[data-tema=briefing]) :is(h1,h2,.hero h1,.kpis-painel strong){font-family:Outfit,Inter,sans-serif;letter-spacing:-.01em}
+
+/* ---------------- Noite premium */
+[data-tema=noite]{--bg:#061630;--card:rgba(255,255,255,.055);--ink:#E8EEF8;--muted:#8FA6CC;--line:rgba(160,190,255,.16);--border:rgba(160,190,255,.18);
+  --navy:#cfe0ff;--blue:#4FB3F2;--orange:#D9A637;--shadow:inset 0 1px 0 rgba(255,255,255,.06);--radius:20px;
+  --nav-bg:rgba(6,18,40,.92);--nav-ink:#8FA6CC;--nav-active:rgba(79,179,242,.14);color-scheme:dark;color:var(--ink)}
+[data-tema=noite],[data-tema=noite] body{background:radial-gradient(600px 420px at 15% 0%,#16397a,transparent 60%),linear-gradient(170deg,#061630,#040c1c 70%) fixed}
+[data-tema=noite] header{background:rgba(6,22,48,.86);border-bottom:1px solid var(--line);box-shadow:none;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+[data-tema=noite] header img{filter:brightness(0) invert(1) opacity(.92)}
+[data-tema=noite] nav{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+[data-tema=noite] nav button.active{color:#fff;box-shadow:inset 0 3px 0 #4FB3F2}
+[data-tema=noite] nav button.aberta{color:#f3d27a}
+[data-tema=noite] small,[data-tema=noite] .unit p,[data-tema=noite] .result p{color:var(--muted)}
+[data-tema=noite] a{color:#7cc4ff}
+[data-tema=noite] .eyebrow{color:#D9A637}
+[data-tema=noite] :is(button,.btn-arquivo,a.btn,label.btn,.chip-select,.btn-mapa,.resp,.continuar-item,.menu-item){background:rgba(255,255,255,.06);color:var(--ink);border-color:var(--line)}
+[data-tema=noite] :is(.primary,.chip.ativo){background:linear-gradient(135deg,#1F4FD1,#4FB3F2);color:#fff;border-color:transparent;box-shadow:0 6px 18px rgba(42,125,225,.35)}
+[data-tema=noite] :is(.panel,.kpis-painel>*,.problemas-rede article,.finding,.situacao-bloco,.galeria-item,.amb-novo,.foto-desc,.obs-amb .obs,.lista-visitadas .data-antiga){background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.02));border-color:var(--line);color:var(--ink)}
+[data-tema=noite] :is(.modal,.menu-painel,.aparencia-menu,.instalar-aviso>div){background:#0b1d3d;color:var(--ink);border:1px solid var(--line)}
+[data-tema=noite] .aparencia-menu button{background:rgba(255,255,255,.05)} [data-tema=noite] .aparencia-menu button.ativo{background:rgba(79,179,242,.16);border-color:#4FB3F2}
+[data-tema=noite] :is(.field input,.field select,.field textarea,input[name=address],.busca-campo,input,select,textarea){background:#0b1d3d;color:var(--ink);border-color:rgba(160,190,255,.25)}
+[data-tema=noite] .hero{background:radial-gradient(260px 200px at 100% 0%,rgba(110,155,255,.45),transparent 60%),linear-gradient(135deg,#0A2540,#1B3A8C 60%,#1F4FD1);box-shadow:0 20px 40px rgba(0,0,0,.35)}
+[data-tema=noite] .hero::after{background:rgba(217,166,55,.18)}
+[data-tema=noite] .banner,[data-tema=noite] .notice{background:rgba(217,166,55,.14);color:#f6dc9a}
+[data-tema=noite] .error{background:rgba(255,90,90,.14);color:#ffc9c9}
+[data-tema=noite] .ch-abas{background:rgba(255,255,255,.05)} [data-tema=noite] .ch-abas button.on{background:rgba(79,179,242,.2);color:#fff}
+[data-tema=noite] .menu-item.sair{background:rgba(255,90,90,.12);color:#ffb3b3}
+[data-tema=noite] .excluir{background:rgba(255,90,90,.1);color:#ff9b9b}
+[data-tema=noite] .virar{background:rgba(217,166,55,.14);color:#f6dc9a}
+[data-tema=noite] .badge{background:rgba(79,179,242,.16);color:#bfe0ff}
+/* documentos (relatório) continuam em papel branco */
+[data-tema=noite] .relatorio{color:#14233a}
+[data-tema=noite] .relatorio :is(small,p){color:#425d71}
+
+/* ---------------- Cartão premium (claro, estilo banco premium) */
+[data-tema=cartao]{--bg:#F3F6FB;--card:#fff;--ink:#0A2540;--muted:#5B6B82;--line:#e3e9f2;--border:#e3e9f2;--navy:#0A2540;--blue:#1F4FD1;--orange:#D9A637;
+  --radius:20px;--shadow:0 4px 18px rgba(10,37,64,.06);--nav-bg:#fff;--nav-ink:#8a98ad;--nav-active:#eef3ff}
+[data-tema=cartao] header{background:#F3F6FB;border-bottom:0;box-shadow:none}
+[data-tema=cartao] nav{box-shadow:0 -6px 24px rgba(10,37,64,.08)} [data-tema=cartao] nav button.active{color:#1F4FD1;box-shadow:none}
+[data-tema=cartao] .panel,[data-tema=cartao] .kpis-painel>*{border:0}
+[data-tema=cartao] .hero{background:radial-gradient(260px 200px at 100% 0%,rgba(110,155,255,.55),transparent 60%),linear-gradient(135deg,#0A2540,#1B3A8C 55%,#1F4FD1);box-shadow:0 20px 40px rgba(27,58,140,.3)}
+[data-tema=cartao] .hero::after{background:none;border:30px solid rgba(255,255,255,.06);right:-70px;top:auto;bottom:-90px}
+[data-tema=cartao] .hero .eyebrow{color:#f3d27a}
+[data-tema=cartao] :is(.primary,.chip.ativo){background:linear-gradient(135deg,#0A2540,#1F4FD1);border-color:transparent;color:#fff}
+
+/* ---------------- Briefing (marfim, editorial, dourado) */
+[data-tema=briefing]{--bg:#FBFAF7;--card:#fff;--ink:#0A2540;--muted:#7a8699;--line:#ece6d6;--border:#ece6d6;--navy:#0A2540;--blue:#1B3A8C;--orange:#b5841f;
+  --radius:22px;--shadow:0 6px 20px rgba(10,37,64,.06);--nav-bg:rgba(251,250,247,.96);--nav-ink:#9aa3b0;--nav-active:#f1efe8}
+[data-tema=briefing] header{background:#FBFAF7;border-bottom:1px solid var(--line);box-shadow:none}
+[data-tema=briefing] nav button.active{color:#0A2540;box-shadow:inset 0 3px 0 #b5841f}
+[data-tema=briefing] .panel,[data-tema=briefing] .kpis-painel>*{border:0}
+[data-tema=briefing] .hero{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+[data-tema=briefing] .hero::after{display:none}
+[data-tema=briefing] .hero h1{color:#0A2540;font-weight:300;font-size:clamp(1.8rem,5vw,2.6rem)}
+[data-tema=briefing] .hero p{color:var(--muted)} [data-tema=briefing] .hero .eyebrow,[data-tema=briefing] .eyebrow{color:#8a7a55}
+[data-tema=briefing] :is(.primary,.chip.ativo){background:#0A2540;border-color:#0A2540;color:#fff}
+
+/* amostras no menu de aparência */
+.amostra-noite{background:linear-gradient(135deg,#061630,#1F4FD1 70%,#D9A637)}
+.amostra-cartao{background:linear-gradient(135deg,#0A2540,#1F4FD1 60%,#F3F6FB 60%)}
+.amostra-briefing{background:linear-gradient(135deg,#FBFAF7 55%,#b5841f 55%,#0A2540)}
