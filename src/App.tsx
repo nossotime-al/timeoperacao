@@ -706,18 +706,18 @@ export default function App() {
           const abas: Aba[] = classico ? [
             // modelo anterior (Vistoria Saúde), como era antes
             ...(mods.inspecao ? [
-              { id: 'inicio', ic: '🏠', t: 'Início', ir: () => ir('inicio') },
-              ...(aberta ? [{ id: 'vistoria', ic: '📝', t: 'Vistoria', ir: () => ir('vistoria'), classe: 'aberta' }] : []),
-              { id: 'unidades', ic: '🏫', t: 'Escolas', ir: () => ir('unidades') },
+              { id: 'inicio', ic: <Icone n="casa" t={20} />, t: 'Início', ir: () => ir('inicio') },
+              ...(aberta ? [{ id: 'vistoria', ic: <Icone n="editar" t={20} />, t: 'Vistoria', ir: () => ir('vistoria'), classe: 'aberta' }] : []),
+              { id: 'unidades', ic: <Icone n="escola" t={20} />, t: 'Escolas', ir: () => ir('unidades') },
             ] : []),
-            ...(mods.abrir || mods.resolver ? [{ id: 'chamados', ic: mods.resolver && !mods.abrir ? '✅' : '🛠️', t: mods.resolver && !mods.abrir ? 'Resolver' : 'Chamados', ir: () => ir('chamados') }] : []),
+            ...(mods.abrir || mods.resolver ? [{ id: 'chamados', ic: <Icone n="res" t={20} />, t: mods.resolver && !mods.abrir ? 'Resolver' : 'Chamados', ir: () => ir('chamados') }] : []),
             ...(mods.inspecao ? [
-              { id: 'painel', ic: '📊', t: 'Painel', ir: () => ir('painel') },
-              { id: 'relatorios', ic: '📄', t: 'Relatórios', ir: () => { setRelatorioId(''); ir('relatorios') } },
+              { id: 'painel', ic: <Icone n="grafico" t={20} />, t: 'Painel', ir: () => ir('painel') },
+              { id: 'relatorios', ic: <Icone n="doc" t={20} />, t: 'Relatórios', ir: () => { setRelatorioId(''); ir('relatorios') } },
             ] : []),
             ...(admin ? [
-              { id: 'escolas', ic: '🗂️', t: 'Cadastro de escolas', ir: () => ir('escolas') },
-              { id: 'acessos', ic: '👥', t: 'Acessos', ir: () => ir('acessos') },
+              { id: 'escolas', ic: <Icone n="pasta" t={20} />, t: 'Cadastro de escolas', ir: () => ir('escolas') },
+              { id: 'acessos', ic: <Icone n="pessoas" t={20} />, t: 'Acessos', ir: () => ir('acessos') },
             ] : []),
           ] : [
             { id: 'mesa', ic: <Icone n="casa" t={20} />, t: 'Início', ir: () => ir('mesa') },
