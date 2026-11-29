@@ -9,6 +9,7 @@ import { carimbar, localizacao } from './lib/imagem'
 import { DEMO, traduzirErro } from './lib/firebase'
 import { definirNumeros } from './Atualizar'
 import { Resolucao } from './Resolucao'
+import { BotaoRelatorio, relatorioChamados } from './RelatorioGeral'
 
 /*
  * Tela de Chamados · Modelo B (escolhido pelo dono em 29/11): abas Abertos / Fazendo / Resolvidos,
@@ -301,7 +302,7 @@ export function Chamados({ perfil, unidades, pre, limparPre }: { perfil: Perfil 
   if (mods.resolver && visao === 'resolver') return (
     <div className="chamados">
       {aviso && <p className="panel aviso-ok" onClick={() => setAviso('')}>{aviso}</p>}
-      {lista === null ? <p className="dica">Carregando…</p> : <Resolucao lista={visiveis} uid={perfil?.id} abrir={(c) => setAberto(c.id)} aviso={setAviso} extra={trocaVisao} />}
+      {lista === null ? <p className="dica">Carregando…</p> : <Resolucao lista={visiveis} uid={perfil?.id} abrir={(c) => setAberto(c.id)} aviso={setAviso} extra={<>{trocaVisao}<BotaoRelatorio gerar={(d) => relatorioChamados(visiveis, d, 'Resolução de chamados', perfil?.name || perfil?.email)} /></>} />}
       {folha}
     </div>
   )
@@ -315,7 +316,8 @@ export function Chamados({ perfil, unidades, pre, limparPre }: { perfil: Perfil 
           <h1>{mods.resolver && !mods.abrir ? 'Resolver chamados' : mods.resolver ? 'Chamados' : 'Meus chamados'}</h1>
           <p className="dica">{DEMO || podeResolver(perfil) ? '🟢 Você vê e resolve' : '🔴 Você vê, mas não resolve'} · {r.atrasados} atrasado(s) · {r.reincidentes} reincidente(s)</p>
         </div>
-        {!novo && (mods.abrir || mods.inspecao) && <button className="primary" onClick={() => setNovo(true)}>＋ Novo chamado</button>}
+        <span className="row"><BotaoRelatorio gerar={(d) => relatorioChamados(visiveis, d, mods.resolver ? 'Chamados' : 'Meus chamados', perfil?.name || perfil?.email)} />
+        {!novo && (mods.abrir || mods.inspecao) && <button className="primary" onClick={() => setNovo(true)}>＋ Novo chamado</button>}</span>
       </div>
       {aviso && <p className="panel aviso-ok" onClick={() => setAviso('')}>{aviso}</p>}
       {novo && <NovoChamado unidades={unidades} pre={pre ?? undefined} fechar={fecharNovo} />}
