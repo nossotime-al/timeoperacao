@@ -30,7 +30,7 @@ import { compactar, problemasDaRede, ranking, resumir } from './lib/analise'
 import { DRIVE_LIGADO, carregarArquivosRelatorio, enviarAoDrive, enviarFoto, arquivosNoDrive, enviandoAgora, jaNoDrive, salvarArquivosRelatorio, type ArquivosRelatorio } from './lib/drive'
 import { gerarPdf, type ResultadoPdf } from './lib/pdf'
 import { CFG } from './config'
-import { aplicarMarcaDoCliente, voltarMarcaPadrao } from './lib/marcaApp'
+import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/marcaApp'
 
 type Tela = 'inicio' | 'unidades' | 'painel' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas' | 'chamados'
 
@@ -159,12 +159,15 @@ export default function App() {
   }, [])
   // brasão do cabeçalho (config/logo_url), com a logo do Nosso Time quando vazio
   const [suspenso, setSuspenso] = useState(false)
+  const [marcaNome, setMarcaNome] = useState('')
   useEffect(() => {
     if (sessao && !DEMO) void get(no('config')).then((s) => {
-      const c = (s.val() ?? {}) as { logo_url?: string; suspenso?: boolean; nome?: string; cor?: string }
+      const c = (s.val() ?? {}) as { logo_url?: string; suspenso?: boolean; nome?: string; cor?: string; marca_nome?: string }
       setLogoUrl(c.logo_url || ''); setSuspenso(c.suspenso === true)
       // ícone do app = brasão do cliente, só depois do login
-      if (c.logo_url && /^https?:/.test(c.logo_url)) aplicarMarcaDoCliente(c.logo_url, `Operação · ${c.nome || CFG.secretaria}`, c.cor)
+      const marca = c.marca_nome || nomeDaMarca(c.nome || CFG.secretaria)
+      setMarcaNome(marca)
+      aplicarMarcaDoCliente(marca, 'Operação', c.logo_url, c.cor)
     }).catch(() => undefined)
     if (!sessao) voltarMarcaPadrao()
   }, [sessao, perfil?.id])
@@ -516,7 +519,7 @@ export default function App() {
   const cabecalho = (
     <header>
       <img src={(sessao && logoUrl) || logoNossoTime} alt={sessao && logoUrl ? CFG.orgao_logo_alt : 'Nosso Time'} onError={(e) => { e.currentTarget.src = logoNossoTime }} />
-      <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Operação'}</b><small>{sessao ? 'Operação · Inspeção' : 'Inspeção'}</small></span>
+      <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Operação'}</b><small>{sessao ? `Nosso Time ${marcaNome || nomeDaMarca(CFG.secretaria)} · Operação` : 'Inspeção'}</small></span>
       {!DEMO && sessao && perfil?.approved && alertas === 'default' && <button className="quiet alertas-btn" onClick={() => void ativarAvisos().then(() => setAlertas('granted')).catch((e: Error) => { setErro(e.message); setAlertas(Notification.permission) })}>🔔 Ativar Alertas</button>}
       {(DEMO || sessao) && <Instalar />}
       <Aparencia />

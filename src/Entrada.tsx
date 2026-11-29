@@ -4,6 +4,7 @@ import { problemaDaSenha, traduzirErro } from './lib/firebase'
 import { sair } from './lib/armazenamento'
 import type { Perfil } from './lib/modelo'
 import logoNossoTime from './assets/nosso-time.svg'
+import { marcaGuardada } from './lib/marcaApp'
 
 type Props = { sessao: boolean; perfil: Perfil | null; aoMudar: () => void }
 
@@ -27,6 +28,7 @@ function Marca() {
   return (
     <div className="marca-entrada">
       <img src={logoNossoTime} alt="Nosso Time" />
+      {marcaGuardada() && <p className="marca-cliente">{marcaGuardada()}</p>}
       <p className="eyebrow">OPERAÇÃO</p>
       <h1>Inspeção</h1>
     </div>
