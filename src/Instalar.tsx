@@ -3,14 +3,14 @@ import { aoMudarInstalacao, instalado, instalarAgora, passosInstalacao } from '.
 import { CFG } from './config'
 
 /** Botão "Instalar app" do topo: convite do navegador ou passo a passo (iPhone e outros). */
-export function Instalar() {
+export function Instalar({ item = false }: { item?: boolean }) {
   const [, atualizar] = useState(0)
   const [ajuda, setAjuda] = useState(false)
   useEffect(() => aoMudarInstalacao(() => atualizar((n) => n + 1)), [])
   if (instalado()) return null
   return (
     <>
-      <button className="instalar no-print" onClick={async () => { if (!(await instalarAgora())) setAjuda(true) }}>📲 Instalar app</button>
+      <button className={item ? 'menu-item no-print' : 'instalar no-print'} onClick={async () => { if (!(await instalarAgora())) setAjuda(true) }}>📲 Instalar app</button>
       {ajuda && (
         <div className="instalar-aviso" role="dialog" aria-label="Instalar o aplicativo" onClick={(e) => { if (e.target === e.currentTarget) setAjuda(false) }}>
           <div>
