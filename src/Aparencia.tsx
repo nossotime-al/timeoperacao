@@ -1,19 +1,16 @@
 import { useEffect, useState } from 'react'
 import { guardarModeloResolucao, lerModeloResolucao, MODELOS_RESOLUCAO } from './Resolucao'
 
-/** Aparências do app; a escolha fica guardada neste aparelho. */
+/** Aparências do app (no máximo 3, pedido do dono); a escolha fica guardada neste aparelho. */
 export const TEMAS = [
   { id: 'noite', nome: 'Noite premium', desc: 'Escuro e elegante, igual à Sala de Comando (padrão)' },
   { id: 'cartao', nome: 'Cartão premium', desc: 'Claro, com cartão azul em destaque' },
   { id: 'briefing', nome: 'Briefing', desc: 'Marfim e dourado, letras de revista' },
-  { id: 'padrao', nome: 'Institucional', desc: 'Azul da Prefeitura, menu lateral escuro' },
-  { id: 'moderno', nome: 'Moderno', desc: 'Claro e arejado, cartões com sombra suave' },
-  { id: 'sol', nome: 'Sol forte', desc: 'Alto contraste e letras maiores, para usar na rua' },
 ] as const
 type Tema = (typeof TEMAS)[number]['id']
 
 function lerTema(): Tema {
-  try { return (localStorage.getItem('tema') as Tema) || 'noite' } catch { return 'noite' }
+  try { const t = localStorage.getItem('tema'); return TEMAS.some((x) => x.id === t) ? (t as Tema) : 'noite' } catch { return 'noite' }
 }
 export function aplicarTema(t: Tema = lerTema()) {
   document.documentElement.dataset.tema = t
