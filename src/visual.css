@@ -438,3 +438,21 @@ button:active, a.btn:active, [role="button"]:active, li.clicavel:active, tr.clic
 .ao-lista { list-style:none; margin:0; padding:0 14px 10px; display:grid; gap:6px }
 .ao-lista li { background:rgba(255,255,255,.12); border-radius:10px; padding:8px 10px; display:grid } .ao-lista small { opacity:.85 }
 .selo-fila { display:inline-block; font-size:11px; font-weight:800; background:#7a4b00; color:#fff; border-radius:99px; padding:2px 8px; margin-left:6px }
+/* Mapa de calor (A cidade · B regiões · C grade) */
+.mapa-calor .mc-cab { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:space-between }
+.mapa-calor .mc-cab h2 { margin:0 }
+.mc-corpo { display:grid; gap:14px; margin-top:10px }
+@media (min-width:900px) { .mc-corpo { grid-template-columns:minmax(0,1fr) 320px; align-items:start } }
+.mc-mapa { height:clamp(320px, 58vh, 720px); border-radius:14px; overflow:hidden; border:1px solid rgba(127,140,160,.3); z-index:0 }
+.mc-blocos { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px }
+.mc-bloco { display:grid; align-content:center; gap:0; min-height:110px; border:0; border-radius:14px; padding:12px; text-align:left; color:#0a2540 !important; cursor:pointer }
+.mc-bloco b { font-size:15px } .mc-bloco span { font-size:clamp(28px, 2vw + 12px, 40px); font-weight:800; line-height:1.1 } .mc-bloco small { font-size:12px }
+.mc-grade-rola { overflow-x:auto }
+.mc-grade { border-collapse:separate; border-spacing:4px; width:100%; min-width:520px }
+.mc-grade th { font-size:12px; text-align:left; padding:4px; white-space:nowrap; max-width:110px; overflow:hidden; text-overflow:ellipsis }
+.mc-grade td { padding:0 } .mc-grade td button { width:100%; min-height:40px; border:0; border-radius:8px; font-weight:800; color:#0a2540 !important; cursor:pointer } .mc-grade td button:disabled { cursor:default; opacity:.6 }
+.mc-leg { display:flex; gap:6px; align-items:center; font-size:12px; opacity:.8; margin-top:8px } .mc-leg i { width:28px; height:10px; border-radius:3px; display:inline-block }
+.mc-lado { border:1px solid rgba(127,140,160,.3); border-radius:14px; padding:12px; display:grid; gap:4px; max-height:clamp(320px, 58vh, 720px); overflow:auto }
+.mc-lado h3 { margin:0 0 4px; font-size:15px }
+.mc-linha { display:flex; align-items:center; gap:8px; text-align:left; background:none; border:0; border-bottom:1px solid rgba(127,140,160,.2); border-radius:0; padding:8px 2px; color:inherit; cursor:pointer; min-height:44px }
+.mc-linha span { display:grid; flex:1 } .mc-linha small { opacity:.75 } .mc-linha i { font-style:normal; font-weight:800; font-size:18px }
