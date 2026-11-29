@@ -2,7 +2,7 @@ import { get, query, orderByChild, equalTo, ref, remove, set, update, serverTime
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
 import type { Ambiente, Perfil, Unidade, VisitaAntiga, Vistoria } from './modelo'
 import { CFG } from '../config'
-import { auth, db, DEMO, limpo, lista, no, ORGAO, usarOrgao } from './firebase'
+import { auth, db, DEMO, limpo, lista, no, ORGAO, usarOrgao, DONO_EMAIL, ORGAO_DO_LINK } from './firebase'
 import { comTempo, ehFalhaDeRede, guardarNaFila, lerComCache, listarFila, registrarEnvio, semInternet } from './offline'
 
 /*
@@ -69,12 +69,16 @@ export async function carregarPerfil(): Promise<Perfil | null> {
   const u = auth.currentUser
   if (!u) return null
   // de qual órgão (cliente) a pessoa é: gravado quando ela aceitou o convite
-  const o = semInternet() ? null : await comTempo(get(ref(db, `usuarios_orgao/${u.uid}`)), 10000).catch(() => null)
+  const dono = u.email === DONO_EMAIL && u.emailVerified
+  // o Time ADM (dono) abre o cliente pedido no link e fica nele
+  const o = semInternet() || (dono && ORGAO_DO_LINK) ? null : await comTempo(get(ref(db, `usuarios_orgao/${u.uid}`)), 10000).catch(() => null)
   if (o?.exists() && o.val() !== ORGAO) usarOrgao(String(o.val()))
   // sem internet: usa o perfil guardado neste celular
   return lerComCache('perfil:' + u.uid, async () => {
     const s = await get(no('usuarios', u.uid))
-    return s.exists() ? paraPerfil(u.uid, s.val() as UsuarioDb) : null
+    if (s.exists()) return paraPerfil(u.uid, s.val() as UsuarioDb)
+    // Time ADM: vê e mexe em todas as telas de qualquer cliente, como ADM
+    return dono ? { id: u.uid, email: u.email!, name: 'Time ADM', approved: true, ativo: true, role: 'adm_operacao', escopo_tela: 'ambos', modulos: { inspecao: true, abrir: true, resolver: true } } as Perfil : null
   })
 }
 export async function salvarMeuNome(nome: string) { await set(no('usuarios', exigirUsuario().uid, 'nome'), nome) }
