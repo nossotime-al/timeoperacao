@@ -1,6 +1,7 @@
 import { get, ref, remove, set, update, serverTimestamp } from 'firebase/database'
-import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile } from 'firebase/auth'
+import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile, type MultiFactorResolver } from 'firebase/auth'
 import { comTrava } from './trava'
+import { pedeSegundaEtapa, resolvedorDe } from './duasEtapas'
 import { auth, caminho, db, limpo, no, resumo, ORGAO } from './firebase'
 import { papelDosModulos, type EscopoTela, type Modulos, type Papel, type Unidade } from './modelo'
 import escolasSemed from '../data/escolas-semed.json'
@@ -76,7 +77,10 @@ export async function aceitarConvite(token: string, nome: string, email: string,
   }
 }
 
-export async function entrar(email: string, senha: string) { await comTrava(email, () => signInWithEmailAndPassword(auth, email.trim(), senha)) }
+/** Entra. Se a pessoa ligou as 2 etapas (no Nosso Time), devolve o resolvedor para a tela do código (SMS). */
+export const entrar = (email: string, senha: string) => comTrava(email, async (): Promise<MultiFactorResolver | null> => {
+  try { await signInWithEmailAndPassword(auth, email.trim(), senha); return null } catch (e) { if (pedeSegundaEtapa(e)) return resolvedorDe(e); throw e }
+})
 /** Fluxo nativo do Firebase: manda o link de nova senha ao e-mail. Ninguém vê senha nenhuma. */
 export async function redefinirSenha(email: string) { await sendPasswordResetEmail(auth, email.trim()) }
 
