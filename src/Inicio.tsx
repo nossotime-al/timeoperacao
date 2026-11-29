@@ -66,22 +66,12 @@ export function Inicio({ nome, funcoes, unidades, rascunhos, abrirUnidade, nomeO
           <h2>Inspeção</h2>
           <p>Escolha o local. Só aparecem os liberados para você.</p>
         </div>
-        <div className="inicio-busca">
-          <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar escola ou bairro" aria-label="Buscar escola ou bairro" />
-        </div>
-        <div className="inicio-sec"><span className="inicio-rot">Escolas liberadas</span><span className="inicio-rot">{lista.length}</span></div>
+        <div className="inicio-sec"><span className="inicio-rot">Locais liberados</span><span className="inicio-rot">1</span></div>
         <div className="inicio-lista">
-          {lista.map((u) => {
-            const emCurso = rascunhos.some((v) => v.unit_id === u.id)
-            return (
-              <button key={u.id} type="button" className="inicio-lr" onClick={() => { entrarNoLocal('insp', ORGAO, u.id); abrirUnidade(u, rascunhos.find((v) => v.unit_id === u.id)) }}>
-                <span className="inicio-lr-t"><b>{u.name}</b><small>{u.district || u.kind}</small></span>
-                {emCurso && <span className="inicio-tag and">Em andamento</span>}
-                <Ic d={SETA} t={16} />
-              </button>
-            )
-          })}
-          {lista.length === 0 && <p className="inicio-vazio">Nenhum local encontrado.</p>}
+          <button type="button" className="inicio-lr" onClick={() => entrarNoLocal('insp', ORGAO)}>
+            <span className="inicio-lr-t"><b>{nomeOrgao}</b><small>{ativas.length} escola(s){rascunhos.length ? ` · ${rascunhos.length} em andamento` : ''}</small></span>
+            <Ic d={SETA} t={16} />
+          </button>
         </div>
       </div>
     )
@@ -103,7 +93,7 @@ export function Inicio({ nome, funcoes, unidades, rascunhos, abrirUnidade, nomeO
               <Ic d={SETA} t={18} />
             </span>
             <span className="inicio-met">
-              <span><b>{ativas.length}</b><small>locais liberados</small></span>
+              <span><b>1</b><small>local liberado</small></span>
               {f === 'insp' && <span><b>{rascunhos.length}</b><small>em andamento</small></span>}
             </span>
           </button>

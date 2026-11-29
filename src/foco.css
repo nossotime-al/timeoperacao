@@ -45,3 +45,4 @@
 [data-tema=grafite] .foco-num b{color:var(--ink)}
 .foco-num small{color:var(--muted,#5E6A78);font-size:.78rem}
 .foco-volta-regiao{margin:1.2rem 0 -.4rem;background:transparent!important;border:0!important;padding:.3rem 0!important;font-weight:600;color:inherit}
+.foco-folha .foco-cartoes{color:#13315C}
