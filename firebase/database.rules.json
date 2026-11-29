@@ -56,6 +56,34 @@
         "relatorios": {
           ".read": "(auth != null && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('ativo').val() === true)",
           ".write": "(auth != null && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('ativo').val() === true)"
+        },
+        "chamados": {
+          ".read": "(auth != null && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('ativo').val() === true)",
+          ".indexOn": [
+            "status",
+            "unidade_id"
+          ],
+          "$id": {
+            ".write": "(!data.exists() && (auth != null && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('ativo').val() === true) && newData.child('aberto_por').val() === auth.uid && newData.child('status').val() === 'aberto') || (data.exists() && newData.exists() && (((auth != null && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('ativo').val() === true) && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('role').val() === 'adm_operacao') || ((auth != null && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('ativo').val() === true) && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('role').val() === 'operador_chamados' && (root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('escopo_tela').val() === 'chamados' || root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('escopo_tela').val() === 'ambos')))) || (!newData.exists() && ((auth != null && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('ativo').val() === true) && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('role').val() === 'adm_operacao'))",
+            ".validate": "newData.hasChildren(['chave', 'unidade_id', 'ambiente', 'categoria_problema', 'prioridade', 'status', 'prazo', 'aberto_por'])",
+            "status": {
+              ".validate": "(newData.val() === 'aberto' || newData.val() === 'andamento' || (newData.val() === 'resolvido' && newData.parent().child('relato').isString() && newData.parent().child('relato').val().length >= 10 && newData.parent().child('foto_depois').child('url').isString()) || (newData.val() === 'cancelado' && ((auth != null && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('ativo').val() === true) && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('role').val() === 'adm_operacao')))"
+            },
+            "prioridade": {
+              ".validate": "newData.val() === 'Urgente' || newData.val() === 'Regular' || newData.val() === 'Normal'"
+            },
+            "reincidencias": {
+              "$r": {
+                ".write": "(auth != null && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('ativo').val() === true) && !data.exists() && newData.child('uid').val() === auth.uid && root.child('orgaos').child($orgao).child('chamados').child($id).exists()"
+              }
+            }
+          }
+        },
+        "chamados_chave": {
+          ".read": "(auth != null && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('ativo').val() === true)",
+          "$k": {
+            ".write": "((auth != null && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('ativo').val() === true) && !data.exists() && newData.isString()) || (((auth != null && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('ativo').val() === true) && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('role').val() === 'adm_operacao') || ((auth != null && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('ativo').val() === true) && root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('role').val() === 'operador_chamados' && (root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('escopo_tela').val() === 'chamados' || root.child('orgaos').child($orgao).child('usuarios').child(auth.uid).child('escopo_tela').val() === 'ambos')))"
+          }
         }
       }
     }
