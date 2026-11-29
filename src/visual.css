@@ -296,3 +296,27 @@ label.btn{display:inline-block;cursor:pointer;border:1px solid var(--border);col
 .marca-entrada .marca-cliente{margin:-4px 0 6px;font-weight:700;font-size:1.05rem;letter-spacing:.02em;color:#1B3A8C}
 header .mudar-plat{display:inline-flex;align-items:center;gap:2px;padding:.45rem .7rem;border:1px solid #10365633;border-radius:10px;text-decoration:none;font-weight:700;color:inherit;white-space:nowrap}
 @media (width<=650px){header .mudar-plat span{display:none}}
+
+/* ---------- topo enxuto: 🔄 + ☰ (tudo o mais fica no menu) ---------- */
+html,body{max-width:100%;overflow-x:hidden}
+header{min-width:0}
+header img{flex:none}
+.titulo-app{min-width:0;overflow:hidden;margin-right:auto}
+.titulo-app b,.titulo-app small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.menu-conta{position:relative}
+.menu-btn{font-size:1.2rem;line-height:1;min-width:44px}
+.menu-fundo{position:fixed;inset:0;z-index:60;background:#0b1a2a55;display:flex;justify-content:flex-end;align-items:flex-start;padding:64px 12px 12px}
+.menu-painel{background:#fff;color:#16344c;border-radius:16px;box-shadow:0 16px 40px #10365640;padding:.6rem;display:grid;gap:.3rem;width:min(320px,100%);max-height:calc(100vh - 80px);overflow:auto}
+.menu-painel.baixo{align-self:flex-end;margin-bottom:calc(70px + env(safe-area-inset-bottom))}
+.menu-item{display:flex;align-items:center;gap:.5rem;width:100%;text-align:left;padding:.75rem .8rem;border:0;border-radius:12px;background:#f5f8fb;color:inherit;font:inherit;font-weight:650;text-decoration:none;cursor:pointer;margin:0}
+.menu-item.ativo{background:#eaf4fb;box-shadow:inset 3px 0 0 var(--orange)}
+.menu-item.sair{background:#fff3f0;color:#a33}
+.menu-quem{margin:.2rem .4rem .4rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-titulo{margin:.5rem .4rem .1rem;font-weight:700;font-size:.85rem;color:var(--muted)}
+.aparencia-menu.embutido{position:static;box-shadow:none;border:0;padding:0;width:auto}
+nav .so-celular{display:none}
+@media (width<=650px){
+  nav .so-largo{display:none}
+  nav .so-celular{display:flex}
+  nav button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}

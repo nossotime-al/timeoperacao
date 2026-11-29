@@ -33,3 +33,18 @@ export function Aparencia() {
     </div>
   )
 }
+
+/** Lista das aparências para usar dentro do menu ☰. */
+export function AparenciaLista({ aoEscolher }: { aoEscolher?: () => void }) {
+  const [tema, setTema] = useState<Tema>(lerTema)
+  const escolher = (t: Tema) => { setTema(t); aplicarTema(t); try { localStorage.setItem('tema', t) } catch { /* sem armazenamento */ } aoEscolher?.() }
+  return (
+    <div className="aparencia-menu embutido" role="group" aria-label="Aparência">
+      {TEMAS.map((t) => (
+        <button key={t.id} role="menuitemradio" aria-checked={tema === t.id} className={tema === t.id ? 'ativo' : ''} onClick={() => escolher(t.id)}>
+          <span className={'amostra amostra-' + t.id} aria-hidden="true" /> <span><b>{t.nome}</b><small>{t.desc}</small></span>
+        </button>
+      ))}
+    </div>
+  )
+}

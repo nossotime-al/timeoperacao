@@ -20,7 +20,7 @@ import escolasSemed from './data/escolas-semed.json'
 import { Acessos } from './Acessos'
 import { Entrada } from './Entrada'
 import { Formulario, faltasDaObservacao, faltasDoAmbiente, type Destino } from './Formulario'
-import { Aparencia } from './Aparencia'
+import { AparenciaLista } from './Aparencia'
 import { Chamados, type PreChamado } from './Chamados'
 import { fotosDoAmbiente } from './lib/modelo'
 import { Instalar } from './Instalar'
@@ -128,6 +128,8 @@ export default function App() {
   const [logoUrl, setLogoUrl] = useState('')
   const [alertas, setAlertas] = useState(() => avisosSuportados() && Notification.permission)
   const [guiaIos, setGuiaIos] = useState(false)
+  const [menuAberto, setMenuAberto] = useState(false)
+  const [maisAberto, setMaisAberto] = useState(false)
   const [estilo, setEstilo] = useState<EstiloRelatorio>(() => {
     try { return (localStorage.getItem('estilo-relatorio') as EstiloRelatorio) || 'institucional' } catch { return 'institucional' }
   })
@@ -535,16 +537,27 @@ export default function App() {
     <header>
       <img src={(sessao && logoUrl) || logoNossoTime} alt={sessao && logoUrl ? CFG.orgao_logo_alt : 'Nosso Time'} onError={(e) => { e.currentTarget.src = logoNossoTime }} />
       <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Operação'}</b><small>{sessao ? `Nosso Time ${marcaNome || nomeDaMarca(CFG.secretaria)} · Operação` : 'Inspeção'}</small></span>
-      {!DEMO && sessao && perfil?.approved && precisaGuiaIphone() && <button className="quiet alertas-btn" onClick={() => setGuiaIos(true)}>🔔 Ativar Alertas</button>}
-      {guiaIos && <GuiaIphone nome={'Nosso Time ' + (marcaNome || nomeDaMarca(CFG.secretaria))} fechar={() => setGuiaIos(false)} />}
-      {!DEMO && sessao && perfil?.approved && alertas === 'default' && <button className="quiet alertas-btn" onClick={() => void ativarAvisos().then(() => setAlertas('granted')).catch((e: Error) => { setErro(e.message); setAlertas(Notification.permission) })}>🔔 Ativar Alertas</button>}
-      {(DEMO || sessao) && <Instalar />}
-      {outraPlataforma && <a className="quiet mudar-plat" href={outraPlataforma} title="Mudar plataforma: ir para o Nosso Time">⇄<span> Nosso Time</span></a>}
       <BotaoAtualizar className="quiet" />
       <AvisoVersao />
-      <Aparencia />
-      {!DEMO && sessao && perfil && <button className="quiet quem-btn" title="Editar meu nome" onClick={() => setEditandoNome(true)}>👤<span className="quem">{(perfil.name || perfil.email).split(/[ @]/)[0]}</span></button>}
-      {!DEMO && sessao && <button className="quiet" disabled={ocupado} onClick={() => void sair()}>Sair</button>}
+      {guiaIos && <GuiaIphone nome={'Nosso Time ' + (marcaNome || nomeDaMarca(CFG.secretaria))} fechar={() => setGuiaIos(false)} />}
+      <div className="menu-conta no-print">
+        <button className="quiet menu-btn" aria-expanded={menuAberto} aria-label="Menu" title="Menu" onClick={() => setMenuAberto(!menuAberto)}>☰</button>
+        {menuAberto && (
+          <div className="menu-fundo" onClick={() => setMenuAberto(false)}>
+            <div className="menu-painel" role="menu" onClick={(e) => e.stopPropagation()}>
+              {!DEMO && sessao && perfil && <p className="menu-quem">👤 {perfil.name || perfil.email}</p>}
+              {!DEMO && sessao && perfil?.approved && precisaGuiaIphone() && <button className="menu-item" onClick={() => { setMenuAberto(false); setGuiaIos(true) }}>🔔 Ativar alertas</button>}
+              {!DEMO && sessao && perfil?.approved && alertas === 'default' && <button className="menu-item" onClick={() => { setMenuAberto(false); void ativarAvisos().then(() => setAlertas('granted')).catch((e: Error) => { setErro(e.message); setAlertas(Notification.permission) }) }}>🔔 Ativar alertas</button>}
+              {(DEMO || sessao) && <Instalar item />}
+              {outraPlataforma && <a className="menu-item" href={outraPlataforma}>⇄ Ir para o Nosso Time</a>}
+              {!DEMO && sessao && perfil && <button className="menu-item" onClick={() => { setMenuAberto(false); setEditandoNome(true) }}>✏️ Editar meu nome</button>}
+              <p className="menu-titulo">🎨 Aparência</p>
+              <AparenciaLista aoEscolher={() => setMenuAberto(false)} />
+              {!DEMO && sessao && <button className="menu-item sair" disabled={ocupado} onClick={() => { setMenuAberto(false); void sair() }}>Sair</button>}
+            </div>
+          </div>
+        )}
+      </div>
     </header>
   )
   if (!DEMO && sessao && suspenso) {
@@ -613,16 +626,40 @@ export default function App() {
     <div className="shell">
       {cabecalho}
       <div className="layout">
-        <nav aria-label="Navegação principal">
-          <button className={tela === 'inicio' ? 'active' : ''} onClick={() => ir('inicio')}><i aria-hidden="true">🏠</i>Início</button>
-          <button className={tela === 'unidades' ? 'active' : ''} onClick={() => ir('unidades')}><i aria-hidden="true">🏫</i>Escolas</button>
-          {aberta && <button className={'aberta ' + (tela === 'vistoria' ? 'active' : '')} onClick={() => ir('vistoria')}><i aria-hidden="true">📝</i>Vistoria</button>}
-          <button className={tela === 'chamados' ? 'active' : ''} onClick={() => ir('chamados')}><i aria-hidden="true">🛠️</i>Chamados</button>
-          <button className={tela === 'painel' ? 'active' : ''} onClick={() => ir('painel')}><i aria-hidden="true">📊</i>Painel</button>
-          <button className={tela === 'relatorios' ? 'active' : ''} onClick={() => { setRelatorioId(''); ir('relatorios') }}><i aria-hidden="true">📄</i>Relatórios</button>
-          {admin && <button className={tela === 'escolas' ? 'active' : ''} onClick={() => ir('escolas')}><i aria-hidden="true">🗂️</i>Unidades / Escolas</button>}
-          {admin && <button className={tela === 'acessos' ? 'active' : ''} onClick={() => ir('acessos')}><i aria-hidden="true">👥</i>Acessos</button>}
-        </nav>
+        {(() => {
+          type Aba = { id: string; ic: string; t: string; ir: () => void; classe?: string }
+          const abas: Aba[] = [
+            { id: 'inicio', ic: '🏠', t: 'Início', ir: () => ir('inicio') },
+            ...(aberta ? [{ id: 'vistoria', ic: '📝', t: 'Vistoria', ir: () => ir('vistoria'), classe: 'aberta' }] : []),
+            { id: 'unidades', ic: '🏫', t: 'Escolas', ir: () => ir('unidades') },
+            { id: 'chamados', ic: '🛠️', t: 'Chamados', ir: () => ir('chamados') },
+            { id: 'painel', ic: '📊', t: 'Painel', ir: () => ir('painel') },
+            { id: 'relatorios', ic: '📄', t: 'Relatórios', ir: () => { setRelatorioId(''); ir('relatorios') } },
+            ...(admin ? [
+              { id: 'escolas', ic: '🗂️', t: 'Cadastro de escolas', ir: () => ir('escolas') },
+              { id: 'acessos', ic: '👥', t: 'Acessos', ir: () => ir('acessos') },
+            ] : []),
+          ]
+          // no celular: no máximo 5 abas; o resto vai para "Mais"
+          const cabem = abas.length <= 5 ? abas.length : 4
+          const extras = abas.slice(cabem)
+          const extraAtiva = extras.some((a) => a.id === tela)
+          return (
+            <nav aria-label="Navegação principal">
+              {abas.map((a, i) => (
+                <button key={a.id} className={[a.classe, tela === a.id ? 'active' : '', i >= cabem ? 'so-largo' : ''].filter(Boolean).join(' ')} onClick={a.ir}><i aria-hidden="true">{a.ic}</i>{a.t}</button>
+              ))}
+              {extras.length > 0 && <button className={'so-celular' + (extraAtiva ? ' active' : '')} onClick={() => setMaisAberto(true)}><i aria-hidden="true">☰</i>Mais</button>}
+              {maisAberto && (
+                <div className="menu-fundo" onClick={() => setMaisAberto(false)}>
+                  <div className="menu-painel baixo" role="menu" onClick={(e) => e.stopPropagation()}>
+                    {extras.map((a) => <button key={a.id} className={'menu-item' + (tela === a.id ? ' ativo' : '')} onClick={() => { setMaisAberto(false); a.ir() }}>{a.ic} {a.t}</button>)}
+                  </div>
+                </div>
+              )}
+            </nav>
+          )
+        })()}
         <main>
           {DEMO && <div className="banner no-print">Modo de demonstração · Use dados fictícios. As vistorias ficam neste navegador.</div>}
           {confirmarGerar && aberta && (
@@ -803,7 +840,7 @@ export default function App() {
                 <Atalho ic="📭" t="Sem vistoria" n={String(unidades.length - rank.length)} e="Unidades que ainda não foram vistoriadas" onClick={() => abrirPainel('sem')} />
                 <Atalho ic="🛠️" t="Chamados" n="" e="Problemas abertos, em andamento e resolvidos" onClick={() => ir('chamados')} />
                 <Atalho ic="📄" t="Relatórios" n={String(concluidas.length)} e="Vistorias concluídas, para imprimir em PDF" onClick={() => { setRelatorioId(''); ir('relatorios') }} />
-                {admin && <Atalho ic="🗂️" t="Unidades / Escolas" n={String(unidades.length)} e="Importar, editar e arquivar escolas" onClick={() => ir('escolas')} />}
+                {admin && <Atalho ic="🗂️" t="Cadastro de escolas" n={String(unidades.length)} e="Importar, editar e arquivar escolas" onClick={() => ir('escolas')} />}
                 {admin && <Atalho ic="👥" t="Acessos" n="" e="Convites e perfis da equipe" onClick={() => ir('acessos')} />}
               </div>
               <h2 id="lista-unidades" className="titulo-lista">Unidades <small>{filtradas.length}</small></h2>
