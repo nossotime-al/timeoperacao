@@ -46,3 +46,10 @@
 .foco-num small{color:var(--muted,#5E6A78);font-size:.78rem}
 .foco-volta-regiao{margin:1.2rem 0 -.4rem;background:transparent!important;border:0!important;padding:.3rem 0!important;font-weight:600;color:inherit}
 .foco-folha .foco-cartoes{color:#13315C}
+/* menu: Sair no topo, sempre visível; o painel não fica atrás das abas de baixo */
+.menu-painel{max-height:calc(100dvh - 190px - env(safe-area-inset-bottom))}
+.menu-painel .menu-sair-topo{color:#8A2A1E;font-weight:600}
+.menu-aparencia summary{list-style:none;cursor:pointer}
+.menu-aparencia summary::-webkit-details-marker{display:none}
+.menu-aparencia summary::after{content:"›";float:right;transition:transform .15s}
+.menu-aparencia[open] summary::after{transform:rotate(90deg)}
