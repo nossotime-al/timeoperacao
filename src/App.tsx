@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Campo, Selo, VerMidia } from './ui'
 import logoNossoTime from './assets/nosso-time.svg'
-import { get } from 'firebase/database'
+import { get, ref } from 'firebase/database'
 import {
   LIMITE_BYTES, SITUACOES, descricaoDoAmbiente, linkMapa, obsComConteudo, TIPOS_ACEITOS, UNIDADES, dataBR, hoje, novoId, semAcento,
   type Ambiente, type Midia, type VisitaAntiga, type Perfil, type Unidade, type Vistoria,
@@ -11,7 +11,7 @@ import {
   juntarRascunho, lerRascunhoNoServidor, limparFotosAntigas, marcarRemovidos, midiaDemo, salvarVistoria, temFotosLocais,
   aoMudarSessao, sair as sairDaConta, salvarMeuNome,
 } from './lib/armazenamento'
-import { no } from './lib/firebase'
+import { db, no, ORGAO } from './lib/firebase'
 import { Unidades } from './Unidades'
 import { ativarAvisos, avisosSuportados, vigiarInspecoes } from './lib/pwa'
 import { carimbar, localizacao } from './lib/imagem'
@@ -160,6 +160,18 @@ export default function App() {
   // brasão do cabeçalho (config/logo_url), com a logo do Nosso Time quando vazio
   const [suspenso, setSuspenso] = useState(false)
   const [marcaNome, setMarcaNome] = useState('')
+  // Mudar Plataforma: se a pessoa também está no Nosso Time, mostra o atalho
+  const [outraPlataforma, setOutraPlataforma] = useState('')
+  useEffect(() => {
+    if (DEMO || !sessao || !perfil?.id) { setOutraPlataforma(''); return }
+    void (async () => {
+      const m = await get(ref(db, `nossotime_orgaos/${perfil.id}`)).catch(() => null)
+      const mapa = (m?.val() ?? {}) as Record<string, Record<string, boolean>>
+      for (const [inst, orgs] of Object.entries(mapa)) for (const [org, ok] of Object.entries(orgs)) if (ok) return setOutraPlataforma(`https://nossotime.site/?inst=${inst}&org=${org}`)
+      const v = await get(ref(db, `instituicoes/prefeitura-maceio/orgaos/${ORGAO}/membros/${perfil.id}/ativo`)).catch(() => null)
+      setOutraPlataforma(v?.val() === true ? `https://nossotime.site/?inst=prefeitura-maceio&org=${ORGAO}` : '')
+    })()
+  }, [sessao, perfil?.id])
   useEffect(() => {
     if (sessao && !DEMO) void get(no('config')).then((s) => {
       const c = (s.val() ?? {}) as { logo_url?: string; suspenso?: boolean; nome?: string; cor?: string; marca_nome?: string }
@@ -522,6 +534,7 @@ export default function App() {
       <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Operação'}</b><small>{sessao ? `Nosso Time ${marcaNome || nomeDaMarca(CFG.secretaria)} · Operação` : 'Inspeção'}</small></span>
       {!DEMO && sessao && perfil?.approved && alertas === 'default' && <button className="quiet alertas-btn" onClick={() => void ativarAvisos().then(() => setAlertas('granted')).catch((e: Error) => { setErro(e.message); setAlertas(Notification.permission) })}>🔔 Ativar Alertas</button>}
       {(DEMO || sessao) && <Instalar />}
+      {outraPlataforma && <a className="quiet mudar-plat" href={outraPlataforma} title="Mudar plataforma: ir para o Nosso Time">⇄<span> Nosso Time</span></a>}
       <Aparencia />
       {!DEMO && sessao && perfil && <button className="quiet quem-btn" title="Editar meu nome" onClick={() => setEditandoNome(true)}>👤<span className="quem">{(perfil.name || perfil.email).split(/[ @]/)[0]}</span></button>}
       {!DEMO && sessao && <button className="quiet" disabled={ocupado} onClick={() => void sair()}>Sair</button>}
