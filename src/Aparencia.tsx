@@ -4,7 +4,7 @@ import { guardarModeloResolucao, lerModeloResolucao, MODELOS_RESOLUCAO } from '.
 /** Aparências do app; a escolha fica guardada neste aparelho.
  *  O dono pediu (29/11): o modelo anterior (vindo do Vistoria Saúde, com a lista de escolas no Início) é o 4º e fica como PADRÃO. */
 export const TEMAS = [
-  { id: 'noite', nome: 'Clássico', desc: 'O modelo anterior, com a lista de escolas no Início (padrão)' },
+  { id: 'classico', nome: 'Clássico', desc: 'O modelo anterior, com a lista de escolas no Início (padrão)' },
   { id: 'institucional', nome: 'Institucional', desc: 'Claro, azul-marinho, linhas finas, Mesa de trabalho' },
   { id: 'grafite', nome: 'Grafite', desc: 'Escuro neutro, Mesa de trabalho' },
   { id: 'papel', nome: 'Papel e tinta', desc: 'Marfim, títulos com serifa, Mesa de trabalho' },
@@ -12,11 +12,11 @@ export const TEMAS = [
 type Tema = (typeof TEMAS)[number]['id']
 
 function lerTema(): Tema {
-  try { const t = localStorage.getItem('tema'); return TEMAS.some((x) => x.id === t) ? (t as Tema) : 'noite' } catch { return 'noite' }
+  try { const t = localStorage.getItem('tema'); return TEMAS.some((x) => x.id === t) ? (t as Tema) : 'classico' } catch { return 'classico' }
 }
 export function aplicarTema(t: Tema = lerTema()) {
   document.documentElement.dataset.tema = t
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'noite' ? '#061630' : t === 'grafite' ? '#111418' : t === 'papel' ? '#F7F5F0' : '#FFFFFF')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'classico' ? '#103656' : t === 'grafite' ? '#111418' : t === 'papel' ? '#F7F5F0' : '#FFFFFF')
   dispatchEvent(new Event('tema-mudou'))
   if (!document.getElementById('fontes-premium')) {
     const l = document.createElement('link'); l.id = 'fontes-premium'; l.rel = 'stylesheet'
@@ -78,7 +78,7 @@ function ModeloResolucaoLista() {
 }
 
 /** O modelo Clássico usa as telas anteriores (Início com a lista de escolas); os outros 3 usam a Mesa de trabalho. */
-export const ehClassico = () => (document.documentElement.dataset.tema || lerTema()) === 'noite'
+export const ehClassico = () => (document.documentElement.dataset.tema || lerTema()) === 'classico'
 export function useClassico() {
   const [c, setC] = useState(ehClassico)
   useEffect(() => { const f = () => setC(ehClassico()); addEventListener('tema-mudou', f); return () => removeEventListener('tema-mudou', f) }, [])

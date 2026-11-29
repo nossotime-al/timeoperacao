@@ -182,3 +182,4 @@ nav button i .ico{display:block;margin:auto}
 :is([data-tema=institucional],[data-tema=grafite],[data-tema=papel]) .mesa :is(.ms-ch,.ms-amb,.ms-escola-linha){border-radius:0;border-color:var(--line)}
 :is([data-tema=institucional],[data-tema=grafite],[data-tema=papel]) .ch-foto.vazia{background:var(--ph);border-color:var(--border);color:var(--muted)}
 :is([data-tema=institucional],[data-tema=grafite],[data-tema=papel]) .ch-tag{border-radius:4px}
+.amostra-classico{background:linear-gradient(135deg,#103656 55%,#ed890d 55%)}
