@@ -31,6 +31,7 @@ import { DRIVE_LIGADO, carregarArquivosRelatorio, enviarAoDrive, enviarFoto, arq
 import { gerarPdf, type ResultadoPdf } from './lib/pdf'
 import { CFG } from './config'
 import { GuiaIphone, precisaGuiaIphone } from './GuiaIphone'
+import { AvisoVersao, BotaoAtualizar } from './Atualizar'
 import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/marcaApp'
 
 type Tela = 'inicio' | 'unidades' | 'painel' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas' | 'chamados'
@@ -539,6 +540,8 @@ export default function App() {
       {!DEMO && sessao && perfil?.approved && alertas === 'default' && <button className="quiet alertas-btn" onClick={() => void ativarAvisos().then(() => setAlertas('granted')).catch((e: Error) => { setErro(e.message); setAlertas(Notification.permission) })}>🔔 Ativar Alertas</button>}
       {(DEMO || sessao) && <Instalar />}
       {outraPlataforma && <a className="quiet mudar-plat" href={outraPlataforma} title="Mudar plataforma: ir para o Nosso Time">⇄<span> Nosso Time</span></a>}
+      <BotaoAtualizar className="quiet" />
+      <AvisoVersao />
       <Aparencia />
       {!DEMO && sessao && perfil && <button className="quiet quem-btn" title="Editar meu nome" onClick={() => setEditandoNome(true)}>👤<span className="quem">{(perfil.name || perfil.email).split(/[ @]/)[0]}</span></button>}
       {!DEMO && sessao && <button className="quiet" disabled={ocupado} onClick={() => void sair()}>Sair</button>}
