@@ -30,6 +30,10 @@ function orgaoInicial() {
     return localStorage.getItem('orgao') || ORGAO_PADRAO
   } catch { return ORGAO_PADRAO }
 }
+/** Dono da plataforma (Time ADM): entra em qualquer cliente como ADM, sem depender de convite. */
+export const DONO_EMAIL = 'bene.jr84@gmail.com'
+/** Órgão pedido no link (?orgao=…), usado quando o Time ADM abre a tela de um cliente. */
+export const ORGAO_DO_LINK = (() => { try { const q = new URLSearchParams(location.search).get('orgao'); return q && /^[a-z0-9-]{3,40}$/.test(q) ? q : '' } catch { return '' } })()
 export let ORGAO = typeof location === 'undefined' ? ORGAO_PADRAO : orgaoInicial()
 export function usarOrgao(id: string) { ORGAO = id; try { localStorage.setItem('orgao', id) } catch { /* sem armazenamento */ } }
 /** Caminho dentro do órgão: no('unidades', '12') → orgaos/semed-maceio/unidades/12 */
