@@ -320,3 +320,13 @@ nav .so-celular{display:none}
   nav .so-celular{display:flex}
   nav button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
+/* Revisão de botões: menos botões à vista e áreas de toque maiores */
+.mais-menu{position:relative}
+.mais-menu>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:10px;font-weight:700;background:var(--card,#fff)}
+.mais-menu>summary::-webkit-details-marker{display:none}
+.mais-menu-itens{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:grid;gap:8px;min-width:220px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--card,#fff);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.mais-menu-itens>*{width:100%}
+.result-toque{display:flex;align-items:center;gap:8px}
+.result-abrir{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;text-align:left;background:transparent;border:0;padding:.4rem 0;min-height:48px;color:inherit;font:inherit;cursor:pointer}
+.result-abrir .seta{margin-left:auto;font-size:1.4rem;opacity:.5}
+@media (pointer:coarse){button,.btn,select,input:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:44px}}

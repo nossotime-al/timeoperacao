@@ -716,19 +716,23 @@ export default function App() {
               <div className="heading no-print">
                 <div><p className="eyebrow">ACOMPANHAMENTO</p><h1>Relatórios</h1></div>
                 <div className="row">
-                  {relatorio && <button onClick={() => setRelatorioId('')}>Voltar ao consolidado</button>}
-                  {relatorio && podeExcluir(relatorio) && <button className="excluir" onClick={() => excluir(relatorio)}>🗑️ Excluir relatório</button>}
-                  {relatorio && (
-                    <select aria-label="Estilo do relatório" value={estilo} onChange={(e) => { setEstilo(e.target.value as EstiloRelatorio); try { localStorage.setItem('estilo-relatorio', e.target.value) } catch { /* sem armazenamento */ } }}>
-                      {ESTILOS_RELATORIO.map((x) => <option key={x.id} value={x.id}>Estilo: {x.nome}</option>)}
-                    </select>
-                  )}
-                  {!relatorio && <button onClick={exportarCsv} disabled={!acoes.length}>Exportar CSV</button>}
-                  {relatorio && (arquivos
-                    ? <a className="btn primary" href={arquivos.pdf_url} target="_blank" rel="noopener noreferrer">📄 PDF</a>
-                    : <button className="primary" disabled={ocupado} onClick={() => baixarPdf(relatorio)}>📄 PDF</button>)}
-                  {relatorio && <button onClick={() => abrirWhatsApp(resumoWhatsApp(relatorio, unidades.find((u) => u.id === relatorio.unit_id)))}>💬 Resumo WhatsApp</button>}
-                  <button onClick={() => window.print()}>🖨️ Imprimir</button>
+                  {relatorio ? <>
+                    <button className="quiet" onClick={() => setRelatorioId('')}>‹ Todos os relatórios</button>
+                    <button className="primary" onClick={() => abrirWhatsApp(resumoWhatsApp(relatorio, unidades.find((u) => u.id === relatorio.unit_id)))}>💬 Enviar no WhatsApp</button>
+                    <details className="mais-menu">
+                      <summary>⋯ Mais</summary>
+                      <div className="mais-menu-itens">
+                        <select aria-label="Estilo do relatório" value={estilo} onChange={(e) => { setEstilo(e.target.value as EstiloRelatorio); try { localStorage.setItem('estilo-relatorio', e.target.value) } catch { /* sem armazenamento */ } }}>
+                          {ESTILOS_RELATORIO.map((x) => <option key={x.id} value={x.id}>Estilo: {x.nome}</option>)}
+                        </select>
+                        <button onClick={() => window.print()}>🖨️ Imprimir</button>
+                        {podeExcluir(relatorio) && <button className="excluir" onClick={() => excluir(relatorio)}>🗑️ Excluir relatório</button>}
+                      </div>
+                    </details>
+                  </> : <>
+                    <button onClick={exportarCsv} disabled={!acoes.length}>📊 Exportar planilha</button>
+                    <button onClick={() => window.print()}>🖨️ Imprimir</button>
+                  </>}
                 </div>
               </div>
               {relatorio && <PainelPdf v={relatorio} arquivos={arquivos} ocupado={ocupado} enviar={() => void enviarRelatorio(relatorio)} baixar={() => baixarPdf(relatorio)} />}
@@ -748,13 +752,14 @@ export default function App() {
                     <h2>Vistorias concluídas <small>{recorte.length}</small></h2>
                     {!recorte.length && <p>Nenhuma vistoria concluída neste recorte.</p>}
                     {recorte.map((v) => (
-                      <div className="result row" key={v.id}>
-                        <strong>{unidades.find((u) => u.id === v.unit_id)?.name}</strong>
-                        <span>{dataBR(v.inspected_on)}</span>
-                        {((r) => <span className={'nivel ' + r.nivel.classe}>{r.nivel.nome}</span>)(resumir(v))}
-                        <button className="no-print" onClick={() => setRelatorioId(v.id)}>Abrir relatório</button>
-                        <button className="no-print" onClick={() => abrir(unidades.find((u) => u.id === v.unit_id)!, v)}>{DEMO || admin ? '✏️ Revisar' : 'Ver vistoria'}</button>
-                        {podeExcluir(v) && <button className="no-print excluir" onClick={() => excluir(v)}>🗑️ Excluir</button>}
+                      <div className="result row result-toque" key={v.id}>
+                        <button className="result-abrir" onClick={() => setRelatorioId(v.id)} aria-label="Abrir relatório">
+                          <strong>{unidades.find((u) => u.id === v.unit_id)?.name}</strong>
+                          <span>{dataBR(v.inspected_on)}</span>
+                          {((r) => <span className={'nivel ' + r.nivel.classe}>{r.nivel.nome}</span>)(resumir(v))}
+                          <b className="seta no-print" aria-hidden="true">›</b>
+                        </button>
+                        {(DEMO || admin) && <button className="no-print quiet" onClick={() => abrir(unidades.find((u) => u.id === v.unit_id)!, v)}>✏️ Revisar</button>}
                       </div>
                     ))}
                   </div>
