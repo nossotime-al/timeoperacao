@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { guardarModeloResolucao, lerModeloResolucao, MODELOS_RESOLUCAO } from './Resolucao'
 
 /** Aparências do app; a escolha fica guardada neste aparelho. */
 export const TEMAS = [
@@ -56,6 +57,22 @@ export function AparenciaLista({ aoEscolher }: { aoEscolher?: () => void }) {
           <span className={'amostra amostra-' + t.id} aria-hidden="true" /> <span><b>{t.nome}</b><small>{t.desc}</small></span>
         </button>
       ))}
+      <ModeloResolucaoLista />
     </div>
+  )
+}
+
+/** Painel de Resolução: os 3 modelos aprovados (A padrão). */
+function ModeloResolucaoLista() {
+  const [m, setM] = useState(lerModeloResolucao)
+  return (
+    <>
+      <strong className="aparencia-sub">Painel de Resolução</strong>
+      {MODELOS_RESOLUCAO.map((x) => (
+        <button key={x.id} role="menuitemradio" aria-checked={m === x.id} className={m === x.id ? 'ativo' : ''} onClick={() => { setM(x.id); guardarModeloResolucao(x.id) }}>
+          <span className="amostra-letra" aria-hidden="true">{x.id}</span> <span><b>{x.nome}</b><small>{x.desc}</small></span>
+        </button>
+      ))}
+    </>
   )
 }

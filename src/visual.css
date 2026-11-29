@@ -335,3 +335,92 @@ nav .so-celular{display:none}
 .modulo-tg{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card,#fff);min-height:56px}
 .modulo-tg small{color:var(--muted);font-weight:500}.modulo-tg.on{border-color:#0f5fa8;background:#eaf2f9}
 .usuario .modulos-escolha{grid-column:1/-1;margin:.3rem 0 0}
+/* Painel de Resolução (modelos A, B e C) */
+.rz{display:grid;gap:10px}.rz-cab{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rz-cab h1{margin:0;font-size:1.4rem}.rz-conta{color:var(--muted);font-weight:700}
+.rz-visao{display:flex;gap:4px;background:var(--card,#fff);border:1px solid var(--line);border-radius:999px;padding:3px;margin-left:auto}
+.rz-visao button{border:0;border-radius:999px;min-height:38px;padding:0 14px;background:transparent;font-weight:800}.rz-visao button.on{background:var(--ink,#14233a);color:#fff}
+.chamados>.rz-visao{margin:0 0 10px auto;width:max-content}
+.rz-numeros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rz-numeros button{background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:10px 6px;display:grid;justify-items:center;gap:2px;min-height:72px}
+.rz-numeros b{font-size:1.8rem;line-height:1}.rz-numeros span{font-size:.8rem;color:var(--muted)}
+.rz .r{color:#dc2626}.rz .y{color:#d97706}.rz .g{color:#16a34a}
+.rz-fila{display:grid;gap:8px}
+.rz-item{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:8px;min-height:72px;color:inherit}
+.rz-foto{width:58px;height:58px;flex:none;border-radius:10px;background:#cbd5e1 center/cover;display:grid;place-items:center;font-size:1.3rem}
+.rz-txt{display:grid;gap:2px;flex:1}.rz-txt small{color:var(--muted)}.rz-item>i,.rz-linha>i{font-style:normal;font-size:1.5rem;opacity:.4}
+.rz-pill{display:inline-block;width:max-content;border-radius:99px;padding:2px 9px;font-size:.72rem;font-weight:800;background:#dcfce7;color:#166534}
+.rz-pill.r{background:#fee2e2;color:#b91c1c}.rz-pill.y{background:#fef3c7;color:#92400e}
+.rz-acao{width:100%;margin-top:6px;min-height:52px;font-size:1.05rem}
+.rz-feitos h3{font-size:1rem;margin:.4rem 0}.rz-linha{width:100%;display:flex;align-items:center;gap:8px;text-align:left;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:6px;min-height:50px;color:inherit}.rz-linha span{color:var(--muted);flex:1}
+/* B · quadro escuro */
+.rz-b{background:#0b1626;color:#e6eef8;border-radius:18px;padding:12px}.rz-b .rz-numeros button{background:#12243c;border-color:#1d3352;color:#e6eef8}.rz-b .rz-numeros span{color:#8aa3bf}
+.rz-b .rz-visao{background:#12243c;border-color:#1d3352}.rz-b .rz-visao button{color:#cfe0f5}.rz-b .rz-visao button.on{background:#5fb3ff;color:#04121f}
+.rz-quadro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rz-col{background:#12243c;border-radius:12px;padding:6px;min-height:200px}.rz-col h4{font-size:.72rem;letter-spacing:.06em;color:#8aa3bf;margin:2px 2px 6px}
+.rz-k{width:100%;display:grid;gap:1px;text-align:left;background:#1a3150;color:#e6eef8;border:0;border-left:4px solid #ef4444;border-radius:8px;padding:7px;margin-bottom:6px;min-height:58px;font-size:.82rem}
+.rz-k.y{border-left-color:#f59e0b}.rz-k.g{border-left-color:#22c55e}.rz-k span,.rz-k small{color:#9fb6d1}.rz-vazio{color:#47607e;text-align:center}
+@media(max-width:420px){.rz-quadro{grid-template-columns:repeat(3,minmax(96px,1fr));overflow-x:auto}}
+/* C · próximo chamado */
+.rz-hero{width:100%;display:grid;gap:6px;text-align:left;border:0;border-radius:18px;padding:14px;color:#fff;background:linear-gradient(160deg,#14233a,#0f5fa8);box-shadow:var(--shadow)}
+.rz-escola{font-size:1.25rem}.rz-fotogrande{height:190px;border-radius:12px;background:#64748b center/cover;display:flex;align-items:flex-end;padding:8px}.rz-fotogrande small{background:#0008;border-radius:8px;padding:2px 8px}
+.rz-desc{opacity:.85}.rz-tempos{display:flex;gap:24px;margin-top:4px}.rz-tempos span{display:grid}.rz-tempos b{font-size:1.5rem}.rz-tempos small{opacity:.8}
+.rz-gigante{width:100%;min-height:64px;font-size:1.25rem;border-radius:16px}
+.rz-tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rz-tres button{min-height:52px;border-radius:12px}
+/* folha com o chamado completo */
+.rz-folha{position:fixed;inset:0;z-index:80;background:#0009;display:grid;align-items:end;justify-items:center;overflow:auto;padding:16px 0 0}
+.rz-folha-corpo{position:relative;width:min(640px,100%);background:var(--bg,#f5f7fb);border-radius:18px 18px 0 0;padding:44px 10px 16px;max-height:92vh;overflow:auto}
+.rz-fechar{position:absolute;top:6px;right:8px;font-size:1.3rem;min-width:44px}
+.aparencia-sub{display:block;margin:10px 4px 4px}.amostra-letra{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#14233a;color:#fff;font-weight:900;flex:none}
+
+/* Relatório (todas as telas): folha pronta para PDF e WhatsApp */
+.botao-relatorio { white-space:nowrap }
+.rel-overlay { position:fixed; inset:0; z-index:9000; overflow:auto; background:rgba(15,23,42,.6); padding:12px; -webkit-overflow-scrolling:touch }
+.rel-acoes { position:sticky; top:0; z-index:2; display:flex; gap:8px; justify-content:center; max-width:820px; margin:0 auto 8px; padding:8px; border-radius:14px; background:var(--card,#fff); box-shadow:0 6px 20px rgba(0,0,0,.25) }
+.rel-acoes button { min-height:46px; flex:1 } .rel-acoes .quieto { flex:0 0 52px; font-size:20px }
+.rel-periodo { max-width:820px; margin:0 auto 8px; justify-content:center } .rel-periodo .pilula { background:#fff; color:#0f172a } .rel-periodo .pilula.on { background:#103656; color:#fff }
+.rel-folha { max-width:820px; margin:0 auto; background:#fff; color:#0f172a; border-radius:14px; padding:22px 20px; font-size:14px }
+.rel-cab { display:flex; align-items:center; gap:12px; border-bottom:2px solid #0f3d91; padding-bottom:10px; margin-bottom:12px }
+.rel-cab img { height:34px } .rel-cab b { display:block; font-size:15px } .rel-cab small { color:#475569 }
+.rel-folha h1 { font-size:22px; margin:6px 0 2px; color:#0f172a } .rel-sub { color:#475569; margin:0 0 10px }
+.rel-folha h2 { font-size:16px; margin:18px 0 6px; color:#0f3d91 } .rel-folha h2 small { color:#64748b; font-weight:600 }
+.rel-numeros { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:8px; margin:12px 0 }
+.rel-numeros div { border:1px solid #e2e8f0; border-left:5px solid #0f3d91; border-radius:10px; padding:8px 10px }
+.rel-numeros b { display:block; font-size:22px } .rel-numeros span { font-size:12px; color:#475569 }
+.rel-numeros .vermelho { border-left-color:#dc2626 } .rel-numeros .verde { border-left-color:#16a34a } .rel-numeros .azul { border-left-color:#2563eb } .rel-numeros .ouro { border-left-color:#d4a017 }
+.rel-folha table { width:100%; border-collapse:collapse; font-size:13px } .rel-folha th { text-align:left; background:#f1f5f9; color:#0f172a }
+.rel-folha th, .rel-folha td { border-bottom:1px solid #e2e8f0; padding:6px 6px; vertical-align:top; word-break:break-word }
+.rel-folha .dica { color:#64748b } .rel-folha footer { margin-top:18px; padding-top:8px; border-top:1px solid #e2e8f0; color:#64748b; font-size:11px }
+@media (max-width:560px) { .rel-folha { padding:16px 12px; font-size:13px } .rel-folha table { font-size:12px } }
+@media print {
+  @page { size:A4; margin:12mm }
+  body.com-relatorio > *:not(.rel-overlay) { display:none !important }
+  body.com-relatorio { background:#fff !important }
+  .rel-overlay { position:static; background:none; padding:0; overflow:visible }
+  .rel-acoes, .rel-periodo { display:none !important }
+  .rel-folha { max-width:none; border-radius:0; padding:0 }
+  .rel-folha tr, .rel-numeros div { break-inside:avoid }
+}
+/* Botão de relatório discreto: os dados é que aparecem */
+.botao-relatorio { min-height:34px !important; padding:4px 12px; font-size:13px; font-weight:600; border-radius:999px; background:transparent; color:var(--muted,#5a6f82); border:1px solid var(--line,#dde6ee) }
+.botao-relatorio:hover { color:var(--ink,#14233a); border-color:var(--muted,#5a6f82) }
+.rel-canto { display:flex; justify-content:flex-end; margin:4px 0 8px }
+/* PDF caprichado: capa, resumo, gráfico e barras */
+.rel-capa { background:linear-gradient(135deg,#0b2545,#103656 60%,#1d4e89); color:#fff; border-radius:12px; padding:18px 18px 16px; margin:-4px -2px 14px; -webkit-print-color-adjust:exact; print-color-adjust:exact }
+.rel-marcas { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px }
+.rel-nt { height:30px; background:#fff; border-radius:8px; padding:4px 8px } .rel-cli { height:46px; max-width:120px; object-fit:contain; background:#fff; border-radius:8px; padding:3px }
+.rel-org { margin:0; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:#f5c451; font-weight:800 }
+.rel-capa h1 { color:#fff !important; font-size:26px !important; margin:4px 0 2px !important }
+.rel-capa .rel-sub { color:#d6e2f0 !important; margin:0 0 6px }
+.rel-meta { margin:0; font-size:12px; color:#c3d3e6 }
+.rel-resumo { background:#f1f5f9; border-left:4px solid #f5a623; border-radius:8px; padding:10px 12px; margin:0 0 10px; color:#0f172a }
+.rel-grafico { margin:6px 0 4px }
+.rel-pilha { display:flex; height:22px; border-radius:999px; overflow:hidden; background:#e2e8f0; -webkit-print-color-adjust:exact; print-color-adjust:exact }
+.rel-pilha span { height:100% }
+.rel-legenda { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; font-size:12px; color:#334155 }
+.rel-legenda i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:middle; -webkit-print-color-adjust:exact; print-color-adjust:exact }
+.rel-barra { display:flex; align-items:center; gap:6px; min-width:70px } .rel-barra i { display:block; height:8px; min-width:2px; border-radius:6px; background:#1d4e89; -webkit-print-color-adjust:exact; print-color-adjust:exact } .rel-barra b { font-weight:700 }
+.rel-folha thead th { background:#103656 !important; color:#fff !important; -webkit-print-color-adjust:exact; print-color-adjust:exact }
+.rel-folha tbody tr:nth-child(even) td { background:#f8fafc; -webkit-print-color-adjust:exact; print-color-adjust:exact }
+.rel-numeros div { -webkit-print-color-adjust:exact; print-color-adjust:exact; background:#fff }
+.rel-folha footer { display:flex; align-items:center; gap:8px } .rel-folha footer img { height:14px }
+.rel-folha .rel-cab { display:none }
