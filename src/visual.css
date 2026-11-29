@@ -424,3 +424,9 @@ nav .so-celular{display:none}
 .rel-numeros div { -webkit-print-color-adjust:exact; print-color-adjust:exact; background:#fff }
 .rel-folha footer { display:flex; align-items:center; gap:8px } .rel-folha footer img { height:14px }
 .rel-folha .rel-cab { display:none }
+/* Tudo clicável + toque de dedo e caneta */
+.clicavel { cursor:pointer; -webkit-user-select:none; user-select:none } tr.clicavel:hover td, li.clicavel:hover { background:color-mix(in srgb, #4FB3F2 8%, transparent) }
+button, a, [role="button"], .clicavel, summary { touch-action:manipulation; -webkit-tap-highlight-color:transparent }
+button:active, a.btn:active, [role="button"]:active, li.clicavel:active, tr.clicavel:active td { filter:brightness(1.1); transform:scale(.985) }
+:is(button, a, [role="button"], .clicavel):focus-visible { outline:3px solid #4FB3F2; outline-offset:2px }
+@media (prefers-reduced-motion:reduce) { button:active, [role="button"]:active, li.clicavel:active { transform:none } }

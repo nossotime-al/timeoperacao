@@ -127,7 +127,7 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
             {nivel && !linhas.some((l) => l.resumo.nivel.nome === nivel) && <p>Nenhuma unidade {nivel.toLowerCase()} neste recorte.</p>}
             <ol className="ranking">
               {linhas.map((l, i) => (!nivel || l.resumo.nivel.nome === nivel) && (
-                <li key={l.unidade.id}>
+                <li key={l.unidade.id} className="clicavel" onClick={() => abrirRelatorio(l.vistoria.id)}>
                   <span className="pos">{i + 1}º</span>
                   <div className="r-corpo">
                     <div className="r-topo"><strong>{l.unidade.name}</strong><span className={'nivel ' + l.resumo.nivel.classe}>{l.resumo.nivel.nome}</span></div>
@@ -135,7 +135,7 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
                     <p>Região {l.unidade.district} · {l.unidade.kind} · vistoria de {dataBR(l.vistoria.inspected_on)} · índice <strong>{l.resumo.pontos}</strong> ·
                       {' '}🔴 {l.resumo.pessimos} · 🟡 {l.resumo.regulares} · 🟢 {l.resumo.bons} ambiente(s)</p>
                   </div>
-                  <button className="no-print" onClick={() => abrirRelatorio(l.vistoria.id)}>Relatório</button>
+                  <button className="no-print" onClick={(e) => { e.stopPropagation(); abrirRelatorio(l.vistoria.id) }}>Relatório</button>
                 </li>
               ))}
             </ol>
@@ -184,7 +184,7 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
                   const total = unidades.filter((u) => u.district === d).length
                   const media = ls.length ? Math.round(ls.reduce((s, l) => s + l.resumo.pontos, 0) / ls.length) : 0
                   return (
-                    <tr key={d}>
+                    <tr key={d} className="clicavel" title="Ver o ranking desta região" onClick={() => { setDistrito(d); verRanking('') }}>
                       <td><strong>{d}</strong></td><td>{ls.length}/{total}</td>
                       <td>{ls.filter((l) => l.resumo.nivel.nome === 'Péssima').length}</td>
                       <td>{ls.filter((l) => l.resumo.nivel.nome === 'Regular').length}</td>
