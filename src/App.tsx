@@ -142,8 +142,6 @@ export default function App() {
   const [alertas, setAlertas] = useState(() => avisosSuportados() && Notification.permission)
   const [guiaIos, setGuiaIos] = useState(false)
   const [menuAberto, setMenuAberto] = useState(false)
-  // Aparência (versão nova/anterior) de volta na barra de cima: abre o menu já com essa seção aberta
-  const [aparenciaAberta, setAparenciaAberta] = useState(false)
   const [suporteAberto, setSuporteAberto] = useState(false)
   const [maisAberto, setMaisAberto] = useState(false)
   const [estilo, setEstilo] = useState<EstiloRelatorio>(() => {
@@ -629,15 +627,13 @@ export default function App() {
         <svg className="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7" /><path d="M6 10v10h12V10" /></svg><span>Início</span>
       </button>}
       <BotaoAtualizar className="quiet" />
+      {/* Nova x antiga na barra de cima, em todas as telas (antes só aparecia dentro da inspeção) */}
+      {permTela === 'ambas' && <TrocaTela valor={telaVista} mudar={(t) => { guardarTelaVista(t); setTelaVista(t) }} />}
       <AvisoVersao />
       {!DEMO && <AvisoOffline aoEnviar={() => void recarregar()} />}
       {guiaIos && <GuiaIphone nome={'Nosso Time ' + (marcaNome || nomeDaMarca(CFG.secretaria))} fechar={() => setGuiaIos(false)} />}
       {suporteAberto && sessao && <Suporte fechar={() => setSuporteAberto(false)} nome={perfil?.name || perfil?.email || 'Sem nome'} app="Time Operação" orgao={CFG.secretaria} />}
       <div className="menu-conta no-print">
-        {sessao && <button type="button" className="quiet btn-tela-inicial no-print" title="Versão da tela" aria-label="Trocar versão da tela"
-          onClick={() => { setAparenciaAberta(true); setMenuAberto(true) }}>
-          <svg className="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="9" cy="6" r="2" fill="currentColor" /><circle cx="15" cy="12" r="2" fill="currentColor" /><circle cx="8" cy="18" r="2" fill="currentColor" /></svg><span>Versão</span>
-        </button>}
         <button className="quiet menu-btn" aria-expanded={menuAberto} aria-label="Menu" title="Menu" onClick={() => setMenuAberto(!menuAberto)}><svg className="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
         {menuAberto && (
           <div className="menu-fundo" onClick={() => setMenuAberto(false)}>
@@ -652,7 +648,7 @@ export default function App() {
               {!DEMO && sessao && <button className="menu-item" onClick={() => { setMenuAberto(false); setSuporteAberto(true) }}>💬 Suporte</button>}
               {!DEMO && sessao && perfil && <button className="menu-item" onClick={() => { setMenuAberto(false); setEditandoNome(true) }}>✏️ Editar meu nome</button>}
               {/* Aparência fechada por padrão: não atrapalha o menu (pedido do dono em 29/11) */}
-              <details className="menu-aparencia" open={aparenciaAberta} onToggle={(e) => setAparenciaAberta((e.target as HTMLDetailsElement).open)}>
+              <details className="menu-aparencia">
                 <summary className="menu-item">Aparência</summary>
                 <AparenciaLista aoEscolher={() => setMenuAberto(false)} />
               </details>
@@ -836,9 +832,6 @@ export default function App() {
           {erro && <div role="alert" className="error toast" onClick={() => setErro('')}>⚠️ {erro}<small>Toque para fechar</small></div>}
           {aviso && <div role="status" className="notice toast" onClick={() => setAviso('')}>{aviso}</div>}
 
-          {permTela === 'ambas' && !(usaFoco && !focoAtivo) && (tela === 'vistoria' ? Boolean(aberta && unidadeAberta) : !['acessos', 'escolas', 'mesa', 'chamados', 'painel', 'relatorios'].includes(tela)) && (
-            <TrocaTela valor={telaVista} mudar={(t) => { guardarTelaVista(t); setTelaVista(t) }} />
-          )}
           {tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} aoMudarLogo={setLogoUrl} /> :
           tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
           usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length}
