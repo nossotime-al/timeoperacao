@@ -62,3 +62,13 @@ export function voltarMarcaPadrao() {
   link('manifest').href = original.manifest
   link('apple-touch-icon').href = original.apple
 }
+
+/** Tira a cidade do fim do nome do local ("SEMED Maceió" → "SEMED") quando a cidade já aparece na marca do topo
+ *  (pedido do dono 30/11: nada de "Maceió" repetido na mesma tela). Se sobrar vazio, devolve o nome inteiro. */
+export function semCidade(nome = '', cidade = ''): string {
+  const c = cidade.trim()
+  if (!c) return nome
+  const esc = c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const curto = nome.replace(new RegExp(`\\s*(?:[-·,]\\s*)?(?:\\b(?:de|do|da)\\s+)?${esc}\\s*$`, 'i'), '').trim()
+  return curto || nome
+}

@@ -43,7 +43,7 @@ import { ligarEnvioAutomatico } from './lib/offline'
 import { definirArea } from './lib/termos'
 import { registrarPush } from './lib/push'
 import { ligarPresenca } from './lib/presenca'
-import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/marcaApp'
+import { aplicarMarcaDoCliente, nomeDaMarca, semCidade, voltarMarcaPadrao } from './lib/marcaApp'
 import { abrirComPasse } from './lib/passe'
 
 type Tela = 'mesa' | 'inicio' | 'unidades' | 'painel' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas' | 'chamados'
@@ -168,11 +168,14 @@ export default function App() {
   const [foco, setFoco] = useState<Ultima | null>(() => lerUltima())
   useEffect(() => aoMudarTarefa(setFoco), [])
   const [nomeLocal, setNomeLocal] = useState('')
+  const [marcaNome, setMarcaNome] = useState('')
+  // a cidade aparece uma vez só, na marca do topo; nos títulos vai só o local ("SEMED", não "SEMED Maceió")
+  const localCurto = semCidade(nomeLocal || CFG.secretaria, marcaNome || nomeDaMarca(CFG.secretaria))
   const minhasFuncoes = ([mods.inspecao && 'insp', mods.abrir && 'abrir', mods.resolver && 'res'].filter(Boolean)) as Funcao[]
   // todos passam pela tela inicial de cartões, inclusive o ADM (pedido do dono em 29/11)
   const usaFoco = DEMO || Boolean(perfil?.approved)
   const focoAtivo: Funcao | null = usaFoco && foco && foco.orgao === ORGAO && minhasFuncoes.includes(foco.funcao) ? foco.funcao : null
-  const locais: Local[] = [{ orgao: ORGAO, nome: nomeLocal || CFG.secretaria, detalhe: unidades.length ? `${unidades.filter((u) => !u.arquivada).length} escola(s)` : undefined }]
+  const locais: Local[] = [{ orgao: ORGAO, nome: localCurto, detalhe: unidades.length ? `${unidades.filter((u) => !u.arquivada).length} escola(s)` : undefined }]
   // inspeção por região (RA / distrito): lembra a região escolhida
   // Inspeção por região (RA): pronta, mas DESLIGADA. O dono pediu (29/11) que a inspeção da SEMED continue como está; a região fica para depois.
   const REGIAO_LIGADA = false
@@ -215,7 +218,6 @@ export default function App() {
   }, [])
   // brasão do cabeçalho (config/logo_url), com a logo do Nosso Time quando vazio
   const [suspenso, setSuspenso] = useState(false)
-  const [marcaNome, setMarcaNome] = useState('')
   // Mudar Plataforma: se a pessoa também está no Nosso Time, mostra o atalho
   const [outraPlataforma, setOutraPlataforma] = useState('')
   useEffect(() => {
@@ -600,7 +602,7 @@ export default function App() {
         <img src={(sessao && logoUrl) || logoNossoTime} alt={sessao && logoUrl ? CFG.orgao_logo_alt : 'Nosso Time'} onError={(e) => { e.currentTarget.src = logoNossoTime }} />
         {/* Modelo B (faixa azul): marca branca "nossotime. Maceió" no topo azul */}
         <span className="marca-fb" aria-hidden="true"><img src={logoNossoTimeBranco} alt="" /><b>{marcaNome || nomeDaMarca(CFG.secretaria)}</b></span>
-        <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Operação'}</b><small>{sessao ? `Nosso Time ${marcaNome || nomeDaMarca(CFG.secretaria)} · Operação` : 'Inspeção'}</small></span>
+        <span className="titulo-app"><b>{sessao ? localCurto : 'Operação'}</b><small>{sessao ? `Nosso Time ${marcaNome || nomeDaMarca(CFG.secretaria)} · Operação` : 'Inspeção'}</small></span>
       </button>
       {/* botão visível de tela inicial (pedido do dono 30/11): a marca sozinha não deixa claro que volta ao início */}
       {sessao && <button type="button" className="quiet btn-tela-inicial no-print" title="Tela inicial" aria-label="Tela inicial"
@@ -773,7 +775,7 @@ export default function App() {
         })()}
         <main>
           {focoAtivo && focoAtivo !== 'insp' && (
-            <FocoBarra funcao={focoAtivo} local={nomeLocal || CFG.secretaria} funcoes={minhasFuncoes} locais={locais} sair={() => void sair()}
+            <FocoBarra funcao={focoAtivo} local={localCurto} funcoes={minhasFuncoes} locais={locais} sair={() => void sair()}
               voltar={tela === 'chamados' && !classico ? { rotulo: 'Voltar', ir: () => ir('mesa') } : undefined} />
           )}
           {DEMO && <div className="banner no-print">Modo de demonstração · Use dados fictícios. As vistorias ficam neste navegador.</div>}
@@ -815,10 +817,10 @@ export default function App() {
           {tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} aoMudarLogo={setLogoUrl} /> :
           tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
           usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length}
-            nomeOrgao={nomeLocal || CFG.secretaria} abrirUnidade={(u, v) => abrir(u, v)} /> : <p>Carregando…</p>) :
+            nomeOrgao={localCurto} abrirUnidade={(u, v) => abrir(u, v)} /> : <p>Carregando…</p>) :
           tela === 'mesa' && focoAtivo ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={{ inspecao: false, abrir: focoAtivo === 'abrir', resolver: focoAtivo === 'res' }} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
           tela === 'mesa' ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={mods} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
-          tela === 'chamados' ? <Chamados perfil={perfil} unidades={unidades} pre={preChamado} limparPre={() => setPreChamado(null)} foco={focoAtivo === 'abrir' || focoAtivo === 'res' ? focoAtivo : undefined} local={nomeLocal || CFG.secretaria} /> :
+          tela === 'chamados' ? <Chamados perfil={perfil} unidades={unidades} pre={preChamado} limparPre={() => setPreChamado(null)} foco={focoAtivo === 'abrir' || focoAtivo === 'res' ? focoAtivo : undefined} local={localCurto} /> :
 
           tela === 'vistoria' && aberta && unidadeAberta ? (
             <Formulario nova={telaNova} v={aberta} u={unidadeAberta} ocupado={ocupado} bloqueada={bloqueada} pendente={pendente} mudar={mudar} faltas={faltas}
