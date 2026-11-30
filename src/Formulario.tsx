@@ -21,7 +21,7 @@ const QUEM = ['Diretor(a)', 'Professor(a)', 'Funcionário(a)', 'Merendeira', 'Vi
 const COR: Record<string, string> = { Bom: '🟢', Regular: '🟡', 'Péssimo': '🔴' }
 
 /** O que ainda falta num ambiente para poder concluir (vazio = pronto). */
-export function faltasDoAmbiente(v: Vistoria, amb: Ambiente): string[] {
+export function faltasDoAmbiente(_v: Vistoria, amb: Ambiente): string[] {
   const f: string[] = []
   if (!amb.situacao) f.push('s:' + amb.id)
   // Péssimo pede a categoria do problema (prepara o cruzamento de reincidência da Fase 3)

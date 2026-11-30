@@ -3,7 +3,6 @@ import { Icone } from './Mesa'
 import { dataBR, linkMapa, type Unidade, type Vistoria } from './lib/modelo'
 import { resumir, type LinhaRanking } from './lib/analise'
 import type { SecaoPainel } from './Painel'
-import type { TelaInspecao } from './lib/modelo'
 import { varianteInicio } from './Inicio'
 
 /*
@@ -18,22 +17,6 @@ export function lerTelaVista(): 'nova' | 'antiga' {
   try { return localStorage.getItem(CHAVE_VER) === 'antiga' ? 'antiga' : 'nova' } catch { return 'nova' }
 }
 export function guardarTelaVista(t: 'nova' | 'antiga') { try { localStorage.setItem(CHAVE_VER, t) } catch { /* sem armazenamento */ } }
-/** Qual tela mostrar agora, conforme a permissão e (com "as duas") a última escolha neste aparelho. */
-export const telaEfetiva = (perm: TelaInspecao, vista: 'nova' | 'antiga') => (perm === 'ambas' ? vista : perm)
-
-/** Só para quem tem "as duas": troca entre a tela nova e a antiga. */
-export function TrocaTela({ valor, mudar }: { valor: 'nova' | 'antiga'; mudar: (t: 'nova' | 'antiga') => void }) {
-  return (
-    <div className="nv-troca no-print" role="group" aria-label="Tela de inspeção">
-      <span>Tela de inspeção</span>
-      <div>
-        <button type="button" aria-pressed={valor === 'nova'} className={valor === 'nova' ? 'on' : ''} onClick={() => mudar('nova')}>Nova</button>
-        <button type="button" aria-pressed={valor === 'antiga'} className={valor === 'antiga' ? 'on' : ''} onClick={() => mudar('antiga')}>Antiga</button>
-      </div>
-    </div>
-  )
-}
-
 const NIVEL_COR: Record<string, string> = { critica: 'ruim', alta: 'atencao', baixa: 'bom' }
 const cor = (classe: string) => NIVEL_COR[classe] ?? classe
 

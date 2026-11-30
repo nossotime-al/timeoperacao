@@ -4,13 +4,13 @@ import { EscolherRegiao, FocoBarra, type Local } from './Foco'
 import { Inicio, varianteInicio } from './Inicio'
 import { InicioInspecaoNova } from './InspecaoNova'
 import { aoMudarTarefa, lerUltima, marcarRegiao, marcarUnidade, sairDaTarefa, type Funcao, type Ultima } from './lib/navegacao'
-import { Campo, Selo, VerMidia } from './ui'
+import { Campo, Selo } from './ui'
 import logoNossoTime from './assets/nosso-time.svg'
 import logoNossoTimeBranco from './assets/nosso-time-branco.svg'
 import { get, ref } from 'firebase/database'
 import {
-  LIMITE_BYTES, SITUACOES, descricaoDoAmbiente, linkMapa, obsComConteudo, TIPOS_ACEITOS, UNIDADES, dataBR, hoje, novoId, semAcento,
-  type Ambiente, type Midia, type VisitaAntiga, type Perfil, type Unidade, type Vistoria,
+  LIMITE_BYTES, SITUACOES, descricaoDoAmbiente, linkMapa, obsComConteudo, UNIDADES, dataBR, hoje, novoId, semAcento,
+  type Midia, type VisitaAntiga, type Perfil, type Unidade, type Vistoria,
 } from './lib/modelo'
 import {
   DEMO, apagarFotosLocais, excluirVistoria, carregarPerfil, carregarHistorico, carregarUnidades, carregarVistorias, gravarDemo, lerDemo,
@@ -842,7 +842,7 @@ export default function App() {
           {erro && <div role="alert" className="error toast" onClick={() => setErro('')}>⚠️ {erro}<small>Toque para fechar</small></div>}
           {aviso && <div role="status" className="notice toast" onClick={() => setAviso('')}>{aviso}</div>}
 
-          {tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} aoMudarLogo={setLogoUrl} /> :
+          {tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} /> :
           tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
           usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length}
             nomeOrgao={semCidade(nomeLocal || CFG.secretaria)} abrirUnidade={(u, v) => abrir(u, v)} /> : <p>Carregando…</p>) :

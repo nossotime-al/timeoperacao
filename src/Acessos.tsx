@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
-import { set } from 'firebase/database'
 import { carregarLixeira, carregarUsuarios, mudarUsuario, restaurarDaLixeira, type NaLixeira } from './lib/armazenamento'
 import { apagarConvite, carregarConvites, conviteValido, criarConvite, redefinirSenha, revogarConvite, type Convite } from './lib/acesso'
-import { no, traduzirErro, ORGAO } from './lib/firebase'
+import { traduzirErro, ORGAO } from './lib/firebase'
 import { MODULOS, modulosDe, nomeModulos, papelDosModulos, PAPEIS, ORGAO_ESCOLHE_TELA, TELAS_INSPECAO, telaInspecaoDe, type Modulos, type Papel, type Perfil, type TelaInspecao } from './lib/modelo'
 
 const nomePapel = (p: Papel) => PAPEIS.find((x) => x.p === p)?.t ?? p
@@ -37,7 +36,7 @@ const escolheTela = ORGAO === ORGAO_ESCOLHE_TELA
 const quando = (n?: number) => (n ? new Date(n).toLocaleString('pt-BR', { timeZone: 'America/Maceio', dateStyle: 'short', timeStyle: 'short' }) : '')
 
 /** ADM: convites de uso único, perfis, desativação e redefinição de senha. Ninguém vê senha nenhuma. */
-export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAtual: string; aoMudarLogo: (url: string) => void }) {
+export function Acessos({ euId, logoAtual }: { euId: string; logoAtual: string }) {
   const [usuarios, setUsuarios] = useState<Perfil[]>([])
   const [convites, setConvites] = useState<Convite[]>([])
   const [papel, setPapel] = useState<'equipe' | 'adm_operacao'>('equipe')
@@ -46,7 +45,6 @@ export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAt
   const [horas, setHoras] = useState<48 | 72>(48)
   const [nomeConvidado, setNomeConvidado] = useState('')
   const [link, setLink] = useState('')
-  const [logo, setLogo] = useState(logoAtual)
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)

@@ -35,10 +35,6 @@ function Ic({ d, t = 20 }: { d: string; t?: number }) {
   )
 }
 
-function iniciais(nome?: string) {
-  const p = (nome || '').trim().split(/\s+/).filter(Boolean)
-  return ((p[0]?.[0] ?? '') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase() || 'NT'
-}
 function saudacao() {
   const h = new Date().getHours()
   return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'
