@@ -6,6 +6,7 @@ import { InicioInspecaoNova, TrocaTela, guardarTelaVista, lerTelaVista, telaEfet
 import { aoMudarTarefa, lerUltima, marcarRegiao, marcarUnidade, sairDaTarefa, type Funcao, type Ultima } from './lib/navegacao'
 import { Campo, Selo, VerMidia } from './ui'
 import logoNossoTime from './assets/nosso-time.svg'
+import logoNossoTimeBranco from './assets/nosso-time-branco.svg'
 import { get, ref } from 'firebase/database'
 import {
   LIMITE_BYTES, SITUACOES, descricaoDoAmbiente, linkMapa, obsComConteudo, TIPOS_ACEITOS, UNIDADES, dataBR, hoje, novoId, semAcento,
@@ -597,6 +598,8 @@ export default function App() {
       <button type="button" className="ir-inicio" title="Início" aria-label="Voltar ao início" disabled={!sessao}
         onClick={() => (focoAtivo ? sairDaTarefa() : ir(classico ? (soChamados ? 'chamados' : 'inicio') : 'mesa'))}>
         <img src={(sessao && logoUrl) || logoNossoTime} alt={sessao && logoUrl ? CFG.orgao_logo_alt : 'Nosso Time'} onError={(e) => { e.currentTarget.src = logoNossoTime }} />
+        {/* Modelo B (faixa azul): marca branca "nossotime. Maceió" no topo azul */}
+        <span className="marca-fb" aria-hidden="true"><img src={logoNossoTimeBranco} alt="" /><b>{marcaNome || nomeDaMarca(CFG.secretaria)}</b></span>
         <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Operação'}</b><small>{sessao ? `Nosso Time ${marcaNome || nomeDaMarca(CFG.secretaria)} · Operação` : 'Inspeção'}</small></span>
       </button>
       <BotaoAtualizar className="quiet" />
