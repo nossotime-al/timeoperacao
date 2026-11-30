@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { set } from 'firebase/database'
 import { carregarLixeira, carregarUsuarios, mudarUsuario, restaurarDaLixeira, type NaLixeira } from './lib/armazenamento'
 import { apagarConvite, carregarConvites, conviteValido, criarConvite, redefinirSenha, revogarConvite, type Convite } from './lib/acesso'
-import { no, traduzirErro } from './lib/firebase'
-import { MODULOS, modulosDe, nomeModulos, papelDosModulos, PAPEIS, type Modulos, type Papel, type Perfil } from './lib/modelo'
+import { no, traduzirErro, ORGAO } from './lib/firebase'
+import { MODULOS, modulosDe, nomeModulos, papelDosModulos, PAPEIS, ORGAO_ESCOLHE_TELA, TELAS_INSPECAO, telaInspecaoDe, type Modulos, type Papel, type Perfil, type TelaInspecao } from './lib/modelo'
 
 const nomePapel = (p: Papel) => PAPEIS.find((x) => x.p === p)?.t ?? p
 const nomeConvite = (c: Convite) => (c.role === 'adm_operacao' ? nomePapel(c.role) : nomeModulos(modulosDe(c)))
@@ -21,6 +21,19 @@ function EscolherModulos({ valor, mudar, desligado }: { valor: Modulos; mudar: (
     </div>
   )
 }
+/** Só na SEMED: qual tela de inspeção a pessoa vê (nova, antiga ou as duas). Os outros clientes usam sempre a nova. */
+function EscolherTela({ valor, mudar, desligado }: { valor: TelaInspecao; mudar: (t: TelaInspecao) => void; desligado?: boolean }) {
+  return (
+    <div className="tela-insp-escolha" role="radiogroup" aria-label="Tela de inspeção">
+      {TELAS_INSPECAO.map((x) => (
+        <button key={x.t} type="button" role="radio" disabled={desligado} aria-checked={valor === x.t} className={'tela-insp-op' + (valor === x.t ? ' on' : '')} onClick={() => mudar(x.t)}>
+          <b>{x.nome}</b><small>{x.d}</small>
+        </button>
+      ))}
+    </div>
+  )
+}
+const escolheTela = ORGAO === ORGAO_ESCOLHE_TELA
 const quando = (n?: number) => (n ? new Date(n).toLocaleString('pt-BR', { timeZone: 'America/Maceio', dateStyle: 'short', timeStyle: 'short' }) : '')
 
 /** ADM: convites de uso único, perfis, desativação e redefinição de senha. Ninguém vê senha nenhuma. */
@@ -29,6 +42,7 @@ export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAt
   const [convites, setConvites] = useState<Convite[]>([])
   const [papel, setPapel] = useState<'equipe' | 'adm_operacao'>('equipe')
   const [mods, setMods] = useState<Modulos>({ inspecao: true })
+  const [tela, setTela] = useState<TelaInspecao>('nova')
   const [horas, setHoras] = useState<48 | 72>(48)
   const [nomeConvidado, setNomeConvidado] = useState('')
   const [link, setLink] = useState('')
@@ -66,8 +80,10 @@ export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAt
           </select></label>
         </div>
         {papel === 'equipe' && <><p className="rot">O que essa pessoa vai usar? (pode marcar mais de um)</p><EscolherModulos valor={mods} mudar={setMods} /></>}
+        {escolheTela && (papel === 'adm_operacao' || mods.inspecao) && <><p className="rot">Tela de inspeção que essa pessoa vai ver</p><EscolherTela valor={tela} mudar={setTela} /></>}
         <button className="primary" disabled={ocupado || (papel === 'equipe' && !Object.values(mods).some(Boolean))} onClick={() => void executar(async () => {
-          setLink(papel === 'adm_operacao' ? await criarConvite('adm_operacao', horas, nomeConvidado.trim()) : await criarConvite(papelDosModulos(mods).role, horas, nomeConvidado.trim(), mods)); setNomeConvidado(''); await carregar()
+          const t = escolheTela && (papel === 'adm_operacao' || mods.inspecao) ? tela : undefined
+          setLink(papel === 'adm_operacao' ? await criarConvite('adm_operacao', horas, nomeConvidado.trim(), undefined, t) : await criarConvite(papelDosModulos(mods).role, horas, nomeConvidado.trim(), mods, t)); setNomeConvidado(''); await carregar()
         })}>Gerar link de convite</button>
         {link && (
           <div className="convite-pronto">
@@ -113,6 +129,9 @@ export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAt
             </select>
             {u.role !== 'adm_operacao' && <EscolherModulos valor={modulosDe(u)} desligado={ocupado || u.id === euId}
               mudar={(m) => void executar(async () => { if (!Object.values(m).some(Boolean)) throw new Error('Deixe pelo menos um módulo marcado (ou desative a pessoa).'); await mudarUsuario(u.id, { ...papelDosModulos(m), modulos: m }); await carregar() })} />}
+            {escolheTela && modulosDe(u).inspecao && <div className="tela-insp-pessoa"><p className="rot">Tela de inspeção</p>
+              <EscolherTela valor={telaInspecaoDe(u, ORGAO)} desligado={ocupado}
+                mudar={(t) => void executar(async () => { await mudarUsuario(u.id, { tela_inspecao: t }); await carregar(); setAviso('Tela de inspeção atualizada. Vale na próxima vez que a pessoa abrir o app.') })} /></div>}
             <button disabled={ocupado} onClick={() => void executar(async () => { await redefinirSenha(u.email); setAviso(`Link de nova senha enviado para ${u.email}.`) })}>🔑 Redefinir senha</button>
             {u.id !== euId && <button className={u.ativo ? 'excluir' : ''} disabled={ocupado}
               onClick={() => { if (!u.ativo || confirm(`Desativar o acesso de ${u.name || u.email}? As inspeções dela continuam no app.`)) void executar(async () => { await mudarUsuario(u.id, { ativo: !u.ativo }); await carregar() }) }}>

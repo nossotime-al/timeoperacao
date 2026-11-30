@@ -31,6 +31,17 @@ const P: Record<string, ReactNode> = {
   editar: <><path d="M4 20h4L19 9l-4-4L4 16z" /></>,
   mais: <path d="M4 7h16M4 12h16M4 17h16" />,
   troca: <path d="M4 8h13l-3-3M20 16H7l3 3" />,
+  volta: <path d="m15 6-6 6 6 6" />,
+  lixo: <><path d="M4 7h16M10 11v6M14 11v6" /><path d="M6 7l1 13h10l1-13M9 7V4h6v3" /></>,
+  camera: <><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>,
+  clipe: <path d="M20 11.5 12 19.5a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7" />,
+  balao: <path d="M4 5h16v11H9l-5 4z" />,
+  alerta: <><path d="M12 3 2 20h20z" /><path d="M12 10v4M12 17v.5" /></>,
+  trofeu: <><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8" /></>,
+  mapa: <><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" /><path d="M9 4v14M15 6v14" /></>,
+  caixa: <><path d="M3 12h5l1 3h6l1-3h5" /><path d="M5 5h14l2 7v7H3v-7z" /></>,
+  check: <path d="m5 12 4.5 4.5L19 7" />,
+  relogio: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3 2" /></>,
 }
 export function Icone({ n, t = 18 }: { n: string; t?: number }) {
   return <svg className="ico" width={t} height={t} viewBox="0 0 24 24" aria-hidden="true">{P[n]}</svg>

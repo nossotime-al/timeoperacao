@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icone, Mesa } from './Mesa'
 import { EscolherRegiao, FocoBarra, type Local } from './Foco'
 import { Inicio } from './Inicio'
+import { InicioInspecaoNova, TrocaTela, guardarTelaVista, lerTelaVista, telaEfetiva } from './InspecaoNova'
 import { aoMudarTarefa, lerUltima, marcarRegiao, marcarUnidade, sairDaTarefa, type Funcao, type Ultima } from './lib/navegacao'
 import { Campo, Selo, VerMidia } from './ui'
 import logoNossoTime from './assets/nosso-time.svg'
@@ -26,7 +27,7 @@ import { Entrada } from './Entrada'
 import { Formulario, faltasDaObservacao, faltasDoAmbiente, type Destino } from './Formulario'
 import { AparenciaLista, ehClassico, useClassico } from './Aparencia'
 import { Chamados, type PreChamado } from './Chamados'
-import { fotosDoAmbiente, modulosDe } from './lib/modelo'
+import { fotosDoAmbiente, modulosDe, telaInspecaoDe, ORGAO_ESCOLHE_TELA, type TelaInspecao } from './lib/modelo'
 import { Instalar } from './Instalar'
 import { Painel, type SecaoPainel } from './Painel'
 import { ESTILOS_RELATORIO, Relatorio, type EstiloRelatorio } from './Relatorio'
@@ -183,6 +184,13 @@ export default function App() {
     if (focoAtivo !== 'insp' && tela !== 'chamados' && (classico || tela !== 'mesa')) ir(classico ? 'chamados' : 'mesa')
   }, [focoAtivo, tela, classico]) // eslint-disable-line react-hooks/exhaustive-deps
   const bloqueada = aberta?.status === 'completed' && !DEMO && !admin
+  // Tela de inspeção nova x antiga (30/11): só a SEMED escolhe por pessoa; os outros clientes usam sempre a nova.
+  // Demonstração: ?tela=nova|antiga|ambas (sem isso, na SEMED mostra as duas).
+  const permTela: TelaInspecao = DEMO
+    ? ((t) => (t === 'nova' || t === 'antiga' || t === 'ambas' ? t : ORGAO === ORGAO_ESCOLHE_TELA ? 'ambas' : 'nova'))(new URLSearchParams(location.search).get('tela'))
+    : telaInspecaoDe(perfil, ORGAO)
+  const [telaVista, setTelaVista] = useState(lerTelaVista)
+  const telaNova = telaEfetiva(permTela, telaVista) === 'nova'
   // rascunho: quem começou ou a administração; relatório concluído: quem fez ou a administração
   const podeExcluir = (v: Vistoria) => DEMO || admin || v.owner === perfil?.id || !v.owner
 
@@ -768,15 +776,15 @@ export default function App() {
                 <p>{unidades.find((u) => u.id === aberta.unit_id)?.name} · {dataBR(aberta.inspected_on)}</p>
                 <ul className="modal-resumo">
                   <li><b>{aberta.rooms.length}</b> {aberta.rooms.length === 1 ? 'ambiente' : 'ambientes'}</li>
-                  {SITUACOES.map((b) => <li key={b.s}><b>{aberta.rooms.filter((r) => r.situacao === b.s).length}</b> {b.t}</li>)}
+                  {SITUACOES.map((b) => <li key={b.s}><b>{aberta.rooms.filter((r) => r.situacao === b.s).length}</b> {telaNova ? b.s : b.t}</li>)}
                   {((n) => <li><b>{n}</b> {n === 1 ? 'foto' : 'fotos'}</li>)((aberta.photos ?? []).length)}
                   {((n) => n > 0 && <li><b>{n}</b> {n === 1 ? 'observação' : 'observações'}</li>)((aberta.observacoes ?? []).filter((o) => obsComConteudo(aberta, o)).length)}
                 </ul>
                 {((r) => <p className={'classif-modal nivel ' + r.nivel.classe}>Classificação da unidade: <b>{r.nivel.nome}</b></p>)(resumir(aberta))}
                 <p className="dica">Ao gerar, a vistoria é concluída e o PDF do relatório abre para salvar.</p>
                 <div className="modal-botoes">
-                  <button onClick={() => setConfirmarGerar(false)}>✏️ Continuar editando</button>
-                  <button className="primary" onClick={() => void gerarRelatorio()}>📄 Gerar relatório</button>
+                  <button onClick={() => setConfirmarGerar(false)}>{telaNova ? '' : '✏️ '}Continuar editando</button>
+                  <button className="primary" onClick={() => void gerarRelatorio()}>{telaNova ? '' : '📄 '}Gerar relatório</button>
                 </div>
               </div>
             </div>
@@ -793,6 +801,9 @@ export default function App() {
           {erro && <div role="alert" className="error toast" onClick={() => setErro('')}>⚠️ {erro}<small>Toque para fechar</small></div>}
           {aviso && <div role="status" className="notice toast" onClick={() => setAviso('')}>{aviso}</div>}
 
+          {permTela === 'ambas' && !(usaFoco && !focoAtivo) && (tela === 'vistoria' ? Boolean(aberta && unidadeAberta) : !['acessos', 'escolas', 'mesa', 'chamados', 'painel', 'relatorios'].includes(tela)) && (
+            <TrocaTela valor={telaVista} mudar={(t) => { guardarTelaVista(t); setTelaVista(t) }} />
+          )}
           {tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} aoMudarLogo={setLogoUrl} /> :
           tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
           usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} unidades={unidades} rascunhos={meusRascunhos}
@@ -802,7 +813,7 @@ export default function App() {
           tela === 'chamados' ? <Chamados perfil={perfil} unidades={unidades} pre={preChamado} limparPre={() => setPreChamado(null)} /> :
 
           tela === 'vistoria' && aberta && unidadeAberta ? (
-            <Formulario v={aberta} u={unidadeAberta} ocupado={ocupado} bloqueada={bloqueada} pendente={pendente} mudar={mudar} faltas={faltas}
+            <Formulario nova={telaNova} v={aberta} u={unidadeAberta} ocupado={ocupado} bloqueada={bloqueada} pendente={pendente} mudar={mudar} faltas={faltas}
               anexar={(destino, l) => void anexar(destino, l)} concluir={() => void concluir()}
               excluir={podeExcluir(aberta) ? () => excluir(aberta) : undefined}
               salvar={() => void executar(async () => { await gravar(aberta); setPendente(false); setAviso('Vistoria salva.') })} />
@@ -882,6 +893,23 @@ export default function App() {
                 </>
               )}
             </>
+          ) : telaNova ? (
+            <InicioInspecaoNova
+              eyebrow={`${CFG.secretaria} · ${CFG.vinculo}`}
+              titulo={perfil?.name ? `Olá, ${perfil.name.split(' ')[0]}!` : 'Inspeção das escolas'}
+              texto={<>Inspeção das escolas da {CFG.rede}. Escolha a unidade e toque em <b>Nova vistoria</b>; tudo é salvo sozinho enquanto você preenche.</>}
+              pedirNome={!DEMO && perfil && !perfil.name ? <PedirNome aoSalvar={(n) => setPerfil({ ...perfil, name: n })} /> : undefined}
+              unidades={unidades} vistorias={vistorias} rank={rank} concluidas={concluidas}
+              meusRascunhos={meusRascunhos} emVisita={emVisita} rascunhosEquipe={rascunhosEquipe}
+              distritos={distritos} filtradas={filtradas}
+              busca={busca} setBusca={setBusca} distrito={distrito} setDistrito={setDistrito}
+              situacao={situacao} setSituacao={setSituacao} tipo={tipo} setTipo={setTipo}
+              problemasRede={problemasRede} imediatas={imediatas} admin={Boolean(admin)} ocupado={ocupado}
+              dicaAjudar={'Vistorias que outras pessoas começaram. Toque em Ajudar para trabalhar junto na mesma visita: as fotos de cada um vão para o mesmo relatório.' + (admin ? ' A administração também pode excluir os abandonados.' : '')}
+              rascunhoDe={(_u, dela) => dela.find((v) => v.status === 'draft' && (DEMO || admin || v.owner === perfil?.id))}
+              abrir={(u, v) => abrir(u, v)} excluir={excluir} podeExcluir={podeExcluir} abrirPainel={abrirPainel}
+              verRelatorio={(id) => { setRelatorioId(id); ir('relatorios') }} verRelatorios={() => { setRelatorioId(''); ir('relatorios') }}
+              ir={(t) => ir(t)} diasParado={diasParado} />
           ) : (
             <>
               <div className="hero">
