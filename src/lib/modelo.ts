@@ -50,6 +50,23 @@ export type Perfil = {
   ativo: boolean; criado_em?: number; convite?: string
   /** Módulos que a pessoa usa (pode ter 1, 2 ou os 3). Sem isto, vale o perfil antigo (role). */
   modulos?: Modulos
+  /** Tela de inspeção (só a SEMED escolhe; os outros clientes usam sempre a nova). */
+  tela_inspecao?: TelaInspecao
+}
+/** Tela de inspeção que a pessoa vê: a nova, a antiga ou as duas (pode alternar). */
+export type TelaInspecao = 'nova' | 'antiga' | 'ambas'
+export const TELAS_INSPECAO: { t: TelaInspecao; nome: string; d: string }[] = [
+  { t: 'nova', nome: 'Tela nova', d: 'visual novo, mesmos comandos' },
+  { t: 'antiga', nome: 'Tela antiga', d: 'a tela de inspeção de hoje' },
+  { t: 'ambas', nome: 'As duas', d: 'troca quando quiser' },
+]
+/** Órgão onde o ADM escolhe a tela de inspeção (pedido do dono em 30/11: só a SEMED ativa). */
+export const ORGAO_ESCOLHE_TELA = 'semed-maceio'
+/** Tela de inspeção efetiva: fora da SEMED, sempre a nova; na SEMED, a escolhida (sem escolha: ADM vê as duas, equipe fica na antiga). */
+export function telaInspecaoDe(p: { role?: Papel; tela_inspecao?: TelaInspecao } | null | undefined, orgao: string): TelaInspecao {
+  if (orgao !== ORGAO_ESCOLHE_TELA) return 'nova'
+  if (p?.tela_inspecao) return p.tela_inspecao
+  return p?.role === 'adm_operacao' ? 'ambas' : 'antiga'
 }
 /** As 3 permissões do Time Operação: Inspeção, Abrir chamado e Resolver chamados. */
 export type Modulos = { inspecao?: boolean; abrir?: boolean; resolver?: boolean }

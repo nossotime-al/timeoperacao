@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Icone } from './Mesa'
 import {
   AMBIENTES_SUGERIDOS, CATEGORIAS_PROBLEMA, SITUACOES, TIPOS_ACEITOS, fotosDaObservacao, fotosDoAmbiente, linkMapa, novoId, precisaFoto,
   type Ambiente, type Midia, type Observacao, type Unidade, type Vistoria,
@@ -12,6 +13,8 @@ type Props = {
   mudar: (v: Vistoria) => void
   anexar: (destino: Destino, arquivos: File[]) => void
   salvar: () => void; concluir: () => void; excluir?: () => void; faltas?: string[]
+  /** Tela nova (30/11): mesmos comandos, visual novo, sem emoji. */
+  nova?: boolean
 }
 
 const QUEM = ['Diretor(a)', 'Professor(a)', 'Funcionário(a)', 'Merendeira', 'Vigilante', 'Inspetor(a)']
@@ -32,7 +35,11 @@ export function faltasDaObservacao(_v: Vistoria, _o: Observacao): string[] {
 }
 
 /** Formulário de vistoria feito para o celular: cada ambiente é Bom, Regular ou Péssimo, com fotos descritas. */
-export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, salvar, concluir, excluir, faltas = [] }: Props) {
+export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, salvar, concluir, excluir, faltas = [], nova = false }: Props) {
+  // na tela nova os emojis saem (ícones de traço no lugar); os comandos são os mesmos
+  const e = (x: string) => (nova ? '' : x)
+  const ic = (n: string, t = 18) => (nova ? <Icone n={n} t={t} /> : null)
+  const sitCls = (x?: string) => (nova && x ? ' s-' + (x === 'Bom' ? 'bom' : x === 'Regular' ? 'regular' : 'pessimo') : '')
   const [outro, setOutro] = useState('')
   const [abertoAmb, setAbertoAmb] = useState<string>(v.rooms.at(-1)?.id ?? '')
   // só fica vermelho o que continua faltando
@@ -84,7 +91,7 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
     setTimeout(() => document.getElementById('obs-' + o.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80)
   }
 
-  const botaoFoto = (destino: Destino, texto: string, classe = '') => (
+  const botaoFoto = (destino: Destino, texto: ReactNode, classe = '') => (
     <label className={'btn-arquivo ' + classe}>{texto}<input type="file" multiple accept={TIPOS_ACEITOS.join(',')}
       onChange={(e) => { const l = Array.from(e.target.files ?? []); e.target.value = ''; anexar(destino, l) }} /></label>
   )
@@ -99,7 +106,7 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
               <textarea value={m.caption} placeholder={dica} onChange={(e) => trocarFoto({ ...m, caption: e.target.value })} />
             </label>
             {falta('l:' + m.id) && <em className="falta-msg">Descreva pelo menos esta foto para concluir</em>}
-            <button className="quiet" onClick={() => tirarFoto(m)}>🗑️ Tirar foto</button>
+            <button className="quiet" onClick={() => tirarFoto(m)}>{ic('lixo', 16)}{e('🗑️ ')}Tirar foto</button>
           </div>
         </div>
       ))}
@@ -116,7 +123,7 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
           <button className="quiet" onClick={() => {
             if ((o.texto.trim() || fotosObs.length) && !confirm('Remover esta observação e as fotos dela?')) return
             mudar({ ...v, observacoes: observacoes.filter((x) => x.id !== o.id), photos: fotos.filter((m) => m.obs !== o.id) })
-          }}>🗑️ Remover</button>
+          }}>{ic('lixo', 16)}{e('🗑️ ')}Remover</button>
         </div>
         <p className="rotulo">Quem relatou <small>(opcional)</small></p>
         <div className="chips quebra">
@@ -126,14 +133,29 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
         <Campo label="Observação">
           <textarea value={o.texto} placeholder="Ex.: falta água à tarde; o ventilador da sala 3 parou há duas semanas" onChange={(e) => trocarObs({ ...o, texto: e.target.value })} />
         </Campo>
-        <div className="row">{botaoFoto({ obsId: o.id, roomId: o.room }, '📎 Anexar foto')}</div>
+        <div className="row">{botaoFoto({ obsId: o.id, roomId: o.room }, <>{ic('clipe', 16)}{e('📎 ')}Anexar foto</>)}</div>
         {listaFotos(fotosObs, 'Ex.: caixa d’água sem tampa')}
       </article>
     )
   })
 
   return (
-    <div className="form-vistoria" data-pendente={pendente ? 'sim' : 'nao'}>
+    <div className={'form-vistoria' + (nova ? ' insp-nova nv-form' : '')} data-pendente={pendente ? 'sim' : 'nao'}>
+      {nova ? ((feitos) => (
+        <div className="nv-topo nv-topo-form">
+          <div className="nv-topo-l1">
+            <p className="nv-eyebrow">Inspeção · Região {u.district}</p>
+            <span className={'nv-selo' + (v.status === 'completed' ? ' ok' : pendente ? ' salvando' : '')}>{v.status === 'completed' ? 'Concluída' : pendente ? 'Salvando…' : 'Rascunho salvo'}</span>
+          </div>
+          <h1>{u.name}</h1>
+          <p className="nv-sub">{u.address} <a className="nv-mapa" href={linkMapa(u)} target="_blank" rel="noopener noreferrer"><Icone n="pin" t={15} />Ver no mapa</a></p>
+          <div className="nv-avanco nv-avanco-form">
+            <span className="nv-avanco-t"><b>{feitos}</b> de {v.rooms.length} {v.rooms.length === 1 ? 'ambiente avaliado' : 'ambientes avaliados'}
+              {excluir && <button className="nv-excluir" disabled={ocupado} onClick={excluir}><Icone n="lixo" t={15} />{v.status === 'completed' ? 'Excluir relatório' : 'Excluir rascunho'}</button>}</span>
+            <span className="nv-barra"><i style={{ width: (v.rooms.length ? Math.round((feitos / v.rooms.length) * 100) : 0) + '%' }} /></span>
+          </div>
+        </div>
+      ))(v.rooms.filter((r) => r.situacao).length) : (
       <div className="heading">
         <div>
           <p className="eyebrow">INSPEÇÃO · REGIÃO {u.district}</p>
@@ -144,7 +166,7 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
           <Selo value={v.status === 'completed' ? 'Concluída' : pendente ? 'Salvando…' : 'Rascunho salvo'} />
           {excluir && <button className="excluir" disabled={ocupado} onClick={excluir}>🗑️ {v.status === 'completed' ? 'Excluir relatório' : 'Excluir rascunho'}</button>}
         </div>
-      </div>
+      </div>)}
       {bloqueada && <div className="banner">Vistoria concluída: só a administração pode alterar.</div>}
 
       <fieldset disabled={ocupado || bloqueada} className="plain">
@@ -162,10 +184,10 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
             {v.rooms.map((r) => {
               const pronto = !faltasDoAmbiente(v, r).length
               return (
-                <button key={r.id} className={'chip amb-chip' + (abertoAmb === r.id ? ' ativo' : '') + (pronto ? ' completo' : '') + (ambFalta(r) ? ' chip-falta' : '')}
+                <button key={r.id} className={'chip amb-chip' + sitCls(r.situacao) + (abertoAmb === r.id ? ' ativo' : '') + (pronto ? ' completo' : '') + (ambFalta(r) ? ' chip-falta' : '')}
                   onClick={() => irPara(r.id)} aria-current={abertoAmb === r.id || undefined}>
-                  <span>{abertoAmb === r.id ? '📍 ' : ''}{r.name}</span>
-                  <small>{abertoAmb === r.id ? 'você está aqui' : r.situacao ? `${COR[r.situacao]} ${r.situacao}${pronto ? '' : ' · falta'}` : '⚪ sem situação'}</small>
+                  <span>{abertoAmb === r.id ? e('📍 ') : ''}{r.name}</span>
+                  <small>{abertoAmb === r.id ? 'você está aqui' : r.situacao ? `${e(COR[r.situacao] + ' ')}${r.situacao}${pronto ? '' : ' · falta'}` : e('⚪ ') + 'sem situação'}</small>
                 </button>
               )
             })}
@@ -181,7 +203,7 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
               {sugeridos.filter((a) => !v.rooms.some((r) => r.name === a)).map((a) => <button key={a} className="chip" onClick={() => adicionarAmbiente(a)}>{a}</button>)}
             </div>
             <div className="criar-amb">
-              <label htmlFor="novo-amb"><b>➕ Criar ambiente</b></label>
+              <label htmlFor="novo-amb"><b>{e('➕ ')}Criar ambiente</b></label>
               <div className="row outro">
                 <input id="novo-amb" value={outro} placeholder="Ex.: Sala de vídeo, Brinquedoteca, Berçário" onChange={(e) => setOutro(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') adicionarAmbiente(outro) }} />
                 <button className="primary" disabled={!outro.trim()} onClick={() => adicionarAmbiente(outro)}>Criar</button>
@@ -197,16 +219,16 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
           const ruim = precisaFoto(amb.situacao)
           const pronto = !faltasDoAmbiente(v, amb).length
           return (
-            <section className="panel ambiente aberto" key={amb.id}>
+            <section className={'panel ambiente aberto' + sitCls(amb.situacao)} key={amb.id}>
               {/* Fica preso no topo enquanto rola: o vistoriador sempre vê em que ambiente está */}
               <div className="onde-estou" role="status" aria-live="polite">
-                <button className="seta" disabled={!anterior} onClick={() => anterior && irPara(anterior.id)} aria-label={anterior ? `Voltar para ${anterior.name}` : 'Primeiro ambiente'}>◀</button>
+                <button className="seta" disabled={!anterior} onClick={() => anterior && irPara(anterior.id)} aria-label={anterior ? `Voltar para ${anterior.name}` : 'Primeiro ambiente'}>{nova ? ic('volta', 20) : '◀'}</button>
                 <div className="onde-texto">
-                  <small>📍 Você está em · ambiente {i + 1} de {v.rooms.length}</small>
+                  <small>{e('📍 ')}Você está em · ambiente {i + 1} de {v.rooms.length}</small>
                   <strong>{amb.name}</strong>
-                  <small>{amb.situacao ? `${COR[amb.situacao]} ${amb.situacao}` : '⚪ Diga como está'} · {fotosAmb.length} {fotosAmb.length === 1 ? 'foto' : 'fotos'}{pronto ? ' · ✅ pronto' : ''}</small>
+                  <small>{amb.situacao ? `${e(COR[amb.situacao] + ' ')}${amb.situacao}` : e('⚪ ') + 'Diga como está'} · {fotosAmb.length} {fotosAmb.length === 1 ? 'foto' : 'fotos'}{pronto ? (nova ? ' · pronto' : ' · ✅ pronto') : ''}</small>
                 </div>
-                <button className="seta" onClick={() => irPara(proximo ? proximo.id : '')} aria-label={proximo ? `Ir para ${proximo.name}` : 'Outro ambiente'}>{proximo ? '▶' : '＋'}</button>
+                <button className="seta" onClick={() => irPara(proximo ? proximo.id : '')} aria-label={proximo ? `Ir para ${proximo.name}` : 'Outro ambiente'}>{proximo ? (nova ? ic('seta', 20) : '▶') : '＋'}</button>
               </div>
               <details className="amb-opcoes">
                 <summary>Renomear ou remover este ambiente</summary>
@@ -227,12 +249,12 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
                 <div className="botoes-situacao" role="group" aria-label="Situação do ambiente">
                   {SITUACOES.map((b) => (
                     <button key={b.s} className={`sit ${b.c}${amb.situacao === b.s ? ' marcado' : ''}`} aria-pressed={amb.situacao === b.s}
-                      onClick={() => trocarAmbiente({ ...amb, situacao: amb.situacao === b.s ? undefined : b.s })}>{b.t}</button>
+                      onClick={() => trocarAmbiente({ ...amb, situacao: amb.situacao === b.s ? undefined : b.s })}>{nova ? <><i className="nv-ponto" aria-hidden="true" />{b.s}</> : b.t}</button>
                   ))}
                 </div>
                 {amb.situacao === 'Péssimo' && (
                   <div className={'categoria-bloco' + (falta('c:' + amb.id) ? ' falta' : '')}>
-                    <p className="rotulo">🚨 Qual é o problema principal?</p>
+                    <p className="rotulo">{ic('alerta', 16)}{e('🚨 ')}Qual é o problema principal?</p>
                     {falta('c:' + amb.id) && <em className="falta-msg">Escolha a categoria para concluir</em>}
                     <div className="chips quebra" role="group" aria-label="Categoria do problema">
                       {CATEGORIAS_PROBLEMA.map((c) => <button key={c} className={'chip' + (amb.categoria_problema === c ? ' ativo pessimo' : '')}
@@ -253,7 +275,7 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
               <div className={'fotos-amb' + (falta('f:' + amb.id) ? ' falta' : '')}>
                 <div className="grupo-topo">
                   <h3>Fotos de {amb.name} <small>{fotosAmb.length}</small></h3>
-                  {botaoFoto({ roomId: amb.id }, '📷 Adicionar foto', '')}
+                  {botaoFoto({ roomId: amb.id }, <>{ic('camera', 16)}{e('📷 ')}Adicionar foto</>, '')}
                 </div>
                 {falta('f:' + amb.id) && <em className="falta-msg">Anexe pelo menos uma foto para concluir</em>}
                 <p className="dica">Fotos opcionais. Cada foto sai com data, hora, escola e GPS. Evite fotografar o rosto de alunos.</p>
@@ -262,7 +284,7 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
 
               <div className="obs-amb observacoes">
                 <div className="grupo-topo">
-                  <h3>💬 Observações de {amb.name} <small>{observacoes.filter((o) => o.room === amb.id).length}</small></h3>
+                  <h3>{e('💬 ')}Observações de {amb.name} <small>{observacoes.filter((o) => o.room === amb.id).length}</small></h3>
                   <button onClick={() => novaObs(amb.id)}>＋ Observação</button>
                 </div>
                 <p className="dica">Opcional. Ex.: o que um funcionário relatou sobre este ambiente.</p>
@@ -281,7 +303,7 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
         {/* Observações: o que funcionários, agentes ou gestores relataram na visita */}
         <section className="panel observacoes">
           <div className="grupo-topo">
-            <h2 className="passo">💬 Observações gerais da visita <small>{observacoes.filter((o) => !o.room).length}</small></h2>
+            <h2 className="passo">{e('💬 ')}Observações gerais da visita <small>{observacoes.filter((o) => !o.room).length}</small></h2>
             <button className="primary" onClick={() => novaObs()}>＋ Observação geral</button>
           </div>
           <p className="dica">Opcional. Registre outras demandas e situações da escola, relatadas pela direção, professores ou funcionários. Crie quantas quiser e remova quando não precisar mais.</p>
@@ -289,10 +311,10 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
         </section>
 
         <div className="barra-final no-print">
-          <button className="barra-onde" onClick={() => irPara(abertoAmb)}>{atual ? <>📍 Você está em <b>{atual.name}</b></> : <>📍 Escolha o ambiente acima</>}</button>
-          {atual ? botaoFoto({ roomId: atual.id }, '📷 Foto') : <button disabled>📷 Foto</button>}
+          <button className="barra-onde" onClick={() => irPara(abertoAmb)}>{ic('pin', 16)}{atual ? <>{e('📍 ')}Você está em <b>{atual.name}</b></> : <>{e('📍 ')}Escolha o ambiente acima</>}</button>
+          {atual ? botaoFoto({ roomId: atual.id }, <>{ic('camera', 16)}{e('📷 ')}Foto</>) : <button disabled>{ic('camera', 16)}{e('📷 ')}Foto</button>}
           <button disabled={!pendente} onClick={salvar}>Salvar</button>
-          <button className="primary" onClick={concluir}>✓ Terminar<span className="so-pc"> vistoria</span></button>
+          <button className="primary" onClick={concluir}>{nova ? ic('check', 16) : '✓ '}Terminar<span className="so-pc"> vistoria</span></button>
         </div>
       </fieldset>
     </div>
