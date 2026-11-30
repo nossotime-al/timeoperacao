@@ -32,6 +32,7 @@ import { Chamados, type PreChamado } from './Chamados'
 import { fotosDoAmbiente, modulosDe, telaInspecaoDe, ORGAO_ESCOLHE_TELA, type TelaInspecao } from './lib/modelo'
 import { Instalar } from './Instalar'
 import { Painel, type SecaoPainel } from './Painel'
+import { usarFixados } from './Fixados'
 import { ESTILOS_RELATORIO, Relatorio, type EstiloRelatorio } from './Relatorio'
 import { compactar, problemasDaRede, ranking, resumir } from './lib/analise'
 import { DRIVE_LIGADO, carregarArquivosRelatorio, enviarAoDrive, enviarFoto, arquivosNoDrive, enviandoAgora, jaNoDrive, salvarArquivosRelatorio, type ArquivosRelatorio } from './lib/drive'
@@ -122,6 +123,7 @@ export default function App() {
   }
   const [tela, setTela] = useState<Tela>((location.hash.slice(1) as Tela) || (ehClassico() ? 'inicio' : 'mesa'))
   const [secaoPainel, setSecaoPainel] = useState<SecaoPainel>('ranking')
+  const fixados = usarFixados(perfil?.id)
   const [aberta, setAberta] = useState<Vistoria | null>(null)
   const [relatorioId, setRelatorioId] = useState('')
   const [confirmarGerar, setConfirmarGerar] = useState(false)
@@ -846,7 +848,7 @@ export default function App() {
               salvar={() => void executar(async () => { await gravar(aberta); setPendente(false); setAviso('Vistoria salva.') })} />
           ) :
 
-          tela === 'painel' ? <Painel unidades={unidades} vistorias={vistorias} historico={historico}
+          tela === 'painel' ? <Painel uid={perfil?.id} fixados={fixados} abrirFixado={(t, sec) => { if (sec) setSecaoPainel(sec as SecaoPainel); ir(t as Tela) }} unidades={unidades} vistorias={vistorias} historico={historico}
             historicoDesde={historicoAte} pedirHistorico={baixarHistorico} secao={secaoPainel} mudarSecao={setSecaoPainel} abrirRelatorio={(id) => { setRelatorioId(id); ir('relatorios') }} iniciar={(u) => abrir(u)} /> :
 
           tela === 'relatorios' ? (

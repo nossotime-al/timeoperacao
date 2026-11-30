@@ -243,3 +243,9 @@ header button.ir-inicio{margin-right:auto}
 .k-falta em,.k-critica em,.k-imediata em,.k-boa em{font-style:normal;text-decoration:none;display:inline-block;margin-top:8px;padding:4px 12px;border-radius:99px;background:#eef3fb;color:#2f6fd6;font-size:14px;font-weight:600}
 .k-critica strong{color:#b3261e}.k-imediata strong{color:#b26a00}.k-boa strong{color:#1e7a4a}
 .secao-btn{text-decoration:none}
+/* Fixar no meu painel */
+.btn-fixar{border:1px solid var(--ln,#dfe6f0);background:#fff;color:#2f6fd6;border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.btn-fixar.on{background:#2f6fd6;color:#fff;border-color:#2f6fd6}
+.fixar-linha{display:flex;justify-content:flex-end;margin:6px 0}
+.meu-painel-lista{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.meu-painel-lista button{width:100%;text-align:left;border:1px solid #dfe6f0;background:#fff;border-radius:12px;padding:10px 12px;font:inherit;cursor:pointer}

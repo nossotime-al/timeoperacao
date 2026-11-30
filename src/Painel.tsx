@@ -4,13 +4,15 @@ import { dataBR, type Unidade, type VisitaAntiga, type Vistoria } from './lib/mo
 import { Campo } from './ui'
 import { definirNumeros } from './Atualizar'
 import { MapaCalor } from './MapaCalor'
+import { BotaoFixar, MeuPainel, type Fixado } from './Fixados'
 
 export type SecaoPainel = 'visitadas' | 'ranking' | 'problemas' | 'imediatas' | 'distritos' | 'mapa' | 'sem'
 
 /** Painel da rede: piores unidades, problemas mais frequentes e situação por distrito. */
-export function Painel({ unidades, vistorias, historico = [], historicoDesde = '', pedirHistorico, abrirRelatorio, secao, mudarSecao, iniciar }: {
+export function Painel({ uid, fixados = {}, abrirFixado, unidades, vistorias, historico = [], historicoDesde = '', pedirHistorico, abrirRelatorio, secao, mudarSecao, iniciar }: {
   unidades: Unidade[]; vistorias: Vistoria[]; historico?: VisitaAntiga[]; historicoDesde?: string; pedirHistorico?: (tudo: boolean) => void; abrirRelatorio: (id: string) => void; secao: SecaoPainel; mudarSecao: (s: SecaoPainel) => void
   iniciar: (u: Unidade) => void
+  uid?: string; fixados?: Record<string, Fixado>; abrirFixado?: (tela: string, secao?: string) => void
 }) {
   const [distrito, setDistrito] = useState('')
   const [de, setDe] = useState('')
@@ -57,6 +59,7 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
     ['sem', '', 'Faltam', semVistoria.length],
   ]
 
+  const fix = (id: string, titulo: string) => <BotaoFixar uid={uid} id={id} titulo={titulo} tela="painel" secao={secao} fixados={fixados} />
   return (
     <>
       <div className="heading painel-topo"><div>
@@ -90,6 +93,7 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
         ))}
       </div>
 
+      <div className="fixar-linha">{fix(`secao-${secao}`, `Painel · ${SECOES.find((x) => x[0] === secao)?.[2] ?? ''}`)}</div>
       {secao === 'mapa' ? <MapaCalor unidades={unidades} vistorias={recorte} distrito={distrito} abrirRelatorio={abrirRelatorio} /> : !linhas.length && secao !== 'sem' && secao !== 'distritos' && secao !== 'visitadas' ? <div className="panel"><p>Ainda não há vistorias concluídas neste recorte. O painel se monta sozinho conforme as vistorias forem concluídas.</p></div> : (
         <>
           {secao === 'visitadas' && (
