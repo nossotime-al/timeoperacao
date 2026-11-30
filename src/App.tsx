@@ -627,6 +627,8 @@ export default function App() {
         <svg className="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7" /><path d="M6 10v10h12V10" /></svg><span>Início</span>
       </button>}
       <BotaoAtualizar className="quiet" />
+      {/* Nova x antiga na barra de cima, em todas as telas (antes só aparecia dentro da inspeção) */}
+      {permTela === 'ambas' && <TrocaTela valor={telaVista} mudar={(t) => { guardarTelaVista(t); setTelaVista(t) }} />}
       <AvisoVersao />
       {!DEMO && <AvisoOffline aoEnviar={() => void recarregar()} />}
       {guiaIos && <GuiaIphone nome={'Nosso Time ' + (marcaNome || nomeDaMarca(CFG.secretaria))} fechar={() => setGuiaIos(false)} />}
@@ -830,9 +832,6 @@ export default function App() {
           {erro && <div role="alert" className="error toast" onClick={() => setErro('')}>⚠️ {erro}<small>Toque para fechar</small></div>}
           {aviso && <div role="status" className="notice toast" onClick={() => setAviso('')}>{aviso}</div>}
 
-          {permTela === 'ambas' && !(usaFoco && !focoAtivo) && (tela === 'vistoria' ? Boolean(aberta && unidadeAberta) : !['acessos', 'escolas', 'mesa', 'chamados', 'painel', 'relatorios'].includes(tela)) && (
-            <TrocaTela valor={telaVista} mudar={(t) => { guardarTelaVista(t); setTelaVista(t) }} />
-          )}
           {tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} aoMudarLogo={setLogoUrl} /> :
           tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
           usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length}
