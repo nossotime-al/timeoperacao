@@ -279,6 +279,10 @@ export async function temFotosLocais(v: Vistoria): Promise<boolean> {
 export async function limparFotosAntigas(vistorias: Vistoria[]) {
   const limite = Date.now() - 24 * 3600e3
   try {
-    for (const v of vistorias) if (v.status === 'completed' && v.updated_at && Date.parse(v.updated_at) < limite) await apagarFotosLocais(v)
+    for (const v of vistorias) {
+      if (v.status !== 'completed' || !v.updated_at || Date.parse(v.updated_at) >= limite) continue
+      // só apaga a cópia do aparelho se TODAS as fotos já estão na nuvem (marca drive); uma foto sem envio fica guardada
+      if (fotosDa(v).every((m) => Boolean(m.drive))) await apagarFotosLocais(v)
+    }
   } catch { /* limpeza nunca atrapalha o uso */ }
 }
