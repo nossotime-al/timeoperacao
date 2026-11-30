@@ -184,6 +184,14 @@ export default function App() {
     if (!focoAtivo) return
     if (focoAtivo !== 'insp' && tela !== 'chamados' && (classico || tela !== 'mesa')) ir(classico ? 'chamados' : 'mesa')
   }, [focoAtivo, tela, classico]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Ao ENTRAR numa tarefa, começa na tela inicial dela (30/11): antes, quem vinha de Abrir/Resolver chamados
+  // e tocava em Inspeção continuava na tela 'chamados' guardada, e às vezes abria a tela de chamados no lugar da inspeção.
+  const focoAnterior = useRef(focoAtivo)
+  useEffect(() => {
+    if (focoAnterior.current === focoAtivo) return
+    focoAnterior.current = focoAtivo
+    if (focoAtivo === 'insp') ir('inicio')
+  }, [focoAtivo]) // eslint-disable-line react-hooks/exhaustive-deps
   const bloqueada = aberta?.status === 'completed' && !DEMO && !admin
   // Tela de inspeção nova x antiga (30/11): só a SEMED escolhe por pessoa; os outros clientes usam sempre a nova.
   // Demonstração: ?tela=nova|antiga|ambas (sem isso, na SEMED mostra as duas).
