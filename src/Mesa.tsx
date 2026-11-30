@@ -16,6 +16,7 @@ import { definirNumeros } from './Atualizar'
 type Funcao = 'insp' | 'abrir' | 'res'
 
 const P: Record<string, ReactNode> = {
+  sirene: <><path d="M7 15a5 5 0 0 1 10 0" /><path d="M4 19h16" /><path d="M12 6v2M5.6 8.6l1.4 1.4M18.4 8.6l-1.4 1.4" /></>,
   insp: <><path d="M9 4h6v3H9z" /><path d="M15 5h3v15H6V5h3" /><path d="m9 13 2 2 4-4" /></>,
   abrir: <><circle cx="12" cy="12" r="8.5" /><path d="M12 8v8M8 12h8" /></>,
   res: <path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.6-.6-.6-2.6z" />,

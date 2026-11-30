@@ -72,8 +72,8 @@ export function InicioInspecaoNova(p: Props) {
   const atalhos: { ic: string; t: string; n: string; e: string; ir: () => void; cor: string; destaque?: boolean; alerta?: boolean }[] = [
     { ic: 'insp', t: 'Nova vistoria', cor: '#2f6fd6', n: String(unidades.length), e: 'Escolher a unidade e começar', ir: () => p.ir('unidades'), destaque: true },
     { ic: 'trofeu', t: 'Ranking', cor: '#d99a1e', n: String(rank.filter((l) => l.resumo.nivel.nome === 'Péssima').length), e: 'Unidades em pior situação (péssimas)', ir: () => p.abrirPainel('ranking') },
-    { ic: 'alerta', t: 'Principais problemas', cor: '#e0712b', n: String(p.problemasRede), e: 'Ambientes com mais problemas na rede', ir: () => p.abrirPainel('problemas') },
-    { ic: 'alerta', t: 'Ambientes péssimos', cor: '#d64545', n: String(p.imediatas), e: 'O que precisa ser resolvido primeiro', ir: () => p.abrirPainel('imediatas'), alerta: p.imediatas > 0 },
+    { ic: 'grafico', t: 'Principais problemas', cor: '#e0712b', n: String(p.problemasRede), e: 'Ambientes com mais problemas na rede', ir: () => p.abrirPainel('problemas') },
+    { ic: 'sirene', t: 'Ambientes péssimos', cor: '#d64545', n: String(p.imediatas), e: 'O que precisa ser resolvido primeiro', ir: () => p.abrirPainel('imediatas'), alerta: p.imediatas > 0 },
     { ic: 'mapa', t: 'Por região', cor: '#1a9c8c', n: String(new Set(rank.map((l) => l.unidade.district)).size) + '/' + p.distritos.length, e: 'Situação de cada região (RA)', ir: () => p.abrirPainel('distritos') },
     { ic: 'caixa', t: 'Sem vistoria', cor: '#7c5cd6', n: String(unidades.length - rank.length), e: 'Unidades que ainda não foram vistoriadas', ir: () => p.abrirPainel('sem') },
     { ic: 'res', t: 'Chamados', cor: '#0b8fb8', n: '', e: 'Problemas abertos, em andamento e resolvidos', ir: () => p.ir('chamados') },
@@ -92,6 +92,7 @@ export function InicioInspecaoNova(p: Props) {
         <h1>{p.titulo}</h1>
         <p className="nv-sub">{p.texto}</p>
         <button type="button" className="nv-avanco" onClick={() => p.abrirPainel('visitadas')}>
+          <span className="nv-anel" aria-hidden="true" style={{ '--p': Math.round((rank.length / Math.max(1, unidades.length)) * 100) } as CSSProperties}><i /></span>
           <span className="nv-avanco-t"><b>{rank.length}</b> de {unidades.length} unidades vistoriadas<Icone n="seta" t={16} /></span>
           <Barra feito={rank.length} total={unidades.length} />
         </button>

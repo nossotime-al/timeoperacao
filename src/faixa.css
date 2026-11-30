@@ -198,3 +198,19 @@ header button.ir-inicio{margin-right:auto}
 .insp-nova.fb .nv-num span{color:color-mix(in srgb,var(--c) 75%,#1b2a41)}
 @keyframes nv-pulso{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 @media (prefers-reduced-motion:reduce){.insp-nova.fb .nv-atalho.alerta .nv-atalho-ic{animation:none}}
+
+/* Mais vida no Início (30/11): ícones em cor sólida, barra de cor e anel de progresso */
+.insp-nova.fb button.nv-atalho{overflow:hidden}
+.insp-nova.fb .nv-atalho .nv-atalho-ic{background:linear-gradient(145deg,var(--c),color-mix(in srgb,var(--c) 70%,#000));color:#fff;box-shadow:0 6px 14px -6px var(--c);width:44px;height:44px}
+.insp-nova.fb .nv-atalho .nv-atalho-ic svg{width:22px;height:22px}
+.insp-nova.fb .nv-atalho::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--c),transparent)}
+.insp-nova.fb .nv-atalho.destaque .nv-atalho-ic{background:rgba(255,255,255,.22);box-shadow:none}
+.insp-nova.fb .nv-atalho-t b{font-size:.98rem}
+.insp-nova.fb .nv-atalho.alerta{animation:nv-borda 2.4s ease-in-out infinite}
+@keyframes nv-borda{0%,100%{box-shadow:var(--fb-sh)}50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 18%,transparent),var(--fb-sh)}}
+.nv-anel{position:relative;width:58px;height:58px;flex:none;display:grid;place-items:center;border-radius:50%;background:conic-gradient(#7ee0c4 calc(var(--p,0)*1%),rgba(255,255,255,.22) 0)}
+.nv-anel i{width:44px;height:44px;border-radius:50%;background:#1d4a8f}
+@media (prefers-reduced-motion:reduce){.insp-nova.fb .nv-atalho.alerta{animation:none}}
+/* Modelo 1 aprovado (30/11): contadores com a cor da função no topo e no número */
+.insp-nova.fb .nv-numeros button.nv-num{border-top:4px solid var(--c)}
+.insp-nova.fb .nv-numeros button.nv-num b{color:var(--c)}
