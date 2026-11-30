@@ -384,7 +384,7 @@ export function Chamados({ perfil, unidades, pre, limparPre, foco, local }: { pe
             <button type="button" className="fb-card ch-cta" onClick={() => setNovo(true)}>
               <span className="fb-ic"><Icone n="camera" t={24} /></span>
               <span className="fb-t"><h3>Novo chamado</h3><p>Escola, ambiente, problema e foto do antes</p></span>
-              <span className="ch-cta-bt"><Icone n="abrir" t={18} /> Abrir</span>
+              <span className="ch-cta-bt"><Icone n="abrir" t={18} /><span>Abrir</span></span>
             </button>
           )}
         </div>

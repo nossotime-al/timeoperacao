@@ -174,3 +174,13 @@ header button.ir-inicio{margin-right:auto}
 .rz.fb .rz-txt small{font-weight:400}
 .rz.fb .rz-fila+.rz-extra{margin-top:2px}
 .chamados.fb button.ch-cta{border:1px solid var(--fb-bd)}
+
+/* topo responsivo (pedido do dono 30/11): nada cortado em celular pequeno.
+   Abaixo de 360px some o nome da cidade e fica só a marca; o botão Início vira só o ícone abaixo de 330px. */
+.shell:has(.fb) header .ir-inicio{min-width:0;flex-shrink:1}
+@media (max-width:359px){.shell:has(.fb) header .marca-fb b{display:none}}
+@media (max-width:329px){header button.btn-tela-inicial span{display:none}}
+@media (max-width:650px){
+  .fb .ch-fb-hero,.fb .rz-fb-hero{margin-left:-.8rem;margin-right:-.8rem}
+  .shell:has(.fb) .foco-barra{margin-left:-.8rem;margin-right:-.8rem}
+}
