@@ -64,6 +64,7 @@ type Props = {
 export function Inicio(p: Props) {
   const v = useVariante()
   const [tela, setTela] = useState<'inicio' | 'insp'>('inicio')
+  useEffect(() => { const f = () => setTela('inicio'); addEventListener('ir-tela-inicial', f); return () => removeEventListener('ir-tela-inicial', f) }, [])
   const ativas = p.unidades.filter((u) => !u.arquivada)
   const retomar = p.rascunhos[0]
   const retomarUnidade = retomar && ativas.find((u) => u.id === retomar.unit_id)

@@ -102,3 +102,7 @@
 .insp-nova.fb .nv-unidade{border-radius:18px;box-shadow:var(--fb-sh);background:#fff}
 .insp-nova.fb :is(button,a).nv-btn{border-radius:11px}
 .insp-nova.fb :is(button,a).nv-btn.primario{background:linear-gradient(145deg,#1f5fc4,#2f7ae8)!important;border-color:transparent!important}
+
+/* botão Tela inicial, em todas as aparências */
+header button.btn-tela-inicial{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:.3rem .5rem!important;font-weight:600;font-size:.62rem;line-height:1;white-space:nowrap;min-width:0}
+header button.ir-inicio{margin-right:auto}
