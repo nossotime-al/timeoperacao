@@ -238,3 +238,8 @@ header button.ir-inicio{margin-right:auto}
 .heading.painel-topo h1,.heading.painel-topo p{color:#fff}
 .heading.painel-topo .eyebrow{color:#cfe0f5}
 .secoes .secao-btn{border-radius:99px}
+
+/* Painel: cartões-resumo sem sublinhado e sem emoji; seções com o mesmo estilo */
+.k-falta em,.k-critica em,.k-imediata em,.k-boa em{font-style:normal;text-decoration:none;display:inline-block;margin-top:8px;padding:4px 12px;border-radius:99px;background:#eef3fb;color:#2f6fd6;font-size:14px;font-weight:600}
+.k-critica strong{color:#b3261e}.k-imediata strong{color:#b26a00}.k-boa strong{color:#1e7a4a}
+.secao-btn{text-decoration:none}

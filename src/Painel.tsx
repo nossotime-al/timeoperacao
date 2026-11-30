@@ -95,7 +95,7 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
           {secao === 'visitadas' && (
           <section className="panel">
             <h2>Unidades visitadas <small>{visitadas.length} de {doDistrito.length} · {totalVisitas} {totalVisitas === 1 ? 'visita' : 'visitas'}</small></h2>
-            <p className="dica">Cada unidade pode ser visitada quantas vezes for preciso. 📄 abre o relatório completo. 🗂️ é uma visita antiga: o relatório completo já foi para o PDF e aqui fica só o resumo (situação e principais problemas).</p>
+            <p className="dica">Cada unidade pode ser visitada quantas vezes for preciso.  abre o relatório completo.  é uma visita antiga: o relatório completo já foi para o PDF e aqui fica só o resumo (situação e principais problemas).</p>
             {!visitadas.length ? <p>Nenhuma vistoria concluída neste recorte ainda.</p> : (
               <ul className="lista-visitadas">{visitadas.map(({ u, visitas }) => (
                 <li key={u.id}>
@@ -103,26 +103,26 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
                   <div className="datas">{visitas.map((v) => v.antiga ? (
                     v.antiga.summary.pdf ? (
                       <a key={v.id} className="data-antiga" href={v.antiga.summary.pdf} target="_blank" rel="noopener noreferrer" title="Abrir o PDF">
-                        📄 {dataBR(v.inspected_on)}{v.antiga.summary.nivel ? <small>{v.antiga.summary.nivel}</small> : null}<small>PDF</small></a>
+                         {dataBR(v.inspected_on)}{v.antiga.summary.nivel ? <small>{v.antiga.summary.nivel}</small> : null}<small>PDF</small></a>
                     ) : <span key={v.id} className="data-antiga" title={`Resumo guardado: ${v.antiga.summary.problemas ?? 0} problema(s)${v.antiga.summary.principais?.length ? ' · ' + v.antiga.summary.principais.join(', ') : ''}`}>
-                      🗂️ {dataBR(v.inspected_on)}{v.antiga.summary.nivel ? <small>{v.antiga.summary.nivel}</small> : null}{v.inspector ? <small>{v.inspector.split(' ')[0]}</small> : null}</span>
+                       {dataBR(v.inspected_on)}{v.antiga.summary.nivel ? <small>{v.antiga.summary.nivel}</small> : null}{v.inspector ? <small>{v.inspector.split(' ')[0]}</small> : null}</span>
                   ) : (
-                    <button key={v.id} onClick={() => abrirRelatorio(v.id)} title={`Relatório de ${dataBR(v.inspected_on)}`}>📄 {dataBR(v.inspected_on)}{v.inspector ? <small>{v.inspector.split(' ')[0]}</small> : null}</button>
+                    <button key={v.id} onClick={() => abrirRelatorio(v.id)} title={`Relatório de ${dataBR(v.inspected_on)}`}> {dataBR(v.inspected_on)}{v.inspector ? <small>{v.inspector.split(' ')[0]}</small> : null}</button>
                   ))}<button className="nova" onClick={() => iniciar(u)}>＋ Nova visita</button></div>
                 </li>
               ))}</ul>
             )}
             {pedirHistorico && historicoDesde && historicoDesde !== 'tudo' && (
-              <button className="ver-faltam" onClick={() => pedirHistorico(true)}>🗂️ Mostrando visitas antigas desde {dataBR(historicoDesde)} · ver também as mais antigas</button>
+              <button className="ver-faltam" onClick={() => pedirHistorico(true)}> Mostrando visitas antigas desde {dataBR(historicoDesde)} · ver também as mais antigas</button>
             )}
-            {semVistoria.length > 0 && <button className="ver-faltam" onClick={() => mudarSecao('sem')}>📭 Faltam {semVistoria.length} {semVistoria.length === 1 ? 'unidade' : 'unidades'}: ver quais</button>}
+            {semVistoria.length > 0 && <button className="ver-faltam" onClick={() => mudarSecao('sem')}> Faltam {semVistoria.length} {semVistoria.length === 1 ? 'unidade' : 'unidades'}: ver quais</button>}
           </section>
           )}
           {secao === 'ranking' && (
             <section className="panel">
             <h2>Ranking: da pior para a melhor</h2>
             <div className="chips filtro-nivel" role="group" aria-label="Filtrar por classificação">
-              {[['', 'Todas', linhas.length], ['Péssima', '🔴 Péssimas', pessimas], ['Regular', '🟡 Regulares', regulares], ['Boa', '🟢 Boas', boas]].map(([n, t, q]) => (
+              {[['', 'Todas', linhas.length], ['Péssima', ' Péssimas', pessimas], ['Regular', ' Regulares', regulares], ['Boa', ' Boas', boas]].map(([n, t, q]) => (
                 <button key={String(n)} className={'chip' + (nivel === n ? ' ativo' : '')} aria-pressed={nivel === n} onClick={() => setNivel(String(n))}>{t} <small>{q}</small></button>
               ))}
             </div>
@@ -146,7 +146,7 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
                     <div className="r-topo"><strong>{l.unidade.name}</strong><span className={'nivel ' + l.resumo.nivel.classe}>{l.resumo.nivel.nome}</span></div>
                     <i className="barra"><b className={l.resumo.nivel.classe} style={{ width: `${Math.max(3, l.resumo.pontos)}%` }} /></i>
                     <p>Região {l.unidade.district} · {l.unidade.kind} · vistoria de {dataBR(l.vistoria.inspected_on)} · índice <strong>{l.resumo.pontos}</strong> ·
-                      {' '}🔴 {l.resumo.pessimos} · 🟡 {l.resumo.regulares} · 🟢 {l.resumo.bons} ambiente(s)</p>
+                      {' '} {l.resumo.pessimos} ·  {l.resumo.regulares} ·  {l.resumo.bons} ambiente(s)</p>
                   </div>
                   <button className="no-print" onClick={(e) => { e.stopPropagation(); abrirRelatorio(l.vistoria.id) }}>Relatório</button>
                 </li>
@@ -165,7 +165,7 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
                   <div className="r-topo"><strong>{p.item}</strong><span className="badge">{p.unidades.size} unidade(s)</span></div>
                   <i className="barra"><b style={{ width: `${(p.unidades.size / Math.max(1, linhas.length)) * 100}%` }} /></i>
                   {p.impacto && <p className="p-impacto"><span>O que causa:</span> {p.impacto}</p>}
-                  <small>🔴 péssimo em {p.respostas['Péssimo'] ?? 0} · 🟡 regular em {p.respostas['Regular'] ?? 0}</small>
+                  <small> péssimo em {p.respostas['Péssimo'] ?? 0} ·  regular em {p.respostas['Regular'] ?? 0}</small>
                 </article>
               ))}
             </div>
@@ -216,7 +216,7 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
             <h2>Faltam vistoriar <small>{semVistoria.length} de {doDistrito.length}</small></h2>
             {!semVistoria.length ? <p>Todas as unidades já foram vistoriadas.</p> : (<>
               <p className="dica">Toque na unidade para começar a vistoria.</p>
-              <ul className="lista-sem">{semVistoria.map((u) => <li key={u.id}><button onClick={() => iniciar(u)}><b>{u.name}</b><small>Região {u.district} · {u.kind}</small><span>📝 Começar vistoria</span></button></li>)}</ul>
+              <ul className="lista-sem">{semVistoria.map((u) => <li key={u.id}><button onClick={() => iniciar(u)}><b>{u.name}</b><small>Região {u.district} · {u.kind}</small><span> Começar vistoria</span></button></li>)}</ul>
             </>
             )}
           </section>
