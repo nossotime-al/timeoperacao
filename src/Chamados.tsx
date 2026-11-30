@@ -372,7 +372,6 @@ export function Chamados({ perfil, unidades, pre, limparPre, foco, local }: { pe
       <div className={'chamados ch-foco ch-abrir' + (faixa ? ' fb' : '')}>
         {folha}
         <div className="fb-hero ch-fb-hero">
-          <p className="fb-data">{local}</p>
           <h2>Abrir <b>chamado</b></h2>
           <p>Viu um problema? Registre com foto e acompanhe aqui até ser resolvido.</p>
           <div className="fb-resumo">
