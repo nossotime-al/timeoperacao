@@ -219,3 +219,16 @@ header button.ir-inicio{margin-right:auto}
 .inicio.fb .fb-fn::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
 .inicio.fb .fb-fn .fb-ic{background:linear-gradient(145deg,var(--c),color-mix(in srgb,var(--c) 62%,#000))!important;color:#fff!important;box-shadow:0 10px 18px -10px var(--c)}
 .inicio.fb .fb-fn .fb-ft{color:var(--c)}
+
+/* Destaque "Em visita agora" (pedido do dono 30/11): quem está em visita aparece em um bloco verde à parte */
+.nv-visita-destaque{padding:0;overflow:hidden;border-radius:20px;border:1px solid #bfe7cf;background:#fff;box-shadow:0 8px 22px -12px #1f7a4a66}
+.nv-visita-topo{display:flex;align-items:center;gap:10px;margin:0;padding:12px 16px;background:linear-gradient(120deg,#1f7a4a,#2e9e5b);color:#fff;font-size:.95rem}
+.nv-visita-topo b{margin-left:auto;background:#ffffff30;border-radius:99px;padding:2px 10px;font-size:.85rem}
+.nv-visita-luz{width:10px;height:10px;border-radius:50%;background:#b8ffd3;box-shadow:0 0 0 0 #b8ffd3;animation:nv-luz 1.6s infinite}
+@keyframes nv-luz{0%{box-shadow:0 0 0 0 #b8ffd1cc}100%{box-shadow:0 0 0 10px transparent}}
+.nv-visita-corpo{display:grid;gap:8px;padding:12px}
+.nv-visita-corpo .nv-vazio{margin:0;color:#5a6b82}
+.nv-visita-item{display:flex;align-items:center;gap:12px;margin:0;padding:10px 12px;border-radius:14px;background:#f1faf5}
+.nv-visita-avatar{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;background:linear-gradient(145deg,#2e9e5b,#1f7a4a)}
+.nv-visita-txt{display:grid;min-width:0}.nv-visita-txt b{font-size:.95rem;color:#14361f}.nv-visita-txt small{color:#4b6b57;font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nv-visita-hora{margin-left:auto;font-size:.75rem;font-weight:600;color:#1f7a4a;white-space:nowrap}

@@ -125,12 +125,16 @@ export function InicioInspecaoNova(p: Props) {
         </section>
       )}
 
-      <section className="nv-bloco em-visita-lista">
-        <h2 className="nv-rot"><i className="nv-ponto bom" aria-hidden="true" />Em visita agora <small>{p.emVisita.length}</small></h2>
-        <div className="nv-lista">
+      <section className="nv-bloco em-visita-lista nv-visita-destaque">
+        <h2 className="nv-visita-topo"><span className="nv-visita-luz" aria-hidden="true" />Em visita agora <b>{p.emVisita.length}</b></h2>
+        <div className="nv-visita-corpo">
           {!p.emVisita.length && <p className="nv-vazio">Ninguém em visita neste momento.</p>}
           {p.emVisita.map((x) => (
-            <p key={x.id} className="nv-linha nv-linha-txt"><b>{x.inspector || 'Vistoriador'}</b><small>{nome(x)?.name} · desde {hora(x)}</small></p>
+            <p key={x.id} className="nv-visita-item">
+              <span className="nv-visita-avatar" aria-hidden="true">{(x.inspector || 'V').trim()[0].toUpperCase()}</span>
+              <span className="nv-visita-txt"><b>{x.inspector || 'Vistoriador'}</b><small>{nome(x)?.name}</small></span>
+              <span className="nv-visita-hora">desde {hora(x)}</span>
+            </p>
           ))}
         </div>
       </section>
