@@ -599,6 +599,12 @@ export default function App() {
         <img src={(sessao && logoUrl) || logoNossoTime} alt={sessao && logoUrl ? CFG.orgao_logo_alt : 'Nosso Time'} onError={(e) => { e.currentTarget.src = logoNossoTime }} />
         <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Operação'}</b><small>{sessao ? `Nosso Time ${marcaNome || nomeDaMarca(CFG.secretaria)} · Operação` : 'Inspeção'}</small></span>
       </button>
+      {/* botão Início visível em todas as telas (pedido do dono 30/11: a logo sozinha o usuário não identifica) */}
+      {sessao && <button type="button" className="quiet btn-inicio no-print" title="Tela inicial" aria-label="Ir para a tela inicial"
+        onClick={() => { setMenuAberto(false); if (focoAtivo) sairDaTarefa(); else ir(classico ? (soChamados ? 'chamados' : 'inicio') : 'mesa') }}>
+        <svg className="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <span>Início</span>
+      </button>}
       <BotaoAtualizar className="quiet" />
       <AvisoVersao />
       {!DEMO && <AvisoOffline aoEnviar={() => void recarregar()} />}

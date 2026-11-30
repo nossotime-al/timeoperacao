@@ -498,3 +498,6 @@ button:active, a.btn:active, [role="button"]:active, li.clicavel:active, tr.clic
 header button.ir-inicio{margin-left:0;display:flex;align-items:center;gap:.8rem;background:none;border:0;padding:0;border-radius:8px;color:inherit;font:inherit;text-align:left;min-width:0}
 header button.ir-inicio:disabled{cursor:default;opacity:1}
 header button.ir-inicio:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+/* Botão Início no topo (30/11): ícone de casa + texto, sempre visível */
+header button.btn-inicio{display:inline-flex;align-items:center;gap:5px;margin-left:auto;padding:6px 10px;font-size:13px;font-weight:650;white-space:nowrap;min-height:34px}
+header button.btn-inicio + *{margin-left:0}
