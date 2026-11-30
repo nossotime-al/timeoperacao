@@ -9,6 +9,8 @@ import { carimbar, localizacao } from './lib/imagem'
 import { DEMO, DEMO_MODS, traduzirErro } from './lib/firebase'
 import { definirNumeros } from './Atualizar'
 import { Resolucao } from './Resolucao'
+import { Icone } from './Mesa'
+import { varianteInicio } from './Inicio'
 import { BotaoRelatorio, relatorioChamados } from './RelatorioGeral'
 
 /*
@@ -295,7 +297,9 @@ export function exemplos(): Chamado[] {
   ]
 }
 
-export function Chamados({ perfil, unidades, pre, limparPre }: { perfil: Perfil | null; unidades: Unidade[]; pre?: PreChamado | null; limparPre: () => void }) {
+export function Chamados({ perfil, unidades, pre, limparPre, foco, local }: { perfil: Perfil | null; unidades: Unidade[]; pre?: PreChamado | null; limparPre: () => void
+  /** tarefa escolhida na tela inicial: 'abrir' mostra só abrir chamado; 'res' mostra só resolver (pedido do dono 30/11) */
+  foco?: 'abrir' | 'res'; local?: string }) {
   const [lista, setLista] = useState<Chamado[] | null>(DEMO ? exemplos() : null)
   const [aba, setAba] = useState<Aba>('aberto')
   const [novo, setNovo] = useState(false)
@@ -344,6 +348,61 @@ export function Chamados({ perfil, unidades, pre, limparPre }: { perfil: Perfil 
       <button role="tab" aria-selected={visao === 'lista'} className={visao === 'lista' ? 'on' : ''} onClick={() => setVisao('lista')}>Todos</button>
     </div>
   )
+  const faixa = varianteInicio() === 'm1'
+  // ---------- só RESOLVER (entrou por "Resolver chamados"): sem "Todos", sem abrir chamado
+  if (foco === 'res') return (
+    <div className="chamados ch-foco">
+      {aviso && <p className="panel aviso-ok" onClick={() => setAviso('')}>{aviso}</p>}
+      {lista === null ? <p className="dica">Carregando…</p> : <Resolucao lista={visiveis} uid={perfil?.id} abrir={(c) => setAberto(c.id)} aviso={setAviso}
+        faixa={faixa ? { local: local || '' } : undefined}
+        extra={<BotaoRelatorio gerar={(d) => relatorioChamados(visiveis, d, 'Resolução de chamados', perfil?.name || perfil?.email)} />} />}
+      {folha}
+    </div>
+  )
+  // ---------- só ABRIR (entrou por "Abrir chamado"): só os chamados que a pessoa abriu
+  if (foco === 'abrir') {
+    const meus = (lista ?? []).filter((c) => c.aberto_por === perfil?.id || DEMO)
+    const rm = resumoChamados(meus)
+    const daAbaMeus = meus.filter((c) => c.status === aba)
+    const listaAba = aba === 'resolvido' ? daAbaMeus.sort((a, b) => (b.resolvido_em ?? 0) - (a.resolvido_em ?? 0)) : ordenarFila(daAbaMeus)
+    return (
+      <div className={'chamados ch-foco ch-abrir' + (faixa ? ' fb' : '')}>
+        {folha}
+        <div className="fb-hero ch-fb-hero">
+          <p className="fb-data">{local}</p>
+          <h2>Abrir <b>chamado</b></h2>
+          <p>Viu um problema? Registre com foto e acompanhe aqui até ser resolvido.</p>
+          <div className="fb-resumo">
+            <span><b>{rm.abertos}</b><small>esperando</small></span>
+            <span><b>{rm.andamento}</b><small>sendo feitos</small></span>
+            <span><b>{rm.resolvidos}</b><small>resolvidos</small></span>
+          </div>
+        </div>
+        <div className="fb-sobe ch-sobe">
+          {aviso && <p className="fb-card ch-aviso" onClick={() => setAviso('')}><Icone n="check" t={18} /> {aviso}</p>}
+          {novo ? <div className="fb-card ch-novo"><NovoChamado unidades={unidades} pre={pre ?? undefined} fechar={fecharNovo} /></div> : (
+            <button type="button" className="fb-card ch-cta" onClick={() => setNovo(true)}>
+              <span className="fb-ic"><Icone n="camera" t={24} /></span>
+              <span className="fb-t"><h3>Novo chamado</h3><p>Escola, ambiente, problema e foto do antes</p></span>
+              <span className="ch-cta-bt"><Icone n="abrir" t={18} /> Abrir</span>
+            </button>
+          )}
+        </div>
+        <div className="ch-sec"><span>Meus chamados</span><BotaoRelatorio gerar={(d) => relatorioChamados(meus, d, 'Meus chamados', perfil?.name || perfil?.email)} /></div>
+        <div className="ch-abas" role="tablist">
+          {([['aberto', 'Esperando', rm.abertos], ['andamento', 'Sendo feitos', rm.andamento], ['resolvido', 'Resolvidos', rm.resolvidos]] as const).map(([a, t, n]) => (
+            <button key={a} role="tab" aria-selected={aba === a} className={aba === a ? 'on' : ''} onClick={() => setAba(a)}>{t} <b>{n}</b></button>
+          ))}
+        </div>
+        {lista === null && <p className="dica">Carregando…</p>}
+        {lista && !listaAba.length && <div className="fb-card ch-vazio"><Icone n={aba === 'resolvido' ? 'check' : 'caixa'} t={22} /><span>{aba === 'resolvido' ? 'Nenhum chamado seu foi resolvido ainda.' : aba === 'andamento' ? 'Nenhum chamado seu está sendo feito agora.' : 'Nenhum chamado seu esperando. Tudo em dia.'}</span></div>}
+        <div className="ch-lista">
+          {listaAba.map((c) => <Cartao key={c.id} c={c} perfil={perfil} admin={admin} equipe={equipe} aviso={setAviso} />)}
+        </div>
+      </div>
+    )
+  }
+
   if (mods.resolver && visao === 'resolver') return (
     <div className="chamados">
       {aviso && <p className="panel aviso-ok" onClick={() => setAviso('')}>{aviso}</p>}

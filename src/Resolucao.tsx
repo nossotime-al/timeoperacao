@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { atrasado, emAberto, iniciar, ordenarFila, type Chamado } from './lib/chamados'
 import { traduzirErro } from './lib/firebase'
+import { Icone } from './Mesa'
 
 /*
  * Painel de Resolução de Chamados (quem RESOLVE). O dono aprovou os 3 modelos (29/11):
@@ -50,11 +51,13 @@ function fila(lista: Chamado[], uid?: string) {
   return ordenarFila(meus.length ? meus : abertos)
 }
 
-type P = { lista: Chamado[]; uid?: string; abrir: (c: Chamado) => void; aviso: (m: string) => void; extra?: ReactNode }
+type P = { lista: Chamado[]; uid?: string; abrir: (c: Chamado) => void; aviso: (m: string) => void; extra?: ReactNode
+  /** Modelo B · Faixa azul (30/11): faixa azul com título e números no topo */
+  faixa?: { local: string } }
 
 export function Resolucao(p: P) {
   const m = useModelo()
-  return m === 'B' ? <ModeloB {...p} /> : m === 'C' ? <ModeloC {...p} /> : <ModeloA {...p} />
+  return p.faixa ? <ModeloA {...p} /> : m === 'B' ? <ModeloB {...p} /> : m === 'C' ? <ModeloC {...p} /> : <ModeloA {...p} />
 }
 
 function Numeros({ lista, uid }: { lista: Chamado[]; uid?: string }) {
@@ -80,34 +83,41 @@ function Feitos({ lista, abrir }: { lista: Chamado[]; abrir: (c: Chamado) => voi
   if (!feitos.length) return null
   return (
     <section id="rz-feitos" className="rz-feitos">
-      <h3>✅ Resolvidos por último</h3>
-      {feitos.map((c) => <button key={c.id} className="rz-linha" onClick={() => abrir(c)}><b>{c.unidade_nome}</b><span>{c.ambiente} · {c.resolvido_por_nome}</span><i>›</i></button>)}
+      <h3><Icone n="check" t={16} /> Resolvidos por último</h3>
+      {feitos.map((c) => <button key={c.id} className="rz-linha" onClick={() => abrir(c)}><b>{c.unidade_nome}</b><span>{c.ambiente} · {c.resolvido_por_nome}</span><Icone n="seta" t={16} /></button>)}
     </section>
   )
 }
 
 /* ---------------------------------------------------------------- A · Três faixas */
-function ModeloA({ lista, uid, abrir, aviso, extra }: P) {
+function ModeloA({ lista, uid, abrir, aviso, extra, faixa }: P) {
   const f = fila(lista, uid)
   return (
-    <div className="rz rz-a">
-      <div className="rz-cab"><h1>✅ Minha fila</h1>{extra}</div>
-      <Numeros lista={lista} uid={uid} />
+    <div className={'rz rz-a' + (faixa ? ' fb' : '')}>
+      {faixa ? (
+        <div className="fb-hero rz-fb-hero">
+          <p className="fb-data">{faixa.local}</p>
+          <h2>Resolver <b>chamados</b></h2>
+          <p>Sua fila, por urgência e prazo.</p>
+          <Numeros lista={lista} uid={uid} />
+        </div>
+      ) : <><div className="rz-cab"><h1>Minha fila</h1>{extra}</div><Numeros lista={lista} uid={uid} /></>}
       <div id="rz-fila" className="rz-fila">
-        {!f.length && <p className="panel dica">Nenhum chamado para resolver agora. 👏</p>}
+        {!f.length && <p className="panel dica">Nenhum chamado para resolver agora.</p>}
         {f.map((c, i) => (
           <div key={c.id}>
             <button className="rz-item" onClick={() => abrir(c)}>
-              <span className="rz-foto" style={c.foto_antes?.url ? { backgroundImage: `url("${c.foto_antes.url}")` } : undefined}>{c.foto_antes?.url ? '' : '📷'}</span>
-              <span className="rz-txt"><span className={'rz-pill ' + pillCls(c)}>{c.prioridade} · {prazoCurto(c)}</span><b>{c.unidade_nome}</b><small>{c.ambiente} · {c.categoria_problema}{c.status === 'andamento' ? ' · ⏱ em andamento' : ''}</small></span>
-              <i>›</i>
+              <span className="rz-foto" style={c.foto_antes?.url ? { backgroundImage: `url("${c.foto_antes.url}")` } : undefined}>{c.foto_antes?.url ? '' : <Icone n="camera" t={22} />}</span>
+              <span className="rz-txt"><span className={'rz-pill ' + pillCls(c)}>{c.prioridade} · {prazoCurto(c)}</span><b>{c.unidade_nome}</b><small>{c.ambiente} · {c.categoria_problema}{c.status === 'andamento' ? ' · em andamento' : ''}</small></span>
+              <Icone n="seta" t={16} />
             </button>
             {i === 0 && (c.status === 'aberto'
-              ? <button className="primary grande rz-acao" onClick={() => void comecar(c, aviso)}>▶ Começar agora</button>
-              : <button className="primary ok grande rz-acao" onClick={() => abrir(c)}>📷 Resolver (foto + relato)</button>)}
+              ? <button className="primary grande rz-acao" onClick={() => void comecar(c, aviso)}><Icone n="play" t={18} /> Começar agora</button>
+              : <button className="primary ok grande rz-acao" onClick={() => abrir(c)}><Icone n="camera" t={18} /> Resolver (foto + relato)</button>)}
           </div>
         ))}
       </div>
+      {faixa && extra && <div className="rz-extra">{extra}</div>}
       <Feitos lista={lista} abrir={abrir} />
     </div>
   )
@@ -124,7 +134,7 @@ function ModeloB({ lista, uid, abrir, extra }: P) {
   const agora = Date.now()
   return (
     <div className="rz rz-b">
-      <div className="rz-cab"><h1>✅ Resolução</h1>{extra}</div>
+      <div className="rz-cab"><h1>Resolução</h1>{extra}</div>
       <Numeros lista={lista} uid={uid} />
       <div id="rz-fila" className="rz-quadro">
         {cols.map((col) => (
@@ -133,7 +143,7 @@ function ModeloB({ lista, uid, abrir, extra }: P) {
             {col.l.map((c) => (
               <button key={c.id} className={'rz-k ' + (c.status === 'resolvido' ? 'g' : pillCls(c))} onClick={() => abrir(c)}>
                 <b>{c.unidade_nome}</b><span>{c.ambiente}</span>
-                <small>{c.status === 'resolvido' ? '✓ ' + (c.resolvido_por_nome ?? '') : c.status === 'andamento' && c.iniciado_em ? `⏱ ${contagem(agora - c.iniciado_em).replace('vencido', '0m')}` : prazoCurto(c)}</small>
+                <small>{c.status === 'resolvido' ? (c.resolvido_por_nome ?? 'feito') : c.status === 'andamento' && c.iniciado_em ? `em andamento ${contagem(agora - c.iniciado_em).replace('vencido', '0m')}` : prazoCurto(c)}</small>
               </button>
             ))}
             {!col.l.length && <p className="rz-vazio">—</p>}
@@ -153,25 +163,25 @@ function ModeloC({ lista, uid, abrir, aviso, extra }: P) {
   const c = f[Math.min(i, Math.max(0, f.length - 1))]
   return (
     <div className="rz rz-c">
-      <div className="rz-cab"><h1>✅ Próximo chamado</h1><span className="rz-conta">{f.length ? `${Math.min(i, f.length - 1) + 1} de ${f.length}` : ''}</span>{extra}</div>
-      {!c && <p className="panel dica">Nenhum chamado para resolver agora. 👏</p>}
+      <div className="rz-cab"><h1>Próximo chamado</h1><span className="rz-conta">{f.length ? `${Math.min(i, f.length - 1) + 1} de ${f.length}` : ''}</span>{extra}</div>
+      {!c && <p className="panel dica">Nenhum chamado para resolver agora.</p>}
       {c && (
         <>
           <button className="rz-hero" onClick={() => abrir(c)}>
             <span className={'rz-pill ' + pillCls(c)}>{c.prioridade}{atrasado(c, agora) ? ' · ATRASADO' : ''}</span>
             <b className="rz-escola">{c.unidade_nome}</b>
-            <span className="rz-fotogrande" style={c.foto_antes?.url ? { backgroundImage: `url("${c.foto_antes.url}")` } : undefined}><small>📷 {c.foto_antes?.url ? 'foto da inspeção (antes)' : 'sem foto de antes'}</small></span>
+            <span className="rz-fotogrande" style={c.foto_antes?.url ? { backgroundImage: `url("${c.foto_antes.url}")` } : undefined}><small>{c.foto_antes?.url ? 'foto da inspeção (antes)' : 'sem foto de antes'}</small></span>
             <span>{c.ambiente} · {c.categoria_problema}</span>
             {c.descricao && <span className="rz-desc">{c.descricao}</span>}
             <span className="rz-tempos"><span><small>vence em</small><b>{contagem(c.prazo - agora)}</b></span><span><small>aberto há</small><b>{contagem(agora - c.aberto_em).replace('vencido', '0m')}</b></span></span>
           </button>
           {c.status === 'aberto'
-            ? <button className="primary grande rz-gigante" onClick={() => void comecar(c, aviso)}>▶ Começar</button>
-            : <button className="primary ok grande rz-gigante" onClick={() => abrir(c)}>📷 Resolver (foto + relato)</button>}
+            ? <button className="primary grande rz-gigante" onClick={() => void comecar(c, aviso)}><Icone n="play" t={20} /> Começar</button>
+            : <button className="primary ok grande rz-gigante" onClick={() => abrir(c)}><Icone n="camera" t={18} /> Resolver (foto + relato)</button>}
           <div className="rz-tres">
-            <button onClick={() => setI((i + 1) % Math.max(1, f.length))}>⏭ Pular</button>
-            <button onClick={() => setI((i - 1 + f.length) % Math.max(1, f.length))}>⏮ Anterior</button>
-            <button onClick={() => abrir(c)}>🕘 Detalhes</button>
+            <button onClick={() => setI((i + 1) % Math.max(1, f.length))}><Icone n="proximo" t={16} /> Pular</button>
+            <button onClick={() => setI((i - 1 + f.length) % Math.max(1, f.length))}><Icone n="anterior" t={16} /> Anterior</button>
+            <button onClick={() => abrir(c)}><Icone n="relogio" t={16} /> Detalhes</button>
           </div>
         </>
       )}
