@@ -96,7 +96,6 @@ function ModeloA({ lista, uid, abrir, aviso, extra, faixa }: P) {
     <div className={'rz rz-a' + (faixa ? ' fb' : '')}>
       {faixa ? (
         <div className="fb-hero rz-fb-hero">
-          <p className="fb-data">{faixa.local}</p>
           <h2>Resolver <b>chamados</b></h2>
           <p>Sua fila, por urgência e prazo.</p>
           <Numeros lista={lista} uid={uid} />

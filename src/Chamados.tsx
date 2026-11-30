@@ -349,8 +349,11 @@ export function Chamados({ perfil, unidades, pre, limparPre, foco, local }: { pe
     </div>
   )
   const faixa = varianteInicio() === 'm1'
+  // Fora de uma tarefa (ex.: aba Chamados dentro da Inspeção) também não mistura: na aparência padrão,
+  // quem resolve cai na fila de resolver e quem não resolve cai em "abrir / meus chamados". Sem "Resolver / Todos".
+  const modo = foco ?? (faixa ? (mods.resolver ? 'res' : 'abrir') : undefined)
   // ---------- só RESOLVER (entrou por "Resolver chamados"): sem "Todos", sem abrir chamado
-  if (foco === 'res') return (
+  if (modo === 'res') return (
     <div className="chamados ch-foco">
       {aviso && <p className="panel aviso-ok" onClick={() => setAviso('')}>{aviso}</p>}
       {lista === null ? <p className="dica">Carregando…</p> : <Resolucao lista={visiveis} uid={perfil?.id} abrir={(c) => setAberto(c.id)} aviso={setAviso}
@@ -360,7 +363,7 @@ export function Chamados({ perfil, unidades, pre, limparPre, foco, local }: { pe
     </div>
   )
   // ---------- só ABRIR (entrou por "Abrir chamado"): só os chamados que a pessoa abriu
-  if (foco === 'abrir') {
+  if (modo === 'abrir') {
     const meus = (lista ?? []).filter((c) => c.aberto_por === perfil?.id || DEMO)
     const rm = resumoChamados(meus)
     const daAbaMeus = meus.filter((c) => c.status === aba)
@@ -369,7 +372,6 @@ export function Chamados({ perfil, unidades, pre, limparPre, foco, local }: { pe
       <div className={'chamados ch-foco ch-abrir' + (faixa ? ' fb' : '')}>
         {folha}
         <div className="fb-hero ch-fb-hero">
-          <p className="fb-data">{local}</p>
           <h2>Abrir <b>chamado</b></h2>
           <p>Viu um problema? Registre com foto e acompanhe aqui até ser resolvido.</p>
           <div className="fb-resumo">

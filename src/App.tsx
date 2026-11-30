@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icone, Mesa } from './Mesa'
 import { EscolherRegiao, FocoBarra, type Local } from './Foco'
-import { Inicio } from './Inicio'
+import { Inicio, varianteInicio } from './Inicio'
 import { InicioInspecaoNova, TrocaTela, guardarTelaVista, lerTelaVista, telaEfetiva } from './InspecaoNova'
 import { aoMudarTarefa, lerUltima, marcarRegiao, marcarUnidade, sairDaTarefa, type Funcao, type Ultima } from './lib/navegacao'
 import { Campo, Selo, VerMidia } from './ui'
@@ -184,6 +184,14 @@ export default function App() {
     if (!focoAtivo) return
     if (focoAtivo !== 'insp' && tela !== 'chamados' && (classico || tela !== 'mesa')) ir(classico ? 'chamados' : 'mesa')
   }, [focoAtivo, tela, classico]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Ao ENTRAR numa tarefa, começa na tela inicial dela (30/11): antes, quem vinha de Abrir/Resolver chamados
+  // e tocava em Inspeção continuava na tela 'chamados' guardada, e às vezes abria a tela de chamados no lugar da inspeção.
+  const focoAnterior = useRef(focoAtivo)
+  useEffect(() => {
+    if (focoAnterior.current === focoAtivo) return
+    focoAnterior.current = focoAtivo
+    if (focoAtivo === 'insp') ir('inicio')
+  }, [focoAtivo]) // eslint-disable-line react-hooks/exhaustive-deps
   const bloqueada = aberta?.status === 'completed' && !DEMO && !admin
   // Tela de inspeção nova x antiga (30/11): só a SEMED escolhe por pessoa; os outros clientes usam sempre a nova.
   // Demonstração: ?tela=nova|antiga|ambas (sem isso, na SEMED mostra as duas).
@@ -592,6 +600,15 @@ export default function App() {
   }
 
   /* ---------------------------------------------------------------- entrada, cadastro e aprovação */
+  // Nome da cidade só uma vez por tela (pedido do dono 30/11): o topo azul já mostra "nossotime. Maceió",
+  // então abaixo dele aparece "SEMED", e não "SEMED Maceió".
+  const cidadeTopo = marcaNome || nomeDaMarca(CFG.secretaria)
+  const semCidade = (t: string) => {
+    if (varianteInicio() !== 'm1' || !cidadeTopo) return t
+    const esc = cidadeTopo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const r = t.replace(new RegExp(`\\s*(?:[-–·]\\s*|\\b(?:de|do|da)\\s+)?${esc}(?=$|[\\s·,.)-])`, 'gi'), '').trim()
+    return r || t
+  }
   const cabecalho = (
     <header>
       {/* tocar na marca volta sempre para a tela principal */}
@@ -773,7 +790,7 @@ export default function App() {
         })()}
         <main>
           {focoAtivo && focoAtivo !== 'insp' && (
-            <FocoBarra funcao={focoAtivo} local={nomeLocal || CFG.secretaria} funcoes={minhasFuncoes} locais={locais} sair={() => void sair()}
+            <FocoBarra funcao={focoAtivo} local={semCidade(nomeLocal || CFG.secretaria)} funcoes={minhasFuncoes} locais={locais} sair={() => void sair()}
               voltar={tela === 'chamados' && !classico ? { rotulo: 'Voltar', ir: () => ir('mesa') } : undefined} />
           )}
           {DEMO && <div className="banner no-print">Modo de demonstração · Use dados fictícios. As vistorias ficam neste navegador.</div>}
@@ -815,7 +832,7 @@ export default function App() {
           {tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} aoMudarLogo={setLogoUrl} /> :
           tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
           usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length}
-            nomeOrgao={nomeLocal || CFG.secretaria} abrirUnidade={(u, v) => abrir(u, v)} /> : <p>Carregando…</p>) :
+            nomeOrgao={semCidade(nomeLocal || CFG.secretaria)} abrirUnidade={(u, v) => abrir(u, v)} /> : <p>Carregando…</p>) :
           tela === 'mesa' && focoAtivo ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={{ inspecao: false, abrir: focoAtivo === 'abrir', resolver: focoAtivo === 'res' }} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
           tela === 'mesa' ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={mods} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
           tela === 'chamados' ? <Chamados perfil={perfil} unidades={unidades} pre={preChamado} limparPre={() => setPreChamado(null)} foco={focoAtivo === 'abrir' || focoAtivo === 'res' ? focoAtivo : undefined} local={nomeLocal || CFG.secretaria} /> :
@@ -903,7 +920,7 @@ export default function App() {
             </>
           ) : telaNova ? (
             <InicioInspecaoNova
-              eyebrow={`${CFG.secretaria} · ${CFG.vinculo}`}
+              eyebrow={`${semCidade(CFG.secretaria)} · ${CFG.vinculo}`}
               titulo={perfil?.name ? `Olá, ${perfil.name.split(' ')[0]}!` : 'Inspeção das escolas'}
               texto={<>Inspeção das escolas da {CFG.rede}. Escolha a unidade e toque em <b>Nova vistoria</b>; tudo é salvo sozinho enquanto você preenche.</>}
               pedirNome={!DEMO && perfil && !perfil.name ? <PedirNome aoSalvar={(n) => setPerfil({ ...perfil, name: n })} /> : undefined}
