@@ -17,9 +17,10 @@ const TROCAS: [RegExp, string][] = [
   [/\bEscolas\b/g, 'Unidades de saúde'], [/\bEscola\b/g, 'Unidade de saúde'],
   [/\bescolas\b/g, 'unidades de saúde'], [/\bescola\b/g, 'unidade de saúde'],
   [/🏫/g, '🏥'],
+  [/ de ensino\b/g, ''],
 ]
 export function trocarTermos(t: string): string {
-  if (!saude || !t || !/escola|🏫/i.test(t)) return t
+  if (!saude || !t || !/escola|🏫|ensino/i.test(t)) return t
   return TROCAS.reduce((s, [de, para]) => s.replace(de, para), t)
 }
 
@@ -27,7 +28,9 @@ const ATRIBUTOS = ['placeholder', 'title', 'aria-label', 'alt']
 function trocarEm(raiz: Node) {
   if (raiz.nodeType === Node.TEXT_NODE) {
     const v = raiz.nodeValue ?? ''
-    const n = trocarTermos(v)
+    // Aba de baixo: "Unidades de saúde" não cabe no celular, então usa "Unidades" (SEMED segue com "Escolas")
+    const naBarra = raiz.parentElement?.closest('nav[aria-label="Navegação principal"]')
+    const n = naBarra && saude && v.trim() === 'Escolas' ? v.replace('Escolas', 'Unidades') : trocarTermos(v)
     if (n !== v) raiz.nodeValue = n
     return
   }
