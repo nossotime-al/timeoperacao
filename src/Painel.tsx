@@ -35,6 +35,8 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
     { rotulo: 'Ambientes com problema', numero: avaliados ? Math.round((comProblema / avaliados) * 100) : 0, sufixo: '%', cor: '#D9A637', texto: 'dos ambientes avaliados estão regulares ou péssimos' },
     { rotulo: 'Unidades boas', numero: boas, cor: '#4fe3a1', texto: 'na última inspeção de cada uma' },
   ])
+  // região: média do índice, pior primeiro
+  const mediaDe = (d: string) => { const ls = todas.filter((l) => l.unidade.district === d); return ls.length ? ls.reduce((s, l) => s + l.resumo.pontos, 0) / ls.length : -1 }
   const semVistoria = doDistrito.filter((u) => !linhas.some((l) => l.unidade.id === u.id))
   // Uma unidade pode ser visitada quantas vezes for preciso: aqui entram todas as visitas concluídas.
   // relatórios completos + visitas antigas compactadas (só o resumo)
@@ -74,9 +76,9 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
           <i className="barra"><b style={{ width: `${(linhas.length / Math.max(1, doDistrito.length)) * 100}%` }} /></i>
           <em>Ver as visitadas e as datas</em></button>
         <button className="k-falta" onClick={() => mudarSecao('sem')}><strong>{semVistoria.length}</strong><span>faltam vistoriar</span><em>Ver quais faltam</em></button>
-        <button className="k-critica" onClick={() => verRanking('Péssima')}><strong>{pessimas}</strong><span>🔴 unidades péssimas</span><em>Ver quais</em></button>
-        <button className="k-imediata" onClick={() => verRanking('Regular')}><strong>{regulares}</strong><span>🟡 unidades regulares</span><em>Ver quais</em></button>
-        <button className="k-boa" onClick={() => verRanking('Boa')}><strong>{boas}</strong><span>🟢 unidades boas</span><em>Ver quais</em></button>
+        <button className="k-critica" onClick={() => verRanking('Péssima')}><strong>{pessimas}</strong><span>unidades péssimas</span><em>Ver quais</em></button>
+        <button className="k-imediata" onClick={() => verRanking('Regular')}><strong>{regulares}</strong><span>unidades regulares</span><em>Ver quais</em></button>
+        <button className="k-boa" onClick={() => verRanking('Boa')}><strong>{boas}</strong><span>unidades boas</span><em>Ver quais</em></button>
         <button onClick={() => mudarSecao('problemas')}><strong>{avaliados ? Math.round((comProblema / avaliados) * 100) : 0}%</strong><span>dos ambientes avaliados estão regulares ou péssimos</span><em>Ver os problemas</em></button>
       </div>
 
@@ -126,6 +128,16 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
             </div>
             <p className="legenda">{REGRA_CLASSIFICACAO} Dentro de cada cor, vem primeiro quem tem o maior índice (0 = todos os ambientes bons; 100 = todos péssimos).</p>
             {nivel && !linhas.some((l) => l.resumo.nivel.nome === nivel) && <p>Nenhuma unidade {nivel.toLowerCase()} neste recorte.</p>}
+            {!nivel && linhas.length > 0 && (
+              <div className="ranking-duplo">
+                <div><h3>Piores unidades</h3><ol className="ranking">{linhas.slice(0, 5).map((l, i) => (
+                  <li key={'p' + l.unidade.id} className="clicavel" onClick={() => abrirRelatorio(l.vistoria.id)}><span className="pos">{i + 1}º</span><div className="r-corpo"><strong>{l.unidade.name}</strong><p>índice {l.resumo.pontos} · {l.resumo.nivel.nome}</p></div></li>
+                ))}</ol></div>
+                <div><h3>Melhores unidades</h3><ol className="ranking">{[...linhas].reverse().slice(0, 5).map((l, i) => (
+                  <li key={'m' + l.unidade.id} className="clicavel" onClick={() => abrirRelatorio(l.vistoria.id)}><span className="pos">{linhas.length - i}º</span><div className="r-corpo"><strong>{l.unidade.name}</strong><p>índice {l.resumo.pontos} · {l.resumo.nivel.nome}</p></div></li>
+                ))}</ol></div>
+              </div>
+            )}
             <ol className="ranking">
               {linhas.map((l, i) => (!nivel || l.resumo.nivel.nome === nivel) && (
                 <li key={l.unidade.id} className="clicavel" onClick={() => abrirRelatorio(l.vistoria.id)}>
@@ -164,11 +176,12 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
             <h2>Ambientes péssimos: resolver primeiro</h2>
             <p className="legenda">Ambientes marcados como péssimos na última vistoria de cada unidade.</p>
             {!listaImediatas.length && <p>Nenhum ambiente péssimo neste recorte.</p>}
-            {listaImediatas.map(({ l, p }) => (
-              <article className="result" key={l.vistoria.id + p.roomId}>
-                <div className="r-topo"><strong>{l.unidade.name}</strong><span className="nivel critica">🔴 {p.ambiente}</span></div>
-                <p>{p.descricao}</p>
-                {p.impacto[0] && <p className="p-impacto"><span>O que causa:</span> {p.impacto[0]}</p>}
+            {[...linhas].map((l) => ({ l, n: l.resumo.pessimos })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n).map(({ l, n }) => (
+              <article className="result" key={l.vistoria.id}>
+                <div className="r-topo"><strong>{l.unidade.name}</strong><span className="nivel critica">{n} péssimo(s)</span></div>
+                {listaImediatas.filter((x) => x.l.unidade.id === l.unidade.id).map(({ p }) => (
+                  <p key={p.roomId}><b>{p.ambiente}</b>{p.descricao ? ` · ${p.descricao}` : ''}</p>
+                ))}
                 <button className="no-print" onClick={() => abrirRelatorio(l.vistoria.id)}>Relatório</button>
               </article>
             ))}
@@ -178,15 +191,15 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
           <section className="panel">
             <h2>Por região</h2>
             <table className="rel-tabela">
-              <thead><tr><th>Região</th><th>Vistoriadas</th><th>🔴 Péssimas</th><th>🟡 Regulares</th><th>🟢 Boas</th><th>Índice médio</th></tr></thead>
+              <thead><tr><th>#</th><th>Região</th><th>Vistoriadas</th><th>Péssimas</th><th>Regulares</th><th>Boas</th><th>Índice médio</th></tr></thead>
               <tbody>
-                {distritos.filter((d) => !distrito || d === distrito).map((d) => {
+                {[...distritos].filter((d) => !distrito || d === distrito).sort((a, b) => mediaDe(b) - mediaDe(a)).map((d, i) => {
                   const ls = todas.filter((l) => l.unidade.district === d)
                   const total = unidades.filter((u) => u.district === d).length
                   const media = ls.length ? Math.round(ls.reduce((s, l) => s + l.resumo.pontos, 0) / ls.length) : 0
                   return (
                     <tr key={d} className="clicavel" title="Ver o ranking desta região" onClick={() => { setDistrito(d); verRanking('') }}>
-                      <td><strong>{d}</strong></td><td>{ls.length}/{total}</td>
+                      <td>{i + 1}º</td><td><strong>{d}</strong></td><td>{ls.length}/{total}</td>
                       <td>{ls.filter((l) => l.resumo.nivel.nome === 'Péssima').length}</td>
                       <td>{ls.filter((l) => l.resumo.nivel.nome === 'Regular').length}</td>
                       <td>{ls.filter((l) => l.resumo.nivel.nome === 'Boa').length}</td>
