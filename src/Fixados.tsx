@@ -26,16 +26,22 @@ export function BotaoFixar({ uid, id, titulo, tela, secao, fixados }: { uid?: st
   return <button type="button" className={'btn-fixar' + (fixado ? ' on' : '')} onClick={alternar} aria-pressed={fixado}>{fixado ? 'Fixado' : 'Fixar no meu painel'}</button>
 }
 
-/** Lista do "Meu painel": cada item leva de volta à tela de origem. */
+/** Bloco "Meu painel": sempre visível no topo do Painel, com os itens fixados ou arrastados pela pessoa. */
 export function MeuPainel({ fixados, abrir }: { fixados: Record<string, Fixado>; abrir: (tela: string, secao?: string) => void }) {
   const itens = Object.values(fixados).sort((a, b) => b.em.localeCompare(a.em))
-  if (!itens.length) return <div className="panel"><p>Nenhum item fixado ainda. Use "Fixar no meu painel" em qualquer cartão ou seção.</p></div>
   return (
-    <div className="panel">
-      <h2>Meu painel</h2>
-      <ul className="meu-painel-lista">
-        {itens.map((i) => <li key={i.id}><button type="button" onClick={() => abrir(i.tela, i.secao)}>{i.titulo}</button></li>)}
-      </ul>
-    </div>
+    <section className="meu-painel" aria-label="Meu painel">
+      <div className="meu-painel-topo">
+        <b>Meu painel</b>
+        <span>{itens.length ? `${itens.length} fixado(s)` : 'vazio'}</span>
+      </div>
+      {!itens.length && <p className="meu-painel-vazio">Nada fixado ainda. Toque em "Fixar no meu painel" em qualquer seção: ela aparece aqui, com borda laranja tracejada e a marca Fixado.</p>}
+      {itens.map((i) => (
+        <button key={i.id} type="button" className="meu-painel-item" onClick={() => abrir(i.tela, i.secao)}>
+          <span className="meu-painel-marca">Fixado</span>
+          <span className="meu-painel-titulo">{i.titulo}</span>
+        </button>
+      ))}
+    </section>
   )
 }
