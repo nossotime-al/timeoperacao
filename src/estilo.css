@@ -411,3 +411,16 @@ a.data-antiga{text-decoration:none}
 @keyframes gira-atualizar { to { transform:rotate(360deg) } }
 .aviso-versao { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(86px + env(safe-area-inset-bottom)); z-index:999; background:#103656; color:#fff; border:0; border-radius:999px; padding:10px 18px; font:inherit; font-size:.95rem; box-shadow:0 6px 24px rgba(0,0,0,.3); cursor:pointer; max-width:calc(100% - 32px); white-space:nowrap }
 .aviso-versao b { color:#ffd27a }
+
+/* Suporte (janela de conversa com o Time ADM) */
+.suporte-fundo { position:fixed; inset:0; background:rgba(3,10,24,.55); z-index:60; display:flex; align-items:flex-end; justify-content:center }
+.suporte-painel { background:var(--cartao); color:var(--tinta, inherit); width:min(560px,100%); max-height:88vh; display:flex; flex-direction:column; gap:8px; padding:14px; border-radius:18px 18px 0 0; border:1px solid var(--linha) }
+.suporte-topo { display:flex; align-items:flex-start; justify-content:space-between; gap:8px }
+.suporte-topo small { display:block; color:var(--suave); font-weight:500 }
+.suporte-msgs { flex:1; min-height:160px; overflow:auto; display:flex; flex-direction:column; gap:6px; padding:4px 2px }
+.suporte-bolha { max-width:82%; padding:8px 11px; border-radius:14px; background:var(--chip); align-self:flex-start }
+.suporte-bolha.eu { align-self:flex-end; background:var(--primario); color:#fff }
+.suporte-bolha small { display:block; font-weight:700; color:var(--suave); font-size:11px }
+.suporte-bolha p { margin:0; white-space:pre-wrap; word-break:break-word }
+.suporte-enviar { display:flex; gap:8px; align-items:flex-end }
+.suporte-enviar textarea { flex:1; resize:none }

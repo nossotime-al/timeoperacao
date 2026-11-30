@@ -27,6 +27,7 @@ import { Acessos } from './Acessos'
 import { Entrada } from './Entrada'
 import { Formulario, faltasDaObservacao, faltasDoAmbiente, type Destino } from './Formulario'
 import { AparenciaLista, ehClassico, useClassico } from './Aparencia'
+import { Suporte } from './Suporte'
 import { Chamados, type PreChamado } from './Chamados'
 import { fotosDoAmbiente, modulosDe, telaInspecaoDe, ORGAO_ESCOLHE_TELA, type TelaInspecao } from './lib/modelo'
 import { Instalar } from './Instalar'
@@ -141,6 +142,7 @@ export default function App() {
   const [alertas, setAlertas] = useState(() => avisosSuportados() && Notification.permission)
   const [guiaIos, setGuiaIos] = useState(false)
   const [menuAberto, setMenuAberto] = useState(false)
+  const [suporteAberto, setSuporteAberto] = useState(false)
   const [maisAberto, setMaisAberto] = useState(false)
   const [estilo, setEstilo] = useState<EstiloRelatorio>(() => {
     try { return (localStorage.getItem('estilo-relatorio') as EstiloRelatorio) || 'institucional' } catch { return 'institucional' }
@@ -628,6 +630,7 @@ export default function App() {
       <AvisoVersao />
       {!DEMO && <AvisoOffline aoEnviar={() => void recarregar()} />}
       {guiaIos && <GuiaIphone nome={'Nosso Time ' + (marcaNome || nomeDaMarca(CFG.secretaria))} fechar={() => setGuiaIos(false)} />}
+      {suporteAberto && sessao && <Suporte fechar={() => setSuporteAberto(false)} nome={perfil?.name || perfil?.email || 'Sem nome'} app="Time Operação" orgao={CFG.secretaria} />}
       <div className="menu-conta no-print">
         <button className="quiet menu-btn" aria-expanded={menuAberto} aria-label="Menu" title="Menu" onClick={() => setMenuAberto(!menuAberto)}><svg className="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
         {menuAberto && (
@@ -640,6 +643,7 @@ export default function App() {
               {focoAtivo && <button className="menu-item" onClick={() => { setMenuAberto(false); sairDaTarefa() }}>Voltar para a tela inicial</button>}
               {(DEMO || sessao) && <Instalar item />}
               {outraPlataforma && <a className="menu-item" href={outraPlataforma} target="_blank" rel="noopener" onClick={(e) => { e.preventDefault(); void abrirComPasse(outraPlataforma) }}>⇄ Ir para o Nosso Time</a>}
+              {!DEMO && sessao && <button className="menu-item" onClick={() => { setMenuAberto(false); setSuporteAberto(true) }}>💬 Suporte</button>}
               {!DEMO && sessao && perfil && <button className="menu-item" onClick={() => { setMenuAberto(false); setEditandoNome(true) }}>✏️ Editar meu nome</button>}
               {/* Aparência fechada por padrão: não atrapalha o menu (pedido do dono em 29/11) */}
               <details className="menu-aparencia">
