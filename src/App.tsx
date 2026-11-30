@@ -806,7 +806,7 @@ export default function App() {
           )}
           {tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} aoMudarLogo={setLogoUrl} /> :
           tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
-          usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} unidades={unidades} rascunhos={meusRascunhos}
+          usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length}
             nomeOrgao={nomeLocal || CFG.secretaria} abrirUnidade={(u, v) => abrir(u, v)} /> : <p>Carregando…</p>) :
           tela === 'mesa' && focoAtivo ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={{ inspecao: false, abrir: focoAtivo === 'abrir', resolver: focoAtivo === 'res' }} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
           tela === 'mesa' ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={mods} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :

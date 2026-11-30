@@ -1,0 +1,95 @@
+/* Modelo B · Faixa azul (escolhido pelo dono em 30/11).
+   Vale na aparência padrão (Clássico e Institucional): tela inicial, escolha do local e painel da inspeção.
+   Tudo preso em .fb para não mexer nas outras telas. */
+.fb{--fb-ac:#1f5fc4;--fb-ac2:#2563eb;--fb-tx:#0b1b33;--fb-mu:#5d6d86;--fb-bd:#e1e7f0;--fb-bg:#f3f6fb;--fb-sh:0 10px 28px -16px rgba(15,40,80,.35);
+  --fb-hero:linear-gradient(150deg,#0a2a5c 0%,#123f8a 55%,#1f5fc4 100%)}
+.fb *{box-sizing:border-box}
+
+/* topo do app em azul quando uma tela .fb está aberta */
+.shell:has(.fb) header{background:#0a2a5c;border-bottom:0;box-shadow:none;color:#fff}
+.shell:has(.fb) header img{filter:brightness(0) invert(1)}
+.shell:has(.fb) header .titulo-app{border-left-color:rgba(255,255,255,.25)}
+.shell:has(.fb) header .titulo-app b{color:#fff}
+.shell:has(.fb) header .titulo-app small{color:rgba(255,255,255,.7)}
+.shell:has(.fb) header :is(.quiet,.menu-btn){background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff}
+.shell:has(.fb){background:#f3f6fb}
+
+/* ---------- tela inicial e escolha do local ---------- */
+.inicio.fb{min-height:100%;background:var(--fb-bg);color:var(--fb-tx);font-family:Inter,system-ui,sans-serif;padding-bottom:28px;-webkit-font-smoothing:antialiased;margin:-1rem -.8rem 0}
+@media (min-width:651px){.inicio.fb{margin:calc(-1*clamp(1rem,3vw,2.2rem)) calc(-1*clamp(1rem,3vw,2.2rem)) 0}}
+.inicio.fb button{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer;padding:0;box-shadow:none;min-height:0}
+.inicio.fb :is(h2,h3,p){margin:0}
+.fb-hero{background:var(--fb-hero);color:#fff;padding:18px 20px 74px;position:relative;overflow:hidden}
+.fb-hero::after{content:"";position:absolute;right:-80px;top:-70px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(110,168,255,.35),rgba(110,168,255,0) 70%);pointer-events:none}
+.fb-hero h2{font-size:30px;font-weight:300;letter-spacing:-.02em;line-height:1.15;margin-top:6px;color:#fff}
+.fb-hero h2 b{font-weight:650}
+.fb-hero p{font-size:13.5px;color:rgba(255,255,255,.78);margin-top:6px}
+.fb-hero .fb-data{margin:0;font-size:13px;color:rgba(255,255,255,.72)}
+.inicio.fb .fb-volta{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:600;color:#cfe0ff}
+.fb-resumo{display:flex;gap:10px;margin-top:18px;position:relative;z-index:1}
+.fb-resumo>span{flex:1;padding:12px 13px;border-radius:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2)}
+.fb-resumo b{display:block;font-size:26px;font-weight:300;letter-spacing:-.03em}
+.fb-resumo small{font-size:11.5px;color:rgba(255,255,255,.78)}
+.fb-sobe{margin:-56px 16px 0;position:relative;z-index:1;display:flex;flex-direction:column;gap:12px;max-width:720px}
+.fb-card,.inicio.fb button.fb-card{background:#fff;border:1px solid var(--fb-bd);border-radius:20px;box-shadow:var(--fb-sh)}
+.inicio.fb .fb-fn,.inicio.fb .fb-local{width:100%;padding:16px;display:flex;flex-direction:column;gap:14px}
+.fb-h{display:flex;gap:14px;align-items:center}
+.fb-h>svg{color:var(--fb-mu);margin-left:auto}
+.fb-ic{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;flex:none;background:#eaf1ff;color:var(--fb-ac)}
+.fb-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.fb-t h3{font-size:17px;font-weight:650;letter-spacing:-.01em}
+.fb-t p,.fb-t small{font-size:13px;color:var(--fb-mu);margin-top:2px}
+.fb-ft{display:flex;gap:8px;flex-wrap:wrap}
+.fb-ft>span{font-size:12px;color:var(--fb-mu);padding:6px 10px;border-radius:10px;background:var(--fb-bg);border:1px solid var(--fb-bd)}
+.fb-ft b{color:var(--fb-tx);font-weight:650;margin-right:2px}
+.fb-cont{margin:14px 16px 0;padding:14px 16px;display:flex;gap:12px;align-items:center;max-width:720px}
+.fb-cont .fb-t b{font-size:14.5px;font-weight:600}
+.fb-ic2{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#e6f6ef;color:#1e9e6a;flex:none}
+.inicio.fb .fb-bt{font-size:13px;font-weight:600;padding:10px 15px;border-radius:11px;background:var(--fb-ac2);color:#fff}
+.fb-lin{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--fb-mu)}
+.fb-lin b{color:var(--fb-tx);font-weight:600}
+.fb-barra{display:block;height:7px;border-radius:7px;background:var(--fb-bd);overflow:hidden}
+.fb-barra i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,#2f6df0,#4fa6f5)}
+.fb-ponto{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2fbf86;box-shadow:0 0 0 3px rgba(47,191,134,.2);margin-right:4px}
+.fb-go{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600;height:48px;border-radius:14px;color:#fff;background:var(--fb-ac)}
+.fb-local .fb-h h3{font-size:18px}
+.fb-local .fb-ic{width:50px;height:50px}
+
+/* ---------- painel da inspeção (tela nova) ---------- */
+.insp-nova.fb{--nv-navy:#1f5fc4;--nv-soft:#f3f6fb;--nv-line:#e1e7f0}
+.insp-nova.fb .nv-topo{background:var(--fb-hero);border-radius:0;margin:-1rem -.8rem 0;padding:1.2rem 1.25rem 4.4rem;position:relative;overflow:hidden}
+@media (min-width:651px){.insp-nova.fb .nv-topo{margin:calc(-1*clamp(1rem,3vw,2.2rem)) calc(-1*clamp(1rem,3vw,2.2rem)) 0;padding-inline:clamp(1rem,3vw,2.2rem)}}
+.insp-nova.fb .nv-topo::after{content:"";position:absolute;right:-80px;top:-70px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(110,168,255,.35),rgba(110,168,255,0) 70%);pointer-events:none}
+.insp-nova.fb .nv-topo h1{font-weight:300;font-size:clamp(1.6rem,6vw,2rem);letter-spacing:-.02em}
+.insp-nova.fb .nv-topo :is(.nv-avanco){position:relative;z-index:1;border-radius:16px}
+.insp-nova.fb .nv-barra i{background:linear-gradient(90deg,#7fd1a8,#5ab4f7)}
+/* números sobem sobre a faixa */
+.insp-nova.fb .nv-numeros{border-radius:20px;box-shadow:var(--fb-sh)}
+.insp-nova.fb .nv-topo+*{margin-top:-3.4rem;position:relative;z-index:1}
+.insp-nova.fb .nv-topo+.nv-bloco>.nv-rot,.insp-nova.fb .nv-topo+.nv-bloco>.nv-rot small,.insp-nova.fb .nv-topo+.nv-bloco>.nv-dica{color:rgba(255,255,255,.85)}
+.insp-nova.fb .nv-numeros b{font-weight:300;font-size:1.75rem;letter-spacing:-.03em;color:var(--fb-tx)}
+.insp-nova.fb .nv-numeros span{letter-spacing:.06em}
+.insp-nova.fb>.nv-bloco:not(.nv-topo),.insp-nova.fb>.nv-numeros+*{scroll-margin-top:5rem}
+.insp-nova.fb .nv-lista{border-radius:18px;box-shadow:var(--fb-sh)}
+.insp-nova.fb .nv-rot{letter-spacing:.14em}
+/* atalhos em cartões */
+.insp-nova.fb .nv-atalhos{background:none;border:0;border-radius:0;overflow:visible;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (min-width:760px){.insp-nova.fb .nv-atalhos{grid-template-columns:repeat(3,1fr)}}
+@media (min-width:1100px){.insp-nova.fb .nv-atalhos{grid-template-columns:repeat(5,1fr)}}
+.insp-nova.fb button.nv-atalho{flex-direction:column;align-items:flex-start;gap:.55rem;padding:.9rem;background:#fff!important;border:1px solid var(--nv-line)!important;border-radius:18px;box-shadow:var(--fb-sh)!important;position:relative;min-height:128px}
+.insp-nova.fb button.nv-atalho:nth-child(even){border-left:1px solid var(--nv-line)!important}
+.insp-nova.fb .nv-atalho-ic{width:38px;height:38px;border-radius:11px;background:#eaf1ff;color:var(--fb-ac)}
+.insp-nova.fb .nv-atalho-t b{font-size:.92rem}
+.insp-nova.fb .nv-atalho-t small{font-size:.76rem;line-height:1.3}
+.insp-nova.fb .nv-atalho-n{position:absolute;top:.85rem;right:.9rem;font-weight:300;font-size:1.35rem;color:var(--fb-tx)}
+.insp-nova.fb .nv-atalho.destaque{background:linear-gradient(150deg,#123f8a,#1f5fc4)!important;border-color:transparent!important;color:#fff!important}
+.insp-nova.fb .nv-atalho.destaque .nv-atalho-ic{background:rgba(255,255,255,.16);color:#fff}
+.insp-nova.fb .nv-atalho.destaque :is(.nv-atalho-n,.nv-atalho-t small){color:rgba(255,255,255,.85)}
+.insp-nova.fb .nv-atalho.alerta .nv-atalho-ic{background:var(--nv-ruim-bg);color:var(--nv-ruim)}
+/* lista de unidades */
+.insp-nova.fb .nv-titulo-lista{font-weight:300;font-size:1.5rem;letter-spacing:-.02em}
+.insp-nova.fb .nv-busca{border-radius:14px;min-height:46px;background:#fff}
+.insp-nova.fb .nv-chips button.on{background:var(--fb-ac)!important;border-color:var(--fb-ac)!important}
+.insp-nova.fb .nv-unidade{border-radius:18px;box-shadow:var(--fb-sh);background:#fff}
+.insp-nova.fb :is(button,a).nv-btn{border-radius:11px}
+.insp-nova.fb :is(button,a).nv-btn.primario{background:linear-gradient(145deg,#1f5fc4,#2f7ae8)!important;border-color:transparent!important}

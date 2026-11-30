@@ -4,6 +4,7 @@ import { entrarNoLocal, type Funcao } from './lib/navegacao'
 import { ORGAO } from './lib/firebase'
 import './inicio.css'
 import './inicio-m23.css'
+import './faixa.css'
 
 /*
  * Tela inicial da Operação. Três aparências, escolhidas em Aparência:
@@ -21,6 +22,8 @@ const IC: Record<Funcao, string> = {
 }
 const SETA = 'm9 6 6 6-6 6'
 const VOLTA = 'm15 6-6 6 6 6'
+const PREDIO = 'M4 21V5l8-2v18 M12 8h8v13 M8 8h.01 M8 12h.01 M8 16h.01 M16 12h.01 M16 16h.01'
+const PLAY = 'M8 5v14l11-7z'
 
 function Ic({ d, t = 20 }: { d: string; t?: number }) {
   return (
@@ -54,6 +57,8 @@ function useVariante(): Variante {
 type Props = {
   nome?: string; funcoes: Funcao[]; unidades: Unidade[]; rascunhos: Vistoria[]
   abrirUnidade: (u: Unidade, v?: Vistoria) => void; nomeOrgao: string
+  /** quantas unidades já têm vistoria concluída (para os números da faixa azul) */
+  vistoriadas?: number
 }
 
 export function Inicio(p: Props) {
@@ -75,15 +80,30 @@ export function Inicio(p: Props) {
       </button>
     )
     if (v === 'm1') {
+      // Modelo B · Faixa azul (escolhido em 30/11)
+      const feitas = Math.min(p.vistoriadas ?? 0, ativas.length)
+      const pct = ativas.length ? Math.round((feitas / ativas.length) * 100) : 0
       return (
-        <div className="inicio m1">
-          <div className="inicio-hd">
-            <button type="button" className="inicio-volta" onClick={() => setTela('inicio')}><Ic d={VOLTA} t={18} /> Início</button>
-            <h2>Inspeção</h2>
-            <p>Escolha o local. Só aparecem os liberados para você.</p>
+        <div className="inicio fb">
+          <div className="fb-hero">
+            <button type="button" className="fb-volta" onClick={() => setTela('inicio')}><Ic d={VOLTA} t={18} /> Início</button>
+            <h2>Onde será a <b>inspeção</b>?</h2>
+            <p>Só aparecem os locais liberados para você.</p>
           </div>
-          <div className="inicio-sec"><span className="inicio-rot">Locais liberados</span><span className="inicio-rot">1</span></div>
-          <div className="inicio-lista">{unico}</div>
+          <div className="fb-sobe">
+            <button type="button" className="fb-card fb-local" onClick={() => entrarNoLocal('insp', ORGAO)}>
+              <span className="fb-h">
+                <span className="fb-ic"><Ic d={PREDIO} t={24} /></span>
+                <span className="fb-t"><h3>{p.nomeOrgao}</h3><small>{ativas.length} escola(s)</small></span>
+              </span>
+              {p.vistoriadas !== undefined && <>
+                <span className="fb-lin"><span><b>{feitas}</b> de {ativas.length} vistoriadas</span><b>{pct}%</b></span>
+                <span className="fb-barra"><i style={{ width: pct + '%' }} /></span>
+              </>}
+              {p.rascunhos.length > 0 && <span className="fb-lin"><span><i className="fb-ponto" /> {p.rascunhos.length} em andamento</span></span>}
+              <span className="fb-go">Entrar <Ic d={SETA} t={18} /></span>
+            </button>
+          </div>
         </div>
       )
     }
@@ -159,34 +179,38 @@ export function Inicio(p: Props) {
     )
   }
 
+  // Modelo B · Faixa azul (escolhido em 30/11): faixa azul com saudação e números, cartões das funções logo abaixo
   return (
-    <div className="inicio m1">
-      <div className="inicio-ola">
-        <h2>{saudacao()}{p.nome ? `, ${p.nome.split(' ')[0]}` : ''}</h2>
-        <p>{dataHoje()} · {p.nomeOrgao}</p>
+    <div className="inicio fb">
+      <div className="fb-hero">
+        <p className="fb-data">{dataHoje()} · {p.nomeOrgao}</p>
+        <h2>{saudacao()}{p.nome ? <>, <b>{p.nome.split(' ')[0]}</b></> : ''}</h2>
+        <div className="fb-resumo">
+          {p.vistoriadas !== undefined && <span><b>{p.vistoriadas}</b><small>de {ativas.length} vistoriadas</small></span>}
+          <span><b>{ativas.length}</b><small>escolas liberadas</small></span>
+          <span><b>{p.rascunhos.length}</b><small>em andamento</small></span>
+        </div>
       </div>
-      <div className="inicio-cards">
+      <div className="fb-sobe fb-funcoes">
         {p.funcoes.map((f) => (
-          <button key={f} type="button" className="inicio-card" onClick={() => abrirFuncao(f)}>
-            <span className="inicio-card-cab">
-              <span className="inicio-ic-box"><Ic d={IC[f]} t={21} /></span>
-              <span className="inicio-card-t"><h3>{NOME[f]}</h3><p>{DICA[f]}</p></span>
+          <button key={f} type="button" className="fb-card fb-fn" onClick={() => abrirFuncao(f)}>
+            <span className="fb-h">
+              <span className="fb-ic"><Ic d={IC[f]} t={22} /></span>
+              <span className="fb-t"><h3>{NOME[f]}</h3><p>{DICA[f]}</p></span>
               <Ic d={SETA} t={18} />
             </span>
-            <span className="inicio-met">
-              <span><b>1</b><small>local liberado</small></span>
-              {f === 'insp' && <span><b>{p.rascunhos.length}</b><small>em andamento</small></span>}
+            <span className="fb-ft">
+              <span><b>1</b> local liberado</span>
+              {f === 'insp' && <span><b>{p.rascunhos.length}</b> em andamento</span>}
             </span>
           </button>
         ))}
       </div>
       {retomar && (
-        <div className="inicio-cont">
-          <div className="inicio-cont-t">
-            <span className="inicio-rot">Continuar de onde parou</span>
-            <b>Inspeção · {retomarUnidade?.name ?? 'visita aberta'}</b>
-          </div>
-          <button type="button" className="inicio-cont-bt" onClick={continuar}>Continuar</button>
+        <div className="fb-card fb-cont">
+          <span className="fb-ic2"><Ic d={PLAY} t={18} /></span>
+          <span className="fb-t"><b>Continuar inspeção</b><small>{retomarUnidade?.name ?? 'visita aberta'}</small></span>
+          <button type="button" className="fb-bt" onClick={continuar}>Retomar</button>
         </div>
       )}
     </div>
