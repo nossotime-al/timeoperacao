@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Icone } from './Mesa'
 import { dataBR, linkMapa, type Unidade, type Vistoria } from './lib/modelo'
 import { resumir, type LinhaRanking } from './lib/analise'
@@ -69,18 +69,18 @@ export function InicioInspecaoNova(p: Props) {
   const { unidades, vistorias, rank, concluidas } = p
   const nome = (v: Vistoria) => unidades.find((x) => x.id === v.unit_id)
   const hora = (x: Vistoria) => new Date(x.created_at ?? x.updated_at ?? '').toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Maceio' })
-  const atalhos: { ic: string; t: string; n: string; e: string; ir: () => void; destaque?: boolean; alerta?: boolean }[] = [
-    { ic: 'insp', t: 'Nova vistoria', n: String(unidades.length), e: 'Escolher a unidade e começar', ir: () => p.ir('unidades'), destaque: true },
-    { ic: 'trofeu', t: 'Ranking', n: String(rank.filter((l) => l.resumo.nivel.nome === 'Péssima').length), e: 'Unidades em pior situação (péssimas)', ir: () => p.abrirPainel('ranking') },
-    { ic: 'alerta', t: 'Principais problemas', n: String(p.problemasRede), e: 'Ambientes com mais problemas na rede', ir: () => p.abrirPainel('problemas') },
-    { ic: 'alerta', t: 'Ambientes péssimos', n: String(p.imediatas), e: 'O que precisa ser resolvido primeiro', ir: () => p.abrirPainel('imediatas'), alerta: p.imediatas > 0 },
-    { ic: 'mapa', t: 'Por região', n: String(new Set(rank.map((l) => l.unidade.district)).size) + '/' + p.distritos.length, e: 'Situação de cada região (RA)', ir: () => p.abrirPainel('distritos') },
-    { ic: 'caixa', t: 'Sem vistoria', n: String(unidades.length - rank.length), e: 'Unidades que ainda não foram vistoriadas', ir: () => p.abrirPainel('sem') },
-    { ic: 'res', t: 'Chamados', n: '', e: 'Problemas abertos, em andamento e resolvidos', ir: () => p.ir('chamados') },
-    { ic: 'doc', t: 'Relatórios', n: String(concluidas.length), e: 'Vistorias concluídas, para imprimir em PDF', ir: p.verRelatorios },
+  const atalhos: { ic: string; t: string; n: string; e: string; ir: () => void; cor: string; destaque?: boolean; alerta?: boolean }[] = [
+    { ic: 'insp', t: 'Nova vistoria', cor: '#2f6fd6', n: String(unidades.length), e: 'Escolher a unidade e começar', ir: () => p.ir('unidades'), destaque: true },
+    { ic: 'trofeu', t: 'Ranking', cor: '#d99a1e', n: String(rank.filter((l) => l.resumo.nivel.nome === 'Péssima').length), e: 'Unidades em pior situação (péssimas)', ir: () => p.abrirPainel('ranking') },
+    { ic: 'alerta', t: 'Principais problemas', cor: '#e0712b', n: String(p.problemasRede), e: 'Ambientes com mais problemas na rede', ir: () => p.abrirPainel('problemas') },
+    { ic: 'alerta', t: 'Ambientes péssimos', cor: '#d64545', n: String(p.imediatas), e: 'O que precisa ser resolvido primeiro', ir: () => p.abrirPainel('imediatas'), alerta: p.imediatas > 0 },
+    { ic: 'mapa', t: 'Por região', cor: '#1a9c8c', n: String(new Set(rank.map((l) => l.unidade.district)).size) + '/' + p.distritos.length, e: 'Situação de cada região (RA)', ir: () => p.abrirPainel('distritos') },
+    { ic: 'caixa', t: 'Sem vistoria', cor: '#7c5cd6', n: String(unidades.length - rank.length), e: 'Unidades que ainda não foram vistoriadas', ir: () => p.abrirPainel('sem') },
+    { ic: 'res', t: 'Chamados', cor: '#0b8fb8', n: '', e: 'Problemas abertos, em andamento e resolvidos', ir: () => p.ir('chamados') },
+    { ic: 'doc', t: 'Relatórios', cor: '#2e9e5b', n: String(concluidas.length), e: 'Vistorias concluídas, para imprimir em PDF', ir: p.verRelatorios },
     ...(p.admin ? [
-      { ic: 'pasta', t: 'Cadastro de escolas', n: String(unidades.length), e: 'Importar, editar e arquivar escolas', ir: () => p.ir('escolas') },
-      { ic: 'pessoas', t: 'Acessos', n: '', e: 'Convites e perfis da equipe', ir: () => p.ir('acessos') },
+      { ic: 'pasta', t: 'Cadastro de escolas', cor: '#4f6b8a', n: String(unidades.length), e: 'Importar, editar e arquivar escolas', ir: () => p.ir('escolas') },
+      { ic: 'pessoas', t: 'Acessos', cor: '#5b5fc7', n: '', e: 'Convites e perfis da equipe', ir: () => p.ir('acessos') },
     ] : []),
   ]
   const rascunhos = vistorias.filter((v) => v.status === 'draft').length
@@ -156,16 +156,16 @@ export function InicioInspecaoNova(p: Props) {
       )}
 
       <section className="nv-numeros" aria-label="Números">
-        <button type="button" onClick={() => p.abrirPainel('visitadas')}><b>{rank.length}<small>/{unidades.length}</small></b><span>Unidades vistoriadas</span></button>
-        <button type="button" onClick={() => p.abrirPainel('sem')}><b>{unidades.length - rank.length}</b><span>Faltam vistoriar</span></button>
-        <button type="button" onClick={p.verRelatorios}><b>{concluidas.length}</b><span>Vistorias concluídas</span></button>
-        <button type="button" onClick={() => document.querySelector(p.meusRascunhos.length ? '.continuar' : '.em-visita-lista')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><b>{rascunhos}</b><span>Rascunhos</span></button>
-        <button type="button" onClick={() => document.getElementById('lista-unidades')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><b>{unidades.length}</b><span>Unidades disponíveis</span></button>
+        <button type="button" style={{ '--c': '#2f6fd6' } as CSSProperties} className="nv-num" onClick={() => p.abrirPainel('visitadas')}><b>{rank.length}<small>/{unidades.length}</small></b><span>Unidades vistoriadas</span></button>
+        <button type="button" style={{ '--c': '#7c5cd6' } as CSSProperties} className="nv-num" onClick={() => p.abrirPainel('sem')}><b>{unidades.length - rank.length}</b><span>Faltam vistoriar</span></button>
+        <button type="button" style={{ '--c': '#2e9e5b' } as CSSProperties} className="nv-num" onClick={p.verRelatorios}><b>{concluidas.length}</b><span>Vistorias concluídas</span></button>
+        <button type="button" style={{ '--c': '#e0712b' } as CSSProperties} className="nv-num" onClick={() => document.querySelector(p.meusRascunhos.length ? '.continuar' : '.em-visita-lista')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><b>{rascunhos}</b><span>Rascunhos</span></button>
+        <button type="button" style={{ '--c': '#1a9c8c' } as CSSProperties} className="nv-num" onClick={() => document.getElementById('lista-unidades')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><b>{unidades.length}</b><span>Unidades disponíveis</span></button>
       </section>
 
       <section className="nv-atalhos" aria-label="Atalhos">
         {atalhos.map((a) => (
-          <button type="button" key={a.t} className={'nv-atalho' + (a.destaque ? ' destaque' : '') + (a.alerta ? ' alerta' : '')} onClick={a.ir}>
+          <button type="button" key={a.t} style={{ '--c': a.cor } as CSSProperties} className={'nv-atalho' + (a.destaque ? ' destaque' : '') + (a.alerta ? ' alerta' : '')} onClick={a.ir}>
             <span className="nv-atalho-ic"><Icone n={a.ic} t={20} /></span>
             <span className="nv-atalho-t"><b>{a.t}</b><small>{a.e}</small></span>
             {a.n && <span className="nv-atalho-n">{a.n}</span>}
