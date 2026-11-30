@@ -37,7 +37,7 @@ export function textoWhatsApp(d: DadosRelatorio, p: Periodo) {
 }
 
 /** Botão + folha do relatório. `gerar` recebe a data inicial do período escolhido (0 = tudo). */
-export function BotaoRelatorio({ gerar, rotulo = '📄 Gerar relatório', classe = '', semPeriodo }: { gerar: (desde: number) => DadosRelatorio; rotulo?: ReactNode; classe?: string; semPeriodo?: boolean }) {
+export function BotaoRelatorio({ gerar, rotulo = <><svg className="ico" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 16h5" /></svg> Gerar relatório</>, classe = '', semPeriodo }: { gerar: (desde: number) => DadosRelatorio; rotulo?: ReactNode; classe?: string; semPeriodo?: boolean }) {
   const [aberto, setAberto] = useState(false)
   return (
     <>
@@ -68,8 +68,8 @@ function FolhaRelatorio({ gerar, fechar, semPeriodo }: { gerar: (desde: number) 
   return createPortal(
     <div className="rel-overlay" role="dialog" aria-modal="true" aria-label={d.titulo}>
       <div className="rel-acoes">
-        <button className="primario" onClick={pdf}>📄 Salvar PDF</button>
-        <button onClick={zap}>💬 WhatsApp</button>
+        <button className="primario" onClick={pdf}>Salvar PDF</button>
+        <button onClick={zap}>WhatsApp</button>
         <button className="quieto" onClick={fechar} aria-label="Fechar">✕</button>
       </div>
       {!semPeriodo && <div className="filtros rel-periodo">{PERIODOS.map((x) => <button key={x.p} className={'pilula' + (x.p === p ? ' on' : '')} onClick={() => setP(x.p)}>{x.t}</button>)}</div>}
@@ -79,7 +79,7 @@ function FolhaRelatorio({ gerar, fechar, semPeriodo }: { gerar: (desde: number) 
           <p className="rel-org">{[marcaGuardada() && `Nosso Time ${marcaGuardada()}`, cli.org].filter(Boolean).join(' · ') || 'Nosso Time'}</p>
           <h1>{d.titulo}</h1>
           {d.sub && <p className="rel-sub">{d.sub}</p>}
-          <p className="rel-meta">📅 {nomePeriodo(p)} · 🕒 gerado em {quando(Date.now())}{quemGerou ? ` · 👤 ${quemGerou}` : ''}</p>
+          <p className="rel-meta">{nomePeriodo(p)} · gerado em {quando(Date.now())}{quemGerou ? ` · ${quemGerou}` : ''}</p>
         </header>
         {d.resumo && <p className="rel-resumo">{d.resumo}</p>}
         {d.numeros.length > 0 && <div className="rel-numeros">{d.numeros.map((n) => <div key={n.rotulo} className={n.cor ?? ''}><b>{n.valor}</b><span>{n.rotulo}</span></div>)}</div>}
@@ -130,7 +130,7 @@ export function relatorioChamados(cs: Chamado[], desde: number, titulo = 'Chamad
   return {
     titulo, sub,
     resumo: `No período: ${l.length} chamado(s), ${abertos.length} em aberto, ${atras.length} atrasado(s), ${res.length} resolvido(s)${res.length ? ` (${Math.round((noPrazo / res.length) * 100)}% no prazo)` : ''}. ${l.filter(reincidente).length} reincidente(s).`,
-    grafico: { titulo: '📊 Situação dos chamados', fatias: [
+    grafico: { titulo: 'Situação dos chamados', fatias: [
       { rotulo: 'Atrasados', valor: atras.length, cor: '#dc2626' },
       { rotulo: 'Abertos no prazo', valor: abertos.length - atras.length, cor: '#2563eb' },
       { rotulo: 'Resolvidos', valor: res.length, cor: '#16a34a' },
@@ -145,11 +145,11 @@ export function relatorioChamados(cs: Chamado[], desde: number, titulo = 'Chamad
       { rotulo: 'Urgentes abertos', valor: abertos.filter((c) => c.prioridade === 'Urgente').length, cor: 'vermelho' },
     ],
     secoes: [
-      { titulo: '⏰ Atrasados', colunas: col, linhas: atras.sort((a, b) => a.prazo - b.prazo).map(linha), vazio: 'Nenhum atrasado. 👏' },
-      { titulo: '🏫 Por escola', colunas: ['Escola', 'Abertos', 'Atrasados', 'Resolvidos'], linhas: [...porEscola].sort(([, a], [, b]) => b.t - a.t || b.a - a.a).map(([n, v]) => [n, v.a, v.t, v.r]), barra: 1 },
-      { titulo: '👷 Por responsável', colunas: ['Pessoa / equipe', 'Abertos', 'Resolvidos', 'No prazo'], linhas: [...porResp].sort(([, a], [, b]) => b.r - a.r).map(([n, v]) => [n, v.a, v.r, v.r ? Math.round((v.p / v.r) * 100) + '%' : '-']), barra: 2 },
-      { titulo: '📋 Em aberto', colunas: col, linhas: abertos.filter((c) => !atrasado(c)).map(linha) },
-      { titulo: '✅ Resolvidos', colunas: ['Escola', 'Ambiente', 'Por', 'Em', 'Relato'], linhas: res.sort((a, b) => (b.resolvido_em ?? 0) - (a.resolvido_em ?? 0)).map((c) => [c.unidade_nome, c.ambiente, c.resolvido_por_nome ?? '-', dia(c.resolvido_em), (c.relato ?? '').slice(0, 140)]) },
+      { titulo: 'Atrasados', colunas: col, linhas: atras.sort((a, b) => a.prazo - b.prazo).map(linha), vazio: 'Nenhum atrasado.' },
+      { titulo: 'Por escola', colunas: ['Escola', 'Abertos', 'Atrasados', 'Resolvidos'], linhas: [...porEscola].sort(([, a], [, b]) => b.t - a.t || b.a - a.a).map(([n, v]) => [n, v.a, v.t, v.r]), barra: 1 },
+      { titulo: 'Por responsável', colunas: ['Pessoa / equipe', 'Abertos', 'Resolvidos', 'No prazo'], linhas: [...porResp].sort(([, a], [, b]) => b.r - a.r).map(([n, v]) => [n, v.a, v.r, v.r ? Math.round((v.p / v.r) * 100) + '%' : '-']), barra: 2 },
+      { titulo: 'Em aberto', colunas: col, linhas: abertos.filter((c) => !atrasado(c)).map(linha) },
+      { titulo: 'Resolvidos', colunas: ['Escola', 'Ambiente', 'Por', 'Em', 'Relato'], linhas: res.sort((a, b) => (b.resolvido_em ?? 0) - (a.resolvido_em ?? 0)).map((c) => [c.unidade_nome, c.ambiente, c.resolvido_por_nome ?? '-', dia(c.resolvido_em), (c.relato ?? '').slice(0, 140)]) },
     ],
   }
 }

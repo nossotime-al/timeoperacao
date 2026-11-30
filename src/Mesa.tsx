@@ -42,6 +42,9 @@ const P: Record<string, ReactNode> = {
   caixa: <><path d="M3 12h5l1 3h6l1-3h5" /><path d="M5 5h14l2 7v7H3v-7z" /></>,
   check: <path d="m5 12 4.5 4.5L19 7" />,
   relogio: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3 2" /></>,
+  play: <path d="M8 5.5v13l10-6.5z" />,
+  proximo: <path d="M6 6l7 6-7 6zM17 6v12" />,
+  anterior: <path d="M18 6l-7 6 7 6zM7 6v12" />,
 }
 export function Icone({ n, t = 18 }: { n: string; t?: number }) {
   return <svg className="ico" width={t} height={t} viewBox="0 0 24 24" aria-hidden="true">{P[n]}</svg>

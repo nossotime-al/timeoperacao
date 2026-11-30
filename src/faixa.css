@@ -106,3 +106,71 @@
 /* botão Tela inicial, em todas as aparências */
 header button.btn-tela-inicial{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:.3rem .5rem!important;font-weight:600;font-size:.62rem;line-height:1;white-space:nowrap;min-width:0}
 header button.ir-inicio{margin-right:auto}
+
+/* ---------- chamados: Abrir (só abrir) e Resolver (só resolver), 30/11 ---------- */
+.shell:has(.fb) .foco-barra{background:#0a2a5c;margin-bottom:0;padding-bottom:.4rem}
+.shell:has(.fb) .foco-barra .foco-trocar{border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.08);border-radius:11px}
+.chamados.fb,.rz.fb{color:var(--fb-tx);font-family:Inter,system-ui,sans-serif}
+.fb .ch-fb-hero,.fb .rz-fb-hero{margin:0 -1rem;padding:16px 20px 74px}
+@media (min-width:651px){.fb .ch-fb-hero,.fb .rz-fb-hero{margin:0 calc(-1*clamp(1rem,3vw,2.2rem));padding-inline:clamp(1rem,3vw,2.2rem)}}
+.fb .ch-fb-hero .fb-data,.fb .rz-fb-hero .fb-data{margin:0}
+.chamados.fb .fb-sobe,.rz.fb .rz-fila{margin:-56px 0 0;position:relative;z-index:1}
+.rz.fb{gap:12px}
+/* números do resolver dentro da faixa */
+.rz-fb-hero .rz-numeros{margin-top:18px;position:relative;z-index:1}
+.rz-fb-hero .rz-numeros button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:16px;color:#fff;text-align:left;padding:12px 13px;align-items:start}
+.rz-fb-hero .rz-numeros b{font-weight:300;font-size:26px;letter-spacing:-.03em}
+.rz-fb-hero .rz-numeros b.r{color:#ffb4ae}.rz-fb-hero .rz-numeros b.y{color:#ffd88a}.rz-fb-hero .rz-numeros b.g{color:#9ee6c3}
+.rz-fb-hero .rz-numeros span{color:rgba(255,255,255,.78);font-size:11.5px}
+.rz.fb .rz-extra{display:flex;justify-content:flex-end}
+.rz.fb .rz-fila{display:grid;gap:10px}
+.rz.fb .rz-item{background:#fff;border:1px solid var(--fb-bd);border-radius:18px;box-shadow:var(--fb-sh);padding:12px;color:var(--fb-tx)}
+.rz.fb .rz-foto{width:64px;height:64px;border-radius:14px;background-color:#eaf1ff;color:var(--fb-ac)}
+.rz.fb .rz-txt b{font-size:15.5px;font-weight:650}
+.rz.fb .rz-txt small{font-size:12.5px;color:var(--fb-mu)}
+.rz.fb .rz-item>svg,.rz.fb .rz-linha>svg{color:var(--fb-mu);flex:none}
+.rz.fb .rz-acao{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;border:0;background:var(--fb-ac);color:#fff;box-shadow:0 10px 24px -12px rgba(31,95,196,.8)}
+.rz.fb .rz-acao.ok{background:linear-gradient(145deg,#1e9e6a,#2fbf86)}
+.rz.fb .rz-fila>.panel.dica,.rz.fb .rz-vazio-fb{background:#fff;border:1px solid var(--fb-bd);border-radius:18px;box-shadow:var(--fb-sh);padding:18px;margin:0;color:var(--fb-mu)}
+.rz.fb .rz-feitos h3{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--fb-mu);margin:14px 2px 8px}
+.rz.fb .rz-feitos h3 svg{color:#1e9e6a}
+.rz.fb .rz-linha{background:#fff;border:1px solid var(--fb-bd);border-radius:14px;padding:12px 14px;margin-bottom:8px;color:var(--fb-tx)}
+/* abrir chamado */
+.chamados.fb .ch-sobe{display:flex;flex-direction:column;gap:12px;max-width:none}
+.chamados.fb button.ch-cta{display:flex;align-items:center;gap:14px;width:100%;padding:16px;text-align:left;color:var(--fb-tx);font:inherit;cursor:pointer;min-height:0}
+.ch-cta .fb-ic{width:52px;height:52px;border-radius:16px;background:linear-gradient(145deg,#1f5fc4,#4fa6f5);color:#fff;box-shadow:0 10px 22px -10px rgba(31,95,196,.8)}
+.ch-cta .fb-t h3{margin:0;font-size:18px}
+.ch-cta .fb-t p{margin:2px 0 0}
+.ch-cta-bt{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:14px;font-weight:600;padding:10px 14px;border-radius:12px;background:var(--fb-ac);color:#fff}
+@media (max-width:380px){.ch-cta-bt{padding:10px}.ch-cta-bt svg+*{display:none}}
+.chamados.fb .ch-novo{padding:16px}
+.chamados.fb .ch-novo .ch-form{background:none;border:0;box-shadow:none;padding:0;margin:0}
+.chamados.fb .ch-novo .ch-form h2{font-size:20px;font-weight:650;margin:0}
+.chamados.fb .ch-rot{font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--fb-mu);margin:14px 0 6px}
+.chamados.fb .chip{border-radius:999px;border:1px solid var(--fb-bd);background:#fff;color:var(--fb-tx);font-weight:500;box-shadow:none}
+.chamados.fb .chip.ativo{background:var(--fb-ac);border-color:var(--fb-ac);color:#fff}
+.chamados.fb .chip.ch-pri.ativo.p-urgente{background:#d92d20;border-color:#d92d20}
+.chamados.fb .chip.ch-pri.ativo.p-regular{background:#e0960a;border-color:#e0960a}
+.chamados.fb :is(textarea,input.busca-campo){border:1px solid var(--fb-bd);border-radius:12px;background:var(--fb-bg)}
+.chamados.fb .ch-form .primary.grande{border-radius:14px;background:var(--fb-ac);border-color:var(--fb-ac);min-height:52px;margin-top:12px}
+.chamados.fb .ch-form label.btn{border-radius:12px}
+.chamados.fb .ch-aviso{display:flex;align-items:center;gap:8px;margin:0;padding:12px 14px;color:#1e7b4f;font-weight:600;font-size:14px;cursor:pointer}
+.chamados.fb .ch-sec{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 2px 10px;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--fb-mu)}
+.chamados.fb .ch-sec .botao-relatorio,.rz.fb .botao-relatorio{display:inline-flex;align-items:center;gap:6px;letter-spacing:0;text-transform:none;font-size:13px;font-weight:600;color:var(--fb-ac);background:#fff;border:1px solid var(--fb-bd);border-radius:11px;padding:8px 12px;min-height:0}
+.chamados.fb .ch-abas{background:#fff;border:1px solid var(--fb-bd);border-radius:14px;padding:4px;margin-bottom:12px}
+.chamados.fb .ch-abas button{font-weight:600;color:var(--fb-mu);border-radius:10px;font-size:13.5px}
+.chamados.fb .ch-abas button.on{background:var(--fb-ac);color:#fff;box-shadow:none}
+.chamados.fb .ch-abas button b{font-weight:400;opacity:.85;margin-left:2px}
+.chamados.fb .ch-vazio{display:flex;align-items:center;gap:12px;padding:18px;color:var(--fb-mu);font-size:14px}
+.chamados.fb .ch-vazio svg{color:var(--fb-ac);flex:none}
+.chamados.fb .ch-card{border-radius:18px;border:1px solid var(--fb-bd);box-shadow:var(--fb-sh)}
+
+.rz-fb-hero .rz-numeros button{justify-items:start;font-weight:400}
+.rz-fb-hero .rz-numeros span{font-weight:400;text-align:left}
+.rz.fb .rz-linha{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left}
+.rz.fb .rz-linha b{grid-column:1;font-size:15px}
+.rz.fb .rz-linha span{grid-column:1;font-size:12.5px;color:var(--fb-mu);font-weight:400}
+.rz.fb .rz-linha>svg{grid-column:2;grid-row:1/3}
+.rz.fb .rz-txt small{font-weight:400}
+.rz.fb .rz-fila+.rz-extra{margin-top:2px}
+.chamados.fb button.ch-cta{border:1px solid var(--fb-bd)}
