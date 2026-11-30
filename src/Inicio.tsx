@@ -20,6 +20,8 @@ const IC: Record<Funcao, string> = {
   res: 'M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.6-.6-.6-2.6z',
 }
 const SETA = 'm9 6 6 6-6 6'
+const IC_ORG = 'M3 20.5h18 M4.5 20.5v-11 M19.5 20.5v-11 M2.5 9.5 12 3.5l9.5 6 M9 20.5v-6h6v6'
+const IC_LOCAL = 'M3 9.5 12 5l9 4.5-9 4.5z M6.5 11.5V16c0 1.5 2.5 3 5.5 3s5.5-1.5 5.5-3v-4.5'
 const VOLTA = 'm15 6-6 6 6 6'
 
 function Ic({ d, t = 20 }: { d: string; t?: number }) {
@@ -60,6 +62,7 @@ export function Inicio(p: Props) {
   const v = useVariante()
   const [tela, setTela] = useState<'inicio' | 'insp'>('inicio')
   const ativas = p.unidades.filter((u) => !u.arquivada)
+  const rotLocais = /semed|educa/i.test(p.nomeOrgao) ? (ativas.length === 1 ? 'escola' : 'escolas') : (ativas.length === 1 ? 'unidade' : 'unidades')
   const retomar = p.rascunhos[0]
   const retomarUnidade = retomar && ativas.find((u) => u.id === retomar.unit_id)
   const continuar = () => { if (retomarUnidade) { entrarNoLocal('insp', ORGAO, retomarUnidade.id); p.abrirUnidade(retomarUnidade, retomar) } }
@@ -69,21 +72,35 @@ export function Inicio(p: Props) {
   if (tela === 'insp') {
     // Inspeção da SEMED: lista única do local (como no ar desde o PR #50)
     const unico = (
-      <button type="button" className={v === 'm1' ? 'inicio-lr' : 'lr'} style={v === 'm1' ? undefined : { width: '100%', textAlign: 'left' }} onClick={() => entrarNoLocal('insp', ORGAO)}>
-        <span className={v === 'm1' ? 'inicio-lr-t' : 't'}><b>{p.nomeOrgao}</b><small>{ativas.length} escola(s){p.rascunhos.length ? ` · ${p.rascunhos.length} em andamento` : ''}</small></span>
-        {v === 'm1' && <Ic d={SETA} t={16} />}
+      v === 'm1' ? (
+        <button type="button" className="inicio-local" onClick={() => entrarNoLocal('insp', ORGAO)}>
+          <span className="inicio-local-av">{iniciais(p.nomeOrgao)}</span>
+          <span className="inicio-local-t">
+            <b>{p.nomeOrgao}</b>
+            <span className="inicio-pills">
+              <span className="inicio-pill"><Ic d={IC_LOCAL} t={14} />{ativas.length} {rotLocais}</span>
+              {p.rascunhos.length > 0 && <span className="inicio-pill am">{p.rascunhos.length} em andamento</span>}
+            </span>
+          </span>
+          <span className="inicio-entrar">Entrar<Ic d={SETA} t={16} /></span>
+        </button>
+      ) : (
+      <button type="button" className="lr" style={{ width: '100%', textAlign: 'left' }} onClick={() => entrarNoLocal('insp', ORGAO)}>
+        <span className="t"><b>{p.nomeOrgao}</b><small>{ativas.length} escola(s){p.rascunhos.length ? ` · ${p.rascunhos.length} em andamento` : ''}</small></span>
       </button>
+      )
     )
     if (v === 'm1') {
       return (
         <div className="inicio m1">
-          <div className="inicio-hd">
+          <div className="inicio-heroi baixo">
             <button type="button" className="inicio-volta" onClick={() => setTela('inicio')}><Ic d={VOLTA} t={18} /> Início</button>
+            <span className="inicio-heroi-ic"><Ic d={IC.insp} t={22} /></span>
             <h2>Inspeção</h2>
             <p>Escolha o local. Só aparecem os liberados para você.</p>
           </div>
-          <div className="inicio-sec"><span className="inicio-rot">Locais liberados</span><span className="inicio-rot">1</span></div>
-          <div className="inicio-lista">{unico}</div>
+          <div className="inicio-sec"><span className="inicio-rot">Locais liberados</span><span className="inicio-cont-n">1</span></div>
+          <div className="inicio-locais">{unico}</div>
         </div>
       )
     }
@@ -159,36 +176,47 @@ export function Inicio(p: Props) {
     )
   }
 
+  const primeiro = p.nome ? p.nome.split(' ')[0] : ''
+  const metricas = (f: Funcao) => f === 'insp'
+    ? [{ n: ativas.length, t: rotLocais }, { n: p.rascunhos.length, t: 'em andamento', am: p.rascunhos.length > 0 }]
+    : [{ n: 1, t: 'local liberado' }]
   return (
     <div className="inicio m1">
-      <div className="inicio-ola">
-        <h2>{saudacao()}{p.nome ? `, ${p.nome.split(' ')[0]}` : ''}</h2>
-        <p>{dataHoje()} · {p.nomeOrgao}</p>
+      <div className="inicio-heroi">
+        <span className="inicio-data">{dataHoje()}</span>
+        <h2>{saudacao()}{primeiro ? <>, <b>{primeiro}</b></> : ''}</h2>
+        <p className="inicio-org"><Ic d={IC_ORG} t={15} />{p.nomeOrgao}</p>
+        <div className="inicio-resumo">
+          <span><b>{p.funcoes.length}</b>{p.funcoes.length === 1 ? 'função liberada' : 'funções liberadas'}</span>
+          {p.funcoes.includes('insp') && <span><b>{ativas.length}</b>{rotLocais}</span>}
+          {p.funcoes.includes('insp') && <span><b>{p.rascunhos.length}</b>em andamento</span>}
+        </div>
       </div>
+      {retomar && (
+        <button type="button" className="inicio-cont" onClick={continuar}>
+          <span className="inicio-cont-ic"><Ic d={IC.insp} t={20} /></span>
+          <span className="inicio-cont-t">
+            <span className="inicio-rot">Continuar de onde parou</span>
+            <b>Inspeção · {retomarUnidade?.name ?? 'visita aberta'}</b>
+          </span>
+          <span className="inicio-cont-bt">Continuar</span>
+        </button>
+      )}
+      <div className="inicio-sec"><span className="inicio-rot">O que você pode fazer</span></div>
       <div className="inicio-cards">
         {p.funcoes.map((f) => (
-          <button key={f} type="button" className="inicio-card" onClick={() => abrirFuncao(f)}>
+          <button key={f} type="button" className={'inicio-card f-' + f} onClick={() => abrirFuncao(f)}>
             <span className="inicio-card-cab">
-              <span className="inicio-ic-box"><Ic d={IC[f]} t={21} /></span>
+              <span className="inicio-ic-box"><Ic d={IC[f]} t={24} /></span>
               <span className="inicio-card-t"><h3>{NOME[f]}</h3><p>{DICA[f]}</p></span>
-              <Ic d={SETA} t={18} />
+              <span className="inicio-seta"><Ic d={SETA} t={18} /></span>
             </span>
             <span className="inicio-met">
-              <span><b>1</b><small>local liberado</small></span>
-              {f === 'insp' && <span><b>{p.rascunhos.length}</b><small>em andamento</small></span>}
+              {metricas(f).map((m) => <span key={m.t} className={m.am ? 'am' : ''}><b>{m.n}</b><small>{m.t}</small></span>)}
             </span>
           </button>
         ))}
       </div>
-      {retomar && (
-        <div className="inicio-cont">
-          <div className="inicio-cont-t">
-            <span className="inicio-rot">Continuar de onde parou</span>
-            <b>Inspeção · {retomarUnidade?.name ?? 'visita aberta'}</b>
-          </div>
-          <button type="button" className="inicio-cont-bt" onClick={continuar}>Continuar</button>
-        </div>
-      )}
     </div>
   )
 }
