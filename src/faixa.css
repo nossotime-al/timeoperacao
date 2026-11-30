@@ -232,3 +232,9 @@ header button.ir-inicio{margin-right:auto}
 .nv-visita-avatar{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;background:linear-gradient(145deg,#2e9e5b,#1f7a4a)}
 .nv-visita-txt{display:grid;min-width:0}.nv-visita-txt b{font-size:.95rem;color:#14361f}.nv-visita-txt small{color:#4b6b57;font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nv-visita-hora{margin-left:auto;font-size:.75rem;font-weight:600;color:#1f7a4a;white-space:nowrap}
+
+/* Painel da rede no visual aprovado (30/11): cabeçalho em gradiente, cartões de cor e abas sem emoji */
+.heading.painel-topo{background:linear-gradient(150deg,#103656,#2f6fd6);color:#fff;border-radius:0 0 26px 26px;padding:18px 16px 20px;margin:-8px -8px 12px}
+.heading.painel-topo h1,.heading.painel-topo p{color:#fff}
+.heading.painel-topo .eyebrow{color:#cfe0f5}
+.secoes .secao-btn{border-radius:99px}

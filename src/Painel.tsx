@@ -52,14 +52,14 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
   // visitas antigas (resumos) só são baixadas ao abrir "Visitadas"
   useEffect(() => { if (secao === 'visitadas' && !historicoDesde && pedirHistorico) pedirHistorico(false) }, [secao, historicoDesde])
   const SECOES: [SecaoPainel, string, string, number][] = [
-    ['visitadas', '✅', 'Visitadas', visitadas.length], ['ranking', '🏆', 'Ranking', linhas.length], ['problemas', '⚠️', 'Problemas', problemas.length],
-    ['imediatas', '🔴', 'Ambientes péssimos', listaImediatas.length], ['distritos', '🗺️', 'Por região', distritos.length], ['mapa', '🔥', 'Mapa de calor', linhas.length],
-    ['sem', '📭', 'Faltam', semVistoria.length],
+    ['visitadas', '', 'Visitadas', visitadas.length], ['ranking', '', 'Ranking', linhas.length], ['problemas', '', 'Problemas', problemas.length],
+    ['imediatas', '', 'Ambientes péssimos', listaImediatas.length], ['distritos', '', 'Por região', distritos.length], ['mapa', '', 'Mapa de calor', linhas.length],
+    ['sem', '', 'Faltam', semVistoria.length],
   ]
 
   return (
     <>
-      <div className="heading"><div>
+      <div className="heading painel-topo"><div>
         <p className="eyebrow">PAINEL DA REDE</p>
         <h1>Situação das unidades</h1>
         <p>Ranking e problemas com base na última vistoria concluída de cada unidade. Toque em qualquer número para ver a lista.</p>
@@ -85,7 +85,7 @@ export function Painel({ unidades, vistorias, historico = [], historicoDesde = '
       <div className="secoes" role="tablist" aria-label="O que ver">
         {SECOES.map(([id, ic, t, n]) => (
           <button key={id} role="tab" aria-selected={secao === id} className={'secao-btn' + (secao === id ? ' ativo' : '')} onClick={() => mudarSecao(id)}>
-            <span aria-hidden="true">{ic}</span>{t}<small>{n}</small>
+            {ic && <span aria-hidden="true">{ic}</span>}{t}<small>{n}</small>
           </button>
         ))}
       </div>
