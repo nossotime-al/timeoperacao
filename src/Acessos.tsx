@@ -69,7 +69,7 @@ export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAt
       {aviso && <div role="status" className="notice">{aviso}</div>}
 
       <section className="panel">
-        <h2>➕ Novo convite</h2>
+        <h2>Novo convite</h2>
         <div className="grid">
           <label className="field">Nome da pessoa (opcional)<input value={nomeConvidado} onChange={(e) => setNomeConvidado(e.target.value)} placeholder="Já aparece preenchido no cadastro" /></label>
           <label className="field">Perfil<select value={papel} onChange={(e) => setPapel(e.target.value as 'equipe' | 'adm_operacao')}>
@@ -141,7 +141,7 @@ export function Acessos({ euId, logoAtual, aoMudarLogo }: { euId: string; logoAt
       </section>
 
       <section className="panel">
-        <h2>🗑️ Lixeira ({lixeira.length})</h2>
+        <h2>Lixeira ({lixeira.length})</h2>
         <p className="dica">Rascunho ou unidade excluída fica aqui por 30 dias. Restaure se foi engano. Depois de 30 dias some da tela. O banco inteiro também tem cópia automática todo dia.</p>
         {lixeira.map((x) => (
           <article key={x.id} className="linha-usuario">
