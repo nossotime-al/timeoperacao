@@ -4,6 +4,7 @@ import { dataBR, linkMapa, type Unidade, type Vistoria } from './lib/modelo'
 import { resumir, type LinhaRanking } from './lib/analise'
 import type { SecaoPainel } from './Painel'
 import type { TelaInspecao } from './lib/modelo'
+import { varianteInicio } from './Inicio'
 
 /*
  * Tela NOVA de inspeção (pedido do dono em 30/11). Regra: todos os comandos da tela atual continuam aqui,
@@ -85,7 +86,7 @@ export function InicioInspecaoNova(p: Props) {
   const rascunhos = vistorias.filter((v) => v.status === 'draft').length
 
   return (
-    <div className="insp-nova nv-inicio">
+    <div className={'insp-nova nv-inicio' + (varianteInicio() === 'm1' ? ' fb' : '')}>
       <section className="nv-topo">
         <p className="nv-eyebrow">{p.eyebrow}</p>
         <h1>{p.titulo}</h1>
