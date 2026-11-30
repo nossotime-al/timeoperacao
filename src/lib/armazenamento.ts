@@ -1,4 +1,4 @@
-import { get, query, orderByChild, equalTo, ref, remove, set, update, serverTimestamp } from 'firebase/database'
+import { get, query, orderByChild, equalTo, ref, set, update, serverTimestamp } from 'firebase/database'
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
 import type { Ambiente, Perfil, Unidade, VisitaAntiga, Vistoria } from './modelo'
 import type { Convite } from './acesso'

@@ -62,6 +62,7 @@ export function Painel({ uid, executivo = false, fixados = {}, abrirFixado, unid
   const fix = (id: string, titulo: string) => <BotaoFixar uid={uid} id={id} titulo={titulo} tela="painel" secao={secao} fixados={fixados} />
   return (
     <>
+      {abrirFixado && <MeuPainel fixados={fixados} abrir={abrirFixado} podeArrastar={executivo} />}
       <div className="heading painel-topo"><div>
         <p className="eyebrow">PAINEL DA REDE</p>
         <h1>Situação das unidades</h1>

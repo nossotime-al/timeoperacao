@@ -1,4 +1,4 @@
-import { get, ref, remove, set, update, serverTimestamp } from 'firebase/database'
+import { get, ref, set, update, serverTimestamp } from 'firebase/database'
 import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile, type MultiFactorResolver } from 'firebase/auth'
 import { comTrava } from './trava'
 import { pedeSegundaEtapa, resolvedorDe } from './duasEtapas'
