@@ -9,10 +9,10 @@ import { BotaoFixar, MeuPainel, type Fixado } from './Fixados'
 export type SecaoPainel = 'visitadas' | 'ranking' | 'problemas' | 'imediatas' | 'distritos' | 'mapa' | 'sem'
 
 /** Painel da rede: piores unidades, problemas mais frequentes e situação por distrito. */
-export function Painel({ uid, fixados = {}, abrirFixado, unidades, vistorias, historico = [], historicoDesde = '', pedirHistorico, abrirRelatorio, secao, mudarSecao, iniciar }: {
+export function Painel({ uid, executivo = false, fixados = {}, abrirFixado, unidades, vistorias, historico = [], historicoDesde = '', pedirHistorico, abrirRelatorio, secao, mudarSecao, iniciar }: {
   unidades: Unidade[]; vistorias: Vistoria[]; historico?: VisitaAntiga[]; historicoDesde?: string; pedirHistorico?: (tudo: boolean) => void; abrirRelatorio: (id: string) => void; secao: SecaoPainel; mudarSecao: (s: SecaoPainel) => void
   iniciar: (u: Unidade) => void
-  uid?: string; fixados?: Record<string, Fixado>; abrirFixado?: (tela: string, secao?: string) => void
+  uid?: string; executivo?: boolean; fixados?: Record<string, Fixado>; abrirFixado?: (tela: string, secao?: string) => void
 }) {
   const [distrito, setDistrito] = useState('')
   const [de, setDe] = useState('')

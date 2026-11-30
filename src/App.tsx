@@ -124,6 +124,15 @@ export default function App() {
   const [tela, setTela] = useState<Tela>((location.hash.slice(1) as Tela) || (ehClassico() ? 'inicio' : 'mesa'))
   const [secaoPainel, setSecaoPainel] = useState<SecaoPainel>('ranking')
   const fixados = usarFixados(perfil?.id)
+  const [executivo, setExecutivo] = useState(false)
+  useEffect(() => {
+    if (DEMO || !sessao || !perfil?.id) { setExecutivo(false); return }
+    const uid = perfil.id
+    Promise.all([
+      get(ref(db, `instituicoes/prefeitura-maceio/gabinete/${uid}`)).catch(() => null),
+      get(ref(db, `instituicoes/prefeitura-maceio/orgaos/${ORGAO}/membros/${uid}/tipo`)).catch(() => null),
+    ]).then(([g, t]) => setExecutivo(g?.val() === true || t?.val() === 'secretario'))
+  }, [sessao, perfil?.id])
   const [aberta, setAberta] = useState<Vistoria | null>(null)
   const [relatorioId, setRelatorioId] = useState('')
   const [confirmarGerar, setConfirmarGerar] = useState(false)
@@ -848,7 +857,7 @@ export default function App() {
               salvar={() => void executar(async () => { await gravar(aberta); setPendente(false); setAviso('Vistoria salva.') })} />
           ) :
 
-          tela === 'painel' ? <Painel uid={perfil?.id} fixados={fixados} abrirFixado={(t, sec) => { if (sec) setSecaoPainel(sec as SecaoPainel); ir(t as Tela) }} unidades={unidades} vistorias={vistorias} historico={historico}
+          tela === 'painel' ? <Painel uid={perfil?.id} fixados={fixados} executivo={executivo} abrirFixado={(t, sec) => { if (sec) setSecaoPainel(sec as SecaoPainel); ir(t as Tela) }} unidades={unidades} vistorias={vistorias} historico={historico}
             historicoDesde={historicoAte} pedirHistorico={baixarHistorico} secao={secaoPainel} mudarSecao={setSecaoPainel} abrirRelatorio={(id) => { setRelatorioId(id); ir('relatorios') }} iniciar={(u) => abrir(u)} /> :
 
           tela === 'relatorios' ? (
