@@ -6,6 +6,7 @@ import { InicioInspecaoNova, TrocaTela, guardarTelaVista, lerTelaVista, telaEfet
 import { aoMudarTarefa, lerUltima, marcarRegiao, marcarUnidade, sairDaTarefa, type Funcao, type Ultima } from './lib/navegacao'
 import { Campo, Selo, VerMidia } from './ui'
 import logoNossoTime from './assets/nosso-time.svg'
+import logoNossoTimeBranco from './assets/nosso-time-branco.svg'
 import { get, ref } from 'firebase/database'
 import {
   LIMITE_BYTES, SITUACOES, descricaoDoAmbiente, linkMapa, obsComConteudo, TIPOS_ACEITOS, UNIDADES, dataBR, hoje, novoId, semAcento,
@@ -597,8 +598,15 @@ export default function App() {
       <button type="button" className="ir-inicio" title="Início" aria-label="Voltar ao início" disabled={!sessao}
         onClick={() => (focoAtivo ? sairDaTarefa() : ir(classico ? (soChamados ? 'chamados' : 'inicio') : 'mesa'))}>
         <img src={(sessao && logoUrl) || logoNossoTime} alt={sessao && logoUrl ? CFG.orgao_logo_alt : 'Nosso Time'} onError={(e) => { e.currentTarget.src = logoNossoTime }} />
+        {/* Modelo B (faixa azul): marca branca "nossotime. Maceió" no topo azul */}
+        <span className="marca-fb" aria-hidden="true"><img src={logoNossoTimeBranco} alt="" /><b>{marcaNome || nomeDaMarca(CFG.secretaria)}</b></span>
         <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Operação'}</b><small>{sessao ? `Nosso Time ${marcaNome || nomeDaMarca(CFG.secretaria)} · Operação` : 'Inspeção'}</small></span>
       </button>
+      {/* botão visível de tela inicial (pedido do dono 30/11): a marca sozinha não deixa claro que volta ao início */}
+      {sessao && <button type="button" className="quiet btn-tela-inicial no-print" title="Tela inicial" aria-label="Tela inicial"
+        onClick={() => { dispatchEvent(new Event('ir-tela-inicial')); if (focoAtivo) sairDaTarefa(); else ir(classico ? (soChamados ? 'chamados' : 'inicio') : 'mesa') }}>
+        <svg className="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7" /><path d="M6 10v10h12V10" /></svg><span>Início</span>
+      </button>}
       <BotaoAtualizar className="quiet" />
       <AvisoVersao />
       {!DEMO && <AvisoOffline aoEnviar={() => void recarregar()} />}
