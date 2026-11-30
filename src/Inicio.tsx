@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import type { Unidade, Vistoria } from './lib/modelo'
 import { entrarNoLocal, type Funcao } from './lib/navegacao'
 import { ORGAO } from './lib/firebase'
@@ -13,6 +13,8 @@ import './faixa.css'
  */
 
 type Variante = 'm1' | 'm2' | 'm3'
+/** Cor de cada função na tela inicial (Modelo A aprovado em 30/11) */
+const COR_FUNCAO: Record<Funcao, string> = { insp: '#2f6fd6', abrir: '#e0712b', res: '#0b8fb8' }
 const NOME: Record<Funcao, string> = { insp: 'Inspeção', abrir: 'Abrir chamado', res: 'Resolver chamados' }
 const DICA: Record<Funcao, string> = { insp: 'Avaliar o local, ambiente por ambiente', abrir: 'Registrar um problema com foto', res: 'Fila por urgência e prazo' }
 const IC: Record<Funcao, string> = {
@@ -194,7 +196,7 @@ export function Inicio(p: Props) {
       </div>
       <div className="fb-sobe fb-funcoes">
         {p.funcoes.map((f) => (
-          <button key={f} type="button" className="fb-card fb-fn" onClick={() => abrirFuncao(f)}>
+          <button key={f} type="button" className="fb-card fb-fn" style={{ '--c': COR_FUNCAO[f] } as CSSProperties} onClick={() => abrirFuncao(f)}>
             <span className="fb-h">
               <span className="fb-ic"><Ic d={IC[f]} t={22} /></span>
               <span className="fb-t"><h3>{NOME[f]}</h3><p>{DICA[f]}</p></span>
