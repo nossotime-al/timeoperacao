@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icone, Mesa } from './Mesa'
 import { EscolherRegiao, FocoBarra, type Local } from './Foco'
 import { Inicio, varianteInicio } from './Inicio'
-import { InicioInspecaoNova, TrocaTela, guardarTelaVista, lerTelaVista, telaEfetiva } from './InspecaoNova'
+import { InicioInspecaoNova } from './InspecaoNova'
 import { aoMudarTarefa, lerUltima, marcarRegiao, marcarUnidade, sairDaTarefa, type Funcao, type Ultima } from './lib/navegacao'
 import { Campo, Selo, VerMidia } from './ui'
 import logoNossoTime from './assets/nosso-time.svg'
@@ -200,8 +200,8 @@ export default function App() {
   const permTela: TelaInspecao = DEMO
     ? ((t) => (t === 'nova' || t === 'antiga' || t === 'ambas' ? t : ORGAO === ORGAO_ESCOLHE_TELA ? 'ambas' : 'nova'))(new URLSearchParams(location.search).get('tela'))
     : telaInspecaoDe(perfil, ORGAO)
-  const [telaVista, setTelaVista] = useState(lerTelaVista)
-  const telaNova = telaEfetiva(permTela, telaVista) === 'nova'
+  // Só a tela nova (a troca com a antiga saiu da barra, pedido do dono 30/11)
+  const telaNova = permTela !== 'antiga'
   // rascunho: quem começou ou a administração; relatório concluído: quem fez ou a administração
   const podeExcluir = (v: Vistoria) => DEMO || admin || v.owner === perfil?.id || !v.owner
 
@@ -628,7 +628,6 @@ export default function App() {
       </button>}
       <BotaoAtualizar className="quiet" />
       {/* Nova x antiga na barra de cima, em todas as telas (antes só aparecia dentro da inspeção) */}
-      {permTela === 'ambas' && <TrocaTela valor={telaVista} mudar={(t) => { guardarTelaVista(t); setTelaVista(t) }} />}
       <AvisoVersao />
       {!DEMO && <AvisoOffline aoEnviar={() => void recarregar()} />}
       {guiaIos && <GuiaIphone nome={'Nosso Time ' + (marcaNome || nomeDaMarca(CFG.secretaria))} fechar={() => setGuiaIos(false)} />}

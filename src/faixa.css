@@ -184,3 +184,17 @@ header button.ir-inicio{margin-right:auto}
   .fb .ch-fb-hero,.fb .rz-fb-hero{margin-left:-.8rem;margin-right:-.8rem}
   .shell:has(.fb) .foco-barra{margin-left:-.8rem;margin-right:-.8rem}
 }
+
+/* Início da inspeção com cor por função (pedido do dono 30/11: mais vida, como os alertas da tela antiga) */
+.insp-nova.fb .nv-atalho{--c:#2f6fd6}
+.insp-nova.fb .nv-atalho .nv-atalho-ic{background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c)}
+.insp-nova.fb .nv-atalho::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:4px;background:var(--c)}
+.insp-nova.fb .nv-atalho.destaque::before{background:#fff;opacity:.6}
+.insp-nova.fb .nv-atalho.alerta{border-color:color-mix(in srgb,var(--c) 45%,#fff)!important;background:color-mix(in srgb,var(--c) 6%,#fff)!important}
+.insp-nova.fb .nv-atalho.alerta .nv-atalho-ic{animation:nv-pulso 1.8s ease-in-out infinite}
+.insp-nova.fb .nv-atalho-n{color:var(--c)!important}
+.insp-nova.fb .nv-atalho.destaque .nv-atalho-n{color:#fff!important}
+.insp-nova.fb .nv-num{border-top:3px solid var(--c)}
+.insp-nova.fb .nv-num span{color:color-mix(in srgb,var(--c) 75%,#1b2a41)}
+@keyframes nv-pulso{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.insp-nova.fb .nv-atalho.alerta .nv-atalho-ic{animation:none}}
