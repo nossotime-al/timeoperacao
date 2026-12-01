@@ -51,3 +51,15 @@ export function Assinatura({ nomeInicial = '', salvar }: { nomeInicial?: string;
     </section>
   )
 }
+
+/** Opcional por vistoria: o relatório sai com ou sem assinatura. Só aparece o campo quando o inspetor pede. */
+export function ColetarAssinatura({ salvar }: { salvar: (a: { nome: string; png: string; em: string }) => void }) {
+  const [aberto, setAberto] = useState(false)
+  if (!aberto) return <div className="no-print linha-botoes"><button type="button" onClick={() => setAberto(true)}>✍️ Coletar assinatura</button></div>
+  return (
+    <div className="no-print">
+      <Assinatura salvar={(a) => { salvar(a); setAberto(false) }} />
+      <div className="linha-botoes"><button type="button" onClick={() => setAberto(false)}>Cancelar</button></div>
+    </div>
+  )
+}
