@@ -48,8 +48,9 @@ import { ligarPresenca } from './lib/presenca'
 import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/marcaApp'
 import { abrirComPasse } from './lib/passe'
 import { ColetarAssinatura } from './Assinatura'
+import { Roteiro } from './Roteiro'
 
-type Tela = 'mesa' | 'inicio' | 'unidades' | 'painel' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas' | 'chamados'
+type Tela = 'mesa' | 'inicio' | 'unidades' | 'painel' | 'roteiro' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas' | 'chamados'
 
 function Atalho({ ic, t, n, e, onClick, destaque, alerta }: { ic: string; t: string; n: string; e: string; onClick: () => void; destaque?: boolean; alerta?: boolean }) {
   return (
@@ -763,6 +764,7 @@ export default function App() {
             ...(mods.abrir || mods.resolver ? [{ id: 'chamados', ic: <Icone n="res" t={20} />, t: mods.resolver && !mods.abrir ? 'Resolver' : 'Chamados', ir: () => ir('chamados') }] : []),
             ...(mods.inspecao ? [
               { id: 'painel', ic: <Icone n="grafico" t={20} />, t: 'Painel', ir: () => ir('painel') },
+              { id: 'roteiro', ic: <Icone n="escola" t={20} />, t: 'Roteiro', ir: () => ir('roteiro') },
               { id: 'relatorios', ic: <Icone n="doc" t={20} />, t: 'Relatórios', ir: () => { setRelatorioId(''); ir('relatorios') } },
             ] : []),
             ...(admin ? [
@@ -858,6 +860,7 @@ export default function App() {
               salvar={() => void executar(async () => { await gravar(aberta); setPendente(false); setAviso('Vistoria salva.') })} />
           ) :
 
+          tela === 'roteiro' ? <Roteiro unidades={unidades} /> :
           tela === 'painel' ? <Painel uid={perfil?.id} fixados={fixados} executivo={executivo} abrirFixado={(t, sec) => { if (sec) setSecaoPainel(sec as SecaoPainel); ir(t as Tela) }} unidades={unidades} vistorias={vistorias} historico={historico}
             historicoDesde={historicoAte} pedirHistorico={baixarHistorico} secao={secaoPainel} mudarSecao={setSecaoPainel} abrirRelatorio={(id) => { setRelatorioId(id); ir('relatorios') }} iniciar={(u) => abrir(u)} /> :
 
