@@ -5,8 +5,10 @@ import { Campo } from './ui'
 import { definirNumeros } from './Atualizar'
 import { MapaCalor } from './MapaCalor'
 import { BotaoFixar, MeuPainel, type Fixado } from './Fixados'
+import { ouvirChamados, emAberto, type Chamado } from './lib/chamados'
+import { Prontuario } from './Prontuario'
 
-export type SecaoPainel = 'visitadas' | 'ranking' | 'problemas' | 'imediatas' | 'distritos' | 'mapa' | 'sem'
+export type SecaoPainel = 'visitadas' | 'ranking' | 'problemas' | 'imediatas' | 'distritos' | 'mapa' | 'sem' | 'prontuarios'
 
 /** Painel da rede: piores unidades, problemas mais frequentes e situação por distrito. */
 export function Painel({ uid, executivo = false, fixados = {}, abrirFixado, unidades, vistorias, historico = [], historicoDesde = '', pedirHistorico, abrirRelatorio, secao, mudarSecao, iniciar }: {
@@ -53,7 +55,17 @@ export function Painel({ uid, executivo = false, fixados = {}, abrirFixado, unid
   const totalVisitas = visitadas.reduce((s, x) => s + x.visitas.length, 0)
   // visitas antigas (resumos) só são baixadas ao abrir "Visitadas"
   useEffect(() => { if (secao === 'visitadas' && !historicoDesde && pedirHistorico) pedirHistorico(false) }, [secao, historicoDesde])
+  // Prontuários (Bloco 3, opção C): escolas com mais chamados abertos; só leitura
+  const [chamados, setChamados] = useState<Chamado[]>([])
+  const [prontuarioId, setProntuarioId] = useState<number | null>(null)
+  useEffect(() => ouvirChamados(setChamados), [])
+  const escolasComChamados = unidades
+    .map((u) => ({ u, abertos: chamados.filter((c) => c.unidade_id === u.id && emAberto(c)).length }))
+    .filter((x) => x.abertos > 0)
+    .sort((a, b) => b.abertos - a.abertos)
+    .slice(0, 5)
   const SECOES: [SecaoPainel, string, string, number][] = [
+    ['prontuarios', '', 'Prontuários', escolasComChamados.length],
     ['visitadas', '', 'Visitadas', visitadas.length], ['ranking', '', 'Ranking', linhas.length], ['problemas', '', 'Problemas', problemas.length],
     ['imediatas', '', 'Ambientes péssimos', listaImediatas.length], ['distritos', '', 'Por região', distritos.length], ['mapa', '', 'Mapa de calor', linhas.length],
     ['sem', '', 'Faltam', semVistoria.length],
@@ -174,6 +186,20 @@ export function Painel({ uid, executivo = false, fixados = {}, abrirFixado, unid
                 </article>
               ))}
             </div>
+          </section>
+          )}
+          {secao === 'prontuarios' && (
+          <section className="panel">
+            <h2>Escolas com mais chamados abertos</h2>
+            <p className="legenda">Toque em uma escola para ver o prontuário dela.</p>
+            {escolasComChamados.length === 0 && <p className="dica">Nenhum chamado aberto agora.</p>}
+            {escolasComChamados.map(({ u, abertos }) => (
+              <article key={u.id}>
+                <div className="r-topo"><strong>{u.name}</strong><span className="badge">{abertos} aberto(s)</span></div>
+                <button className="mini" onClick={() => setProntuarioId(prontuarioId === u.id ? null : u.id)}>{prontuarioId === u.id ? 'Fechar prontuário' : 'Ver prontuário'}</button>
+                {prontuarioId === u.id && <Prontuario unidade={u} vistorias={vistorias} chamados={chamados} />}
+              </article>
+            ))}
           </section>
           )}
           {secao === 'imediatas' && (
