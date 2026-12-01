@@ -47,6 +47,7 @@ import { registrarPush } from './lib/push'
 import { ligarPresenca } from './lib/presenca'
 import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/marcaApp'
 import { abrirComPasse } from './lib/passe'
+import { Assinatura } from './Assinatura'
 
 type Tela = 'mesa' | 'inicio' | 'unidades' | 'painel' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas' | 'chamados'
 
@@ -886,7 +887,10 @@ export default function App() {
               </div>
               {relatorio && <PainelPdf v={relatorio} arquivos={arquivos} ocupado={ocupado} enviar={() => void enviarRelatorio(relatorio)} baixar={() => baixarPdf(relatorio)} />}
               {relatorio ? (
-                <Relatorio vistoria={relatorio} unidade={unidades.find((u) => u.id === relatorio.unit_id)} estilo={estilo} remotas={arquivos?.fotos} />
+                <>
+                  {!relatorio.assinatura && <div className="no-print"><Assinatura nomeInicial="" salvar={(a) => void executar(async () => { const v = { ...relatorio, assinatura: a }; await gravar(v); setAviso('Assinatura salva. Gere o PDF de novo para ela aparecer no relatório.') })} /></div>}
+                  <Relatorio vistoria={relatorio} unidade={unidades.find((u) => u.id === relatorio.unit_id)} estilo={estilo} remotas={arquivos?.fotos} />
+                </>
               ) : (
                 <>
                   <div className="panel filters no-print">

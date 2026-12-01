@@ -268,7 +268,16 @@ export async function gerarPdf(v: Vistoria, u: Unidade | undefined): Promise<Res
   /* ---- assinaturas ---- */
   espaco(80); y -= 46
   const aw = (LARG - 40) / 2
-  ;[[v.inspector || 'Vistoriador(a)', `Vistoriador(a) da ${CFG.secretaria}`], ['Responsável pela unidade', 'Nome e matrícula']].forEach(([nome, papel], i) => {
+  if (v.assinatura) {
+    try {
+      const b64 = v.assinatura.png.split(',')[1] ?? ''
+      const img = await doc.embedPng(Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)))
+      const largura = 150, altura = 150 * (img.height / img.width)
+      const x = M + aw + 40 + aw / 2 - largura / 2
+      pag.drawImage(img, { x, y: y + 4, width: largura, height: altura })
+    } catch { /* assinatura ilegível: o relatório sai sem ela */ }
+  }
+  ;[[v.inspector || 'Vistoriador(a)', `Vistoriador(a) da ${CFG.secretaria}`], [v.assinatura?.nome || 'Responsável pela unidade', 'Nome e matrícula']].forEach(([nome, papel], i) => {
     const x = M + i * (aw + 40)
     pag.drawLine({ start: { x, y }, end: { x: x + aw, y }, thickness: 0.8, color: NAVY })
     const n = limpar(fb, nome), p = limpar(f, papel)

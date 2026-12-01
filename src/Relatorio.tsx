@@ -139,7 +139,7 @@ export function Relatorio({ vistoria: v, unidade: u, estilo, remotas }: { vistor
 
       <section className="rel-bloco rel-assinaturas">
         <div><span />{v.inspector || 'Vistoriador(a)'}<small>Vistoriador(a) da {CFG.secretaria}</small></div>
-        <div><span />Responsável pela unidade<small>Nome e matrícula</small></div>
+        <div>{v.assinatura ? <img src={v.assinatura.png} alt={'Assinatura de ' + v.assinatura.nome} className="rel-assinatura-img" /> : <span />}Responsável pela unidade<small>{v.assinatura?.nome || 'Nome e matrícula'}</small></div>
       </section>
       <footer className="rel-rodape">{CFG.orgao} · {CFG.vinculo} · {CFG.secretaria} · {CFG.titulo} · Relatório nº {numero} · {u?.name}</footer>
     </article>

@@ -14,5 +14,6 @@
   "cor": "#103656",
   "site_url": "https://nossotime-al.github.io/timeoperacao",
   "chave_local": "timeoperacao-demo",
-  "pacote": "timeoperacao"
+  "pacote": "timeoperacao",
+  "ia_ativa": false
 }

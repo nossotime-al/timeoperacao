@@ -34,6 +34,8 @@ export type Vistoria = {
   summary?: ResumoCompacto
   /** salvo sem internet, ainda só neste celular */
   _na_fila?: boolean
+  /** assinatura do responsável pela escola, feita na tela do celular (PNG em data URL) */
+  assinatura?: { nome: string; png: string; em: string }
 }
 /** Resumo de poucos bytes que fica para sempre; o relatório completo antigo é apagado para o banco não encher. */
 export type ResumoCompacto = { nivel: string; pontos: number; problemas: number; imediatas: number; principais: string[]; pdf?: string; pasta?: string }
