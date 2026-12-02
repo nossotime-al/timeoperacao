@@ -424,3 +424,8 @@ a.data-antiga{text-decoration:none}
 .suporte-bolha p { margin:0; white-space:pre-wrap; word-break:break-word }
 .suporte-enviar { display:flex; gap:8px; align-items:flex-end }
 .suporte-enviar textarea { flex:1; resize:none }
+
+/* Radar de campo (01/12): roteiro do dia em cima do mapa de calor, no mesmo lugar */
+.radar-campo { display:flex; flex-direction:column; gap:14px }
+.radar-roteiro { border-radius:18px; overflow:hidden }
+@media (max-width:760px) { .radar-campo { gap:10px } }

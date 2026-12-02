@@ -4,6 +4,7 @@ import { dataBR, type Unidade, type VisitaAntiga, type Vistoria } from './lib/mo
 import { Campo } from './ui'
 import { definirNumeros } from './Atualizar'
 import { MapaCalor } from './MapaCalor'
+import { Roteiro } from './Roteiro'
 import { BotaoFixar, MeuPainel, type Fixado } from './Fixados'
 import { ouvirChamados, emAberto, type Chamado } from './lib/chamados'
 import { Prontuario } from './Prontuario'
@@ -107,7 +108,7 @@ export function Painel({ uid, executivo = false, fixados = {}, abrirFixado, unid
       </div>
 
       <div className="fixar-linha">{fix(`secao-${secao}`, `Painel · ${SECOES.find((x) => x[0] === secao)?.[2] ?? ''}`)}</div>
-      {secao === 'mapa' ? <MapaCalor unidades={unidades} vistorias={recorte} distrito={distrito} abrirRelatorio={abrirRelatorio} /> : !linhas.length && secao !== 'sem' && secao !== 'distritos' && secao !== 'visitadas' ? <div className="panel"><p>Ainda não há vistorias concluídas neste recorte. O painel se monta sozinho conforme as vistorias forem concluídas.</p></div> : (
+      {secao === 'mapa' ? <div className="radar-campo"><section className="radar-roteiro" aria-label="Roteiro do dia"><Roteiro unidades={unidades} /></section><MapaCalor unidades={unidades} vistorias={recorte} distrito={distrito} abrirRelatorio={abrirRelatorio} /></div> : !linhas.length && secao !== 'sem' && secao !== 'distritos' && secao !== 'visitadas' ? <div className="panel"><p>Ainda não há vistorias concluídas neste recorte. O painel se monta sozinho conforme as vistorias forem concluídas.</p></div> : (
         <>
           {secao === 'visitadas' && (
           <section className="panel">
