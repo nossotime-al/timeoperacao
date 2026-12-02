@@ -429,3 +429,9 @@ a.data-antiga{text-decoration:none}
 .radar-campo { display:flex; flex-direction:column; gap:14px }
 .radar-roteiro { border-radius:18px; overflow:hidden }
 @media (max-width:760px) { .radar-campo { gap:10px } }
+
+/* Radar de campo: prontuário ao lado da lista de escolas */
+.mc-linha-par { display:flex; gap:6px; align-items:stretch }
+.mc-linha-par .mc-linha { flex:1; min-width:0 }
+.mc-pront { flex:none; min-height:44px; padding:0 10px; font-size:13px }
+.mc-pront-caixa { margin-top:10px; border:1px solid var(--linha); border-radius:14px; padding:10px; max-height:70vh; overflow:auto }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Unidade, Vistoria } from './lib/modelo'
 import { ouvirChamados, type Chamado } from './lib/chamados'
 import { DEMO } from './lib/firebase'
+import { Prontuario } from './Prontuario'
 
 /*
  * Mapa de calor (aprovado pelo dono com 3 modelos; cada pessoa escolhe o seu, padrão A):
@@ -27,6 +28,8 @@ export function MapaCalor({ unidades, vistorias, distrito, abrirRelatorio }: { u
   const [dias, setDias] = useState<30 | 90 | 0>(90)
   const [chamados, setChamados] = useState<Chamado[]>([])
   const [ver, setVer] = useState<{ titulo: string; lista: PorEscola[] } | null>(null)
+  // radar de campo: o prontuário da escola abre ao lado da lista, sem sair do mapa
+  const [pront, setPront] = useState<Unidade | null>(null)
   useEffect(() => (DEMO ? undefined : ouvirChamados(setChamados)), [])
   const trocar = (m: ModeloMapa) => { setModelo(m); try { localStorage.setItem(CHAVE, m) } catch { /* */ } }
 
@@ -117,11 +120,15 @@ export function MapaCalor({ unidades, vistorias, distrito, abrirRelatorio }: { u
           <h3>{ver ? ver.titulo : 'Escolas com mais ' + rotulo}</h3>
           {ver && <button className="quiet" onClick={() => setVer(null)}>← ver todas</button>}
           {(ver ? ver.lista : dados.escolas.slice(0, 12)).map((e) => (
-            <button key={e.u.id} className="mc-linha" onClick={() => (fonte === 'inspecoes' && e.vistoria ? abrirRelatorio(e.vistoria) : (location.hash = 'chamados'))}>
-              <span><b>{e.u.name}</b><small>{e.u.district} · {[...e.cats].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c, n]) => `${c} (${n})`).join(', ')}</small></span>
-              <i style={{ color: cor(e.n / Math.max(1, dados.escolas[0]?.n ?? 1)) === '#e5ebf1' ? undefined : cor(e.n / Math.max(1, dados.escolas[0]?.n ?? 1)) }}>{e.n}</i>
-            </button>
+            <div key={e.u.id} className="mc-linha-par">
+              <button className="mc-linha" onClick={() => (fonte === 'inspecoes' && e.vistoria ? abrirRelatorio(e.vistoria) : (location.hash = 'chamados'))}>
+                <span><b>{e.u.name}</b><small>{e.u.district} · {[...e.cats].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c, n]) => `${c} (${n})`).join(', ')}</small></span>
+                <i style={{ color: cor(e.n / Math.max(1, dados.escolas[0]?.n ?? 1)) === '#e5ebf1' ? undefined : cor(e.n / Math.max(1, dados.escolas[0]?.n ?? 1)) }}>{e.n}</i>
+              </button>
+              <button className="quiet mc-pront" onClick={() => setPront(pront?.id === e.u.id ? null : e.u)}>{pront?.id === e.u.id ? 'Fechar' : 'Prontuário'}</button>
+            </div>
           ))}
+          {pront && <div className="mc-pront-caixa"><Prontuario unidade={pront} vistorias={vistorias} chamados={chamados} /></div>}
         </aside>
       </div>
     </section>
