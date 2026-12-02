@@ -435,3 +435,4 @@ a.data-antiga{text-decoration:none}
 .mc-linha-par .mc-linha { flex:1; min-width:0 }
 .mc-pront { flex:none; min-height:44px; padding:0 10px; font-size:13px }
 .mc-pront-caixa { margin-top:10px; border:1px solid var(--linha); border-radius:14px; padding:10px; max-height:70vh; overflow:auto }
+.radar-alertas{display:flex;flex-wrap:wrap;gap:8px}.radar-alertas span{border:1px solid;border-radius:999px;padding:6px 12px;font-size:14px;background:rgba(255,255,255,.04)}.radar-ok{margin:0;opacity:.7;font-size:14px}

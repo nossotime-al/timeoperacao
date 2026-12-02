@@ -5,6 +5,21 @@ import { Campo } from './ui'
 import { definirNumeros } from './Atualizar'
 import { MapaCalor } from './MapaCalor'
 import { Roteiro } from './Roteiro'
+
+/* Alertas do Radar: chamados urgentes em aberto e ambientes péssimos ainda sem resolver. */
+function RadarAlertas({ chamados }: { chamados: Chamado[] }) {
+  const abertos = chamados.filter((c) => c.status !== 'resolvido' && c.status !== 'cancelado')
+  const urgentes = abertos.filter((c) => c.prioridade === 'Urgente')
+  const pessimos = abertos.filter((c) => c.situacao_ambiente === 'Péssimo')
+  const atrasados = abertos.filter((c) => c.prazo && c.prazo < Date.now())
+  const itens = [
+    { n: urgentes.length, t: 'urgente' + (urgentes.length === 1 ? '' : 's') + ' em aberto', cor: '#ef4444' },
+    { n: pessimos.length, t: 'ambiente' + (pessimos.length === 1 ? '' : 's') + ' péssimo' + (pessimos.length === 1 ? '' : 's'), cor: '#f59e42' },
+    { n: atrasados.length, t: 'atrasado' + (atrasados.length === 1 ? '' : 's'), cor: '#D9A637' },
+  ].filter((i) => i.n > 0)
+  if (!itens.length) return <p className="radar-ok">Nenhum alerta agora.</p>
+  return <div className="radar-alertas" role="status">{itens.map((i) => <span key={i.t} style={{ borderColor: i.cor }}><b style={{ color: i.cor }}>{i.n}</b> {i.t}</span>)}</div>
+}
 import { BotaoFixar, MeuPainel, type Fixado } from './Fixados'
 import { ouvirChamados, emAberto, type Chamado } from './lib/chamados'
 import { Prontuario } from './Prontuario'
@@ -108,7 +123,7 @@ export function Painel({ uid, executivo = false, fixados = {}, abrirFixado, unid
       </div>
 
       <div className="fixar-linha">{fix(`secao-${secao}`, `Painel · ${SECOES.find((x) => x[0] === secao)?.[2] ?? ''}`)}</div>
-      {secao === 'mapa' ? <div className="radar-campo"><section className="radar-roteiro" aria-label="Roteiro do dia"><Roteiro unidades={unidades} /></section><MapaCalor unidades={unidades} vistorias={recorte} distrito={distrito} abrirRelatorio={abrirRelatorio} /></div> : !linhas.length && secao !== 'sem' && secao !== 'distritos' && secao !== 'visitadas' ? <div className="panel"><p>Ainda não há vistorias concluídas neste recorte. O painel se monta sozinho conforme as vistorias forem concluídas.</p></div> : (
+      {secao === 'mapa' ? <div className="radar-campo"><RadarAlertas chamados={chamados} /><section className="radar-roteiro" aria-label="Roteiro do dia"><Roteiro unidades={unidades} /></section><MapaCalor unidades={unidades} vistorias={recorte} distrito={distrito} abrirRelatorio={abrirRelatorio} /></div> : !linhas.length && secao !== 'sem' && secao !== 'distritos' && secao !== 'visitadas' ? <div className="panel"><p>Ainda não há vistorias concluídas neste recorte. O painel se monta sozinho conforme as vistorias forem concluídas.</p></div> : (
         <>
           {secao === 'visitadas' && (
           <section className="panel">
