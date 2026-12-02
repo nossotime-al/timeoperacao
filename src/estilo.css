@@ -436,3 +436,16 @@ a.data-antiga{text-decoration:none}
 .mc-pront { flex:none; min-height:44px; padding:0 10px; font-size:13px }
 .mc-pront-caixa { margin-top:10px; border:1px solid var(--linha); border-radius:14px; padding:10px; max-height:70vh; overflow:auto }
 .radar-alertas{display:flex;flex-wrap:wrap;gap:8px}.radar-alertas span{border:1px solid;border-radius:999px;padding:6px 12px;font-size:14px;background:rgba(255,255,255,.04)}.radar-ok{margin:0;opacity:.7;font-size:14px}
+
+/* Radar de campo no celular (02/12) */
+@media (max-width:560px) {
+  .radar-alertas span { font-size:13px; padding:6px 10px }
+  .mc-cab { flex-wrap:wrap; gap:8px }
+  .mc-cab button, .mc-leg button { min-height:44px }
+  .mc-mapa { height:min(62vh, 420px) !important }
+  .mc-lado { max-height:none; overflow:visible }
+  .mc-linha-par { flex-wrap:nowrap }
+  .mc-pront { padding:0 8px; font-size:12px }
+  .mc-pront-caixa { max-height:none; overflow:visible; padding:8px }
+  .mc-blocos { grid-template-columns:repeat(2, minmax(0,1fr)) !important }
+}
