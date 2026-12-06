@@ -498,3 +498,19 @@ button:active, a.btn:active, [role="button"]:active, li.clicavel:active, tr.clic
 header button.ir-inicio{margin-left:0;display:flex;align-items:center;gap:.8rem;background:none;border:0;padding:0;border-radius:8px;color:inherit;font:inherit;text-align:left;min-width:0}
 header button.ir-inicio:disabled{cursor:default;opacity:1}
 header button.ir-inicio:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+
+/* B2-02: fotos de antes e depois no relatório: um cartão por chamado, antes e depois lado a lado */
+.rel-folha section.rel-fotos { display:block }
+.rel-pares { display:grid; grid-template-columns:minmax(0,1fr); gap:12px }
+.rel-pares.mini { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.rel-par { break-inside:avoid; page-break-inside:avoid; border:1px solid #e2e8f0; border-radius:12px; padding:8px; background:#fff }
+.rel-par > b { display:block; font-size:12.5px; color:#0f172a; margin:0 0 6px }
+.rel-fotos-grade { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+.rel-fotos figure { margin:0; border:1px solid #e2e8f0; border-radius:8px; overflow:hidden; background:#f8fafc }
+.rel-fotos img { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; background:#e2e8f0 }
+.rel-fotos figcaption { padding:5px 7px; font-size:11px; line-height:1.35; display:flex; flex-direction:column; gap:1px }
+.rel-fotos figcaption b { color:#0f172a; font-weight:600 }
+.rel-fotos figcaption span { color:#64748b }
+.rel-pares.mini figcaption { font-size:10px }
+@media (max-width:520px) { .rel-pares.mini { grid-template-columns:minmax(0,1fr) } }
+@media print { .rel-pares.mini { grid-template-columns:repeat(2,minmax(0,1fr)) } }
