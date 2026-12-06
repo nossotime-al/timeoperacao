@@ -253,8 +253,8 @@ export default function App() {
   }, [sessao, perfil?.id])
   useEffect(() => {
     if (sessao && !DEMO) void get(no('config')).then((s) => {
-      const c = (s.val() ?? {}) as { logo_url?: string; suspenso?: boolean; nome?: string; cor?: string; marca_nome?: string; area?: string }
-      definirArea(c.area)
+      const c = (s.val() ?? {}) as { logo_url?: string; suspenso?: boolean; nome?: string; cor?: string; marca_nome?: string; area?: string; ambientes?: string[] }
+      definirArea(c.area, c.ambientes)
       setLogoUrl(c.logo_url || ''); setSuspenso(c.suspenso === true)
       // ícone do app = brasão do cliente, só depois do login
       const marca = c.marca_nome || nomeDaMarca(c.nome || CFG.secretaria)
