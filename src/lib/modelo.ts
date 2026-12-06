@@ -123,6 +123,12 @@ export function itensDoAmbiente(nome: string): string[] {
   if (n.includes('bibliot') || n.includes('leitura')) return ['Estantes e acervo', 'Iluminação para leitura']
   if (n.includes('quadra') || n.includes('patio')) return ['Piso da quadra', 'Traves e tabelas', 'Cobertura', 'Bebedouros']
   if (n.includes('eletric') || n.includes('hidraul') || n.includes('climatiz')) return ['Quadro de energia', 'Caixa d\'água e bomba', 'Ar-condicionado e ventiladores']
+  // B3-01: ambientes da Infraestrutura
+  if (n.includes('cobertura') || n.includes('telhado')) return ['Telhas e cumeeira', 'Calhas e rufos', 'Estrutura (madeira ou metal)', 'Infiltração no forro', 'Para-raios']
+  if (n.includes('iluminac')) return ['Postes e braços', 'Luminárias e lâmpadas', 'Refletores', 'Pontos apagados', 'Fiação e quadro']
+  if (n.includes('paviment')) return ['Buracos e afundamentos', 'Rachaduras', 'Sinalização no piso', 'Meio-fio', 'Lombadas e faixas']
+  if (n.includes('drenag')) return ['Bocas de lobo', 'Galerias e grelhas', 'Canaletas', 'Pontos de alagamento', 'Entulho e lixo']
+  if (n.includes('calcada')) return ['Piso e desníveis', 'Rampas', 'Piso tátil', 'Obstáculos na passagem']
   if (n.includes('acessib')) return ['Rampas e corrimãos', 'Banheiro acessível', 'Piso tátil e sinalização']
   return []
 }
@@ -137,6 +143,10 @@ const PERFIS: [RegExp, (readonly [string, string[]])[]][] = [
   [/^cozinha|^refeitorio/, [...INTERNO_BASICO, SO('Hidráulica e sanitários', ['Torneiras e pias', 'Ralos, vazamentos e escoamento', 'Insumos de higiene']), SO('Uso e segurança', ['Extintores', 'Limpeza e organização'])]],
   [/^patio|^quadra/, [SO('Área externa', ['Fachada e cobertura', 'Muro e grades', 'Jardim e drenagem']), SO('Elétrica e climatização', ['Lâmpadas e luminárias', 'Fiação visível']), SO('Uso e segurança')]],
   [/^biblioteca|^sala de leitura/, [...INTERNO_BASICO, SO('Mobília e equipamentos', ['Mesas e armários', 'Informática e rede']), SO('Uso e segurança')]],
+  [/^cobertura|^telhado/, [SO('Área externa', ['Fachada e cobertura', 'Jardim e drenagem']), SO('Conservação', ['Umidade, mofo e trincas', 'Teto e forro'])]],
+  [/^parte eletrica|^iluminacao/, [SO('Elétrica e climatização', ['Lâmpadas e luminárias', 'Interruptores', 'Tomadas e espelhos', 'Fiação visível', 'Luz de emergência']), SO('Uso e segurança', ['Sinalização e saída de emergência', 'Extintores'])]],
+  [/^pavimento|^drenagem/, [SO('Área externa', ['Calçada e rampa', 'Jardim e drenagem', 'Muro e grades']), SO('Uso e segurança', ['Passagem e acessibilidade', 'Limpeza e organização'])]],
+  [/^calcada/, [SO('Área externa', ['Calçada e rampa', 'Corrimãos', 'Portões']), SO('Uso e segurança', ['Passagem e acessibilidade', 'Sinalização e saída de emergência'])]],
   [/^eletrica|^hidraulica|^climatizacao/, [SO('Elétrica e climatização'), SO('Hidráulica e sanitários', ['Torneiras e pias', 'Ralos, vazamentos e escoamento'])]],
   [/^acessibilidade/, [SO('Área externa', ['Calçada e rampa', 'Corrimãos', 'Portões']), SO('Uso e segurança', ['Passagem e acessibilidade', 'Sinalização e saída de emergência'])]],
   [/^secretaria|^diretoria|^sala dos professores|^coordenacao|^almoxarifado/, [...INTERNO_BASICO, SO('Mobília e equipamentos', ['Mesas e armários', 'Informática e rede']), SO('Uso e segurança')]],
