@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { aceitarConvite, ativarDono, conviteValido, criarContaDoDono, entrar, lerConvite, redefinirSenha, reenviarConfirmacao, type Convite } from './lib/acesso'
-import { problemaDaSenha, traduzirErro } from './lib/firebase'
+import { db, ORGAO, ORGAO_DO_LINK, problemaDaSenha, traduzirErro } from './lib/firebase'
+import { get, ref } from 'firebase/database'
 import { sair } from './lib/armazenamento'
 import type { Perfil } from './lib/modelo'
 import logoNossoTime from './assets/nosso-time.svg'
@@ -27,11 +28,22 @@ function useAcao() {
   return { erro, aviso, setAviso, ocupado, executar }
 }
 
+/*
+ * Nome do cliente embaixo da marca (dono, 06/12): vem do Time ADM (orgaos/{órgão}/config/marca_nome, leitura pública),
+ * pelo cliente do link ou o último usado neste aparelho. Sem cliente conhecido, fica só "nossotime.", sem cidade fixa.
+ */
 function Marca() {
+  const [nome, setNome] = useState(marcaGuardada())
+  useEffect(() => {
+    let conhecido = Boolean(ORGAO_DO_LINK)
+    try { conhecido ||= Boolean(localStorage.getItem('orgao')) } catch { /* */ }
+    if (!conhecido) return
+    void get(ref(db, `orgaos/${ORGAO}/config/marca_nome`)).then((s) => { const v = (s.val() as string) || ''; if (v) { setNome(v); try { localStorage.setItem('marca_nome', v) } catch { /* */ } } }).catch(() => undefined)
+  }, [])
   return (
     <div className="marca-entrada">
       <img src={logoNossoTime} alt="Nosso Time" />
-      <p className="marca-cliente">{marcaGuardada() || "Maceió"}</p>
+      {nome && <p className="marca-cliente">{nome}</p>}
     </div>
   )
 }

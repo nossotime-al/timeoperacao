@@ -3,7 +3,7 @@ import { CFG } from '../config'
 /** Escola (unidade). district = região (RA); cnes = código INEP. */
 export type Unidade = {
   id: number; name: string; district: string; kind: string; address: string; cnes: string; status: string
-  email?: string; fone?: string; referencia?: string; arquivada?: boolean; origem?: 'pdf' | 'lista' | 'manual' | 'semed'
+  email?: string; fone?: string; referencia?: string; arquivada?: boolean; origem?: 'pdf' | 'lista' | 'manual' | 'semed' | 'cnes'
 }
 /** Foto. drive = endereço da foto na nuvem (Firebase Storage); lat/lng/tirada_em vêm do carimbo. */
 export type Midia = { id: string; type: string; name: string; caption: string; path?: string; room?: string; item?: string; obs?: string; drive?: string; lat?: number; lng?: number; tirada_em?: string }

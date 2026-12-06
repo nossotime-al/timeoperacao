@@ -18,9 +18,11 @@ const TROCAS: [RegExp, string][] = [
   [/\bescolas\b/g, 'unidades de saúde'], [/\bescola\b/g, 'unidade de saúde'],
   [/🏫/g, '🏥'],
   [/ de ensino\b/g, ''],
+  // B1-08: na Saúde o código da unidade é o CNES (na Educação é o INEP)
+  [/\bINEP\b/g, 'CNES'],
 ]
 export function trocarTermos(t: string): string {
-  if (!saude || !t || !/escola|🏫|ensino/i.test(t)) return t
+  if (!saude || !t || !/escola|🏫|ensino|INEP/i.test(t)) return t
   return TROCAS.reduce((s, [de, para]) => s.replace(de, para), t)
 }
 

@@ -1,6 +1,8 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from 'pdf-lib'
 import marcaUrl from '../assets/marca.png'
 import { CFG } from '../config'
+import { get } from 'firebase/database'
+import { DEMO, no } from './firebase'
 import { REGRA_CLASSIFICACAO, impactosDoTexto, resumir } from './analise'
 import { midiaDemo } from './armazenamento'
 import { baixarFoto } from './drive'
@@ -45,6 +47,11 @@ async function fotoParaJpeg(blob: Blob, max = 1400): Promise<Uint8Array | null> 
 
 export type ResultadoPdf = { bytes: Uint8Array; nome: string; fotosSemArquivo: number }
 
+async function logoDoCliente(): Promise<string> {
+  if (DEMO) return ''
+  try { return String((await get(no('config', 'logo_url'))).val() || '') } catch { return '' }
+}
+
 export async function gerarPdf(v: Vistoria, u: Unidade | undefined): Promise<ResultadoPdf> {
   const doc = await PDFDocument.create()
   doc.setTitle(`Relatório de Visita Técnica · ${u?.name ?? ''} · ${dataBR(v.inspected_on)}`)
@@ -54,7 +61,11 @@ export async function gerarPdf(v: Vistoria, u: Unidade | undefined): Promise<Res
   const r = resumir(v)
   const numero = v.id.slice(0, 8).toUpperCase()
   let logo: PDFImage | null = null
-  try { logo = await doc.embedPng(await (await fetch(marcaUrl)).arrayBuffer()) } catch { /* sem logo */ }
+  // Logo do cliente (o mesmo PNG 512x512 que o Time ADM guarda em orgaos/{órgão}/config/logo_url); sem ele, a marca desta publicação.
+  const embutir = async (url: string) => { const b = new Uint8Array(await (await fetch(url)).arrayBuffer()); return b[0] === 0x89 ? doc.embedPng(b) : doc.embedJpg(b) }
+  const logoCliente = await logoDoCliente()
+  if (logoCliente) { try { logo = await embutir(logoCliente) } catch { /* sem acesso ao arquivo: usa a marca */ } }
+  if (!logo) { try { logo = await embutir(marcaUrl) } catch { /* sem logo */ } }
 
   let pag: PDFPage = doc.addPage([A4.w, A4.h])
   let y = A4.h - M

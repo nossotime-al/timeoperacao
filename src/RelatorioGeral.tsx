@@ -17,7 +17,11 @@ const quando = (n?: number) => (n ? new Date(n).toLocaleString('pt-BR', { timeZo
 /** barra = índice da coluna numérica que vira barra (gráfico dentro da tabela). */
 export type Secao = { titulo: string; colunas: string[]; linhas: (string | number)[][]; vazio?: string; barra?: number }
 export type Fatia = { rotulo: string; valor: number; cor: string }
-export type DadosRelatorio = { titulo: string; sub?: string; numeros: { rotulo: string; valor: string | number; cor?: string }[]; secoes: Secao[]; grafico?: { titulo: string; fatias: Fatia[] }; resumo?: string }
+/** B2-02: foto do chamado (antes ou depois), com a data e quem tirou. grupo = de qual chamado. */
+export type FotoRelatorio = { url: string; legenda: string; quando: number; quem: string; grupo?: string }
+export type DadosRelatorio = { titulo: string; sub?: string; numeros: { rotulo: string; valor: string | number; cor?: string }[]; secoes: Secao[]; grafico?: { titulo: string; fatias: Fatia[] }; resumo?: string; fotos?: FotoRelatorio[] }
+/** Máximo de fotos num relatório (o PDF não fica gigante); o resto fica no app. */
+const LIMITE_FOTOS = 60
 export type Periodo = 7 | 30 | 90 | 0
 const PERIODOS: { p: Periodo; t: string }[] = [{ p: 7, t: '7 dias' }, { p: 30, t: '30 dias' }, { p: 90, t: '90 dias' }, { p: 0, t: 'Tudo' }]
 export const desdeDe = (p: Periodo) => (p ? Date.now() - p * 864e5 : 0)
@@ -102,11 +106,51 @@ function FolhaRelatorio({ gerar, fechar, semPeriodo }: { gerar: (desde: number) 
             </section>
           )
         })}
+        {!!d.fotos?.length && <FotosRelatorio fotos={d.fotos} />}
         <footer><img src={logoNT} alt="" /> Relatório gerado pelo Nosso Time a partir dos registros do app, sem edição manual · {quando(Date.now())}</footer>
       </article>
     </div>,
     document.body,
   )
+}
+
+/** B2-02: fotos de antes e depois em grade. Poucos chamados: fotos grandes; muitos: miniaturas, 4 por linha. */
+function FotosRelatorio({ fotos }: { fotos: FotoRelatorio[] }) {
+  const mostrar = fotos.slice(0, LIMITE_FOTOS)
+  const grupos = new Map<string, FotoRelatorio[]>()
+  mostrar.forEach((f) => grupos.set(f.grupo ?? '', [...(grupos.get(f.grupo ?? '') ?? []), f]))
+  const mini = grupos.size > 3
+  return (
+    <section className="rel-fotos">
+      <h2>Fotos de antes e depois <small>{fotos.length}</small></h2>
+      <div className={'rel-pares' + (mini ? ' mini' : '')}>
+        {[...grupos.entries()].map(([g, fs]) => (
+          <div key={g} className="rel-par">
+            <b>{g.split('|')[0]}</b>
+            <div className="rel-fotos-grade">
+              {fs.map((f, k) => (
+                <figure key={f.url + k}>
+                  <img src={f.url} alt={`${f.legenda} · ${g.split('|')[0]}`} loading="eager" />
+                  <figcaption><b>{f.legenda}</b><span>{quando(f.quando)}{f.quem ? ` · ${f.quem}` : ''}</span></figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      {fotos.length > LIMITE_FOTOS && <p className="dica">Mais {fotos.length - LIMITE_FOTOS} foto(s) no app. Escolha um período menor para ver todas.</p>}
+    </section>
+  )
+}
+/** B2-02: as fotos de antes e depois de cada chamado, lado a lado. */
+export function fotosDosChamados(cs: Chamado[]): FotoRelatorio[] {
+  const out: FotoRelatorio[] = []
+  for (const c of [...cs].sort((a, b) => a.aberto_em - b.aberto_em)) {
+    const g = `${c.unidade_nome} · ${c.ambiente}|${c.id}`
+    if (c.foto_antes?.url) out.push({ url: c.foto_antes.url, legenda: 'Antes', quando: c.foto_antes.em || c.aberto_em, quem: c.aberto_por_nome, grupo: g })
+    if (c.foto_depois?.url) out.push({ url: c.foto_depois.url, legenda: 'Depois', quando: c.foto_depois.em || c.resolvido_em || 0, quem: c.resolvido_por_nome || '', grupo: g })
+  }
+  return out
 }
 
 /* ---------------------------------------------------------------- relatórios prontos */
@@ -129,6 +173,7 @@ export function relatorioChamados(cs: Chamado[], desde: number, titulo = 'Chamad
   const col = ['Escola', 'Ambiente / problema', 'Prioridade', 'Situação', 'Prazo', 'Responsável']
   return {
     titulo, sub,
+    fotos: fotosDosChamados(l),
     resumo: `No período: ${l.length} chamado(s), ${abertos.length} em aberto, ${atras.length} atrasado(s), ${res.length} resolvido(s)${res.length ? ` (${Math.round((noPrazo / res.length) * 100)}% no prazo)` : ''}. ${l.filter(reincidente).length} reincidente(s).`,
     grafico: { titulo: 'Situação dos chamados', fatias: [
       { rotulo: 'Atrasados', valor: atras.length, cor: '#dc2626' },
