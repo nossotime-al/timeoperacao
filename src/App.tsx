@@ -45,6 +45,9 @@ import { AvisoVersao, BotaoAtualizar, definirNumeros } from './Atualizar'
 import { AvisoOffline } from './AvisoOffline'
 import { ligarEnvioAutomatico } from './lib/offline'
 import { definirArea } from './lib/termos'
+import { FormularioTela } from './Formularios'
+import { escutarModelosProprios } from './lib/formularios'
+import { formulariosDaArea, type ModeloFormulario } from './lib/formulariosCatalogo'
 import { registrarPush } from './lib/push'
 import { ligarPresenca } from './lib/presenca'
 import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/marcaApp'
@@ -139,6 +142,10 @@ export default function App() {
     ]).then(([g, t]) => setExecutivo(g?.val() === true || t?.val() === 'secretario'))
   }, [sessao, perfil?.id])
   const [aberta, setAberta] = useState<Vistoria | null>(null)
+  // B3-04: formulários das equipes (um por assunto, liberados no Time ADM)
+  const [areaCfg, setAreaCfg] = useState('')
+  const [formsProprios, setFormsProprios] = useState<ModeloFormulario[]>([])
+  const [formAberto, setFormAberto] = useState<string | null>(null)
   const [relatorioId, setRelatorioId] = useState('')
   const [confirmarGerar, setConfirmarGerar] = useState(false)
   // B3-02: notas que a IA deu (tela de conferência antes do PDF; a nota da IA é a que vale)
@@ -189,9 +196,14 @@ export default function App() {
   const [foco, setFoco] = useState<Ultima | null>(() => lerUltima())
   useEffect(() => aoMudarTarefa(setFoco), [])
   const [nomeLocal, setNomeLocal] = useState('')
+  useEffect(() => { if (!DEMO && sessao && perfil?.approved) return escutarModelosProprios(setFormsProprios) }, [sessao, perfil?.id, perfil?.approved])
+  const meusForms = formulariosDaArea(areaCfg, formsProprios).filter((f) => DEMO || admin || perfil?.formularios?.[f.id] === true)
   const minhasFuncoes = ([mods.inspecao && 'insp', mods.abrir && 'abrir', mods.resolver && 'res'].filter(Boolean)) as Funcao[]
   // todos passam pela tela inicial de cartões, inclusive o ADM (pedido do dono em 29/11)
   const usaFoco = DEMO || Boolean(perfil?.approved)
+  // quem só tem 1 formulário (e nenhuma outra função) entra direto nele
+  const soUmForm = minhasFuncoes.length === 0 && meusForms.length === 1 ? meusForms[0].id : null
+  const formAtual = meusForms.find((f) => f.id === (formAberto ?? soUmForm)) ?? null
   const focoAtivo: Funcao | null = usaFoco && foco && foco.orgao === ORGAO && minhasFuncoes.includes(foco.funcao) ? foco.funcao : null
   const locais: Local[] = [{ orgao: ORGAO, nome: nomeLocal || CFG.secretaria, detalhe: unidades.length ? `${unidades.filter((u) => !u.arquivada).length} escola(s)` : undefined }]
   // inspeção por região (RA / distrito): lembra a região escolhida
@@ -260,7 +272,7 @@ export default function App() {
   useEffect(() => {
     if (sessao && !DEMO) void get(no('config')).then((s) => {
       const c = (s.val() ?? {}) as { logo_url?: string; suspenso?: boolean; nome?: string; cor?: string; marca_nome?: string; area?: string; ambientes?: string[] }
-      definirArea(c.area, c.ambientes)
+      definirArea(c.area, c.ambientes); setAreaCfg(c.area || '')
       setLogoUrl(c.logo_url || ''); setSuspenso(c.suspenso === true)
       // ícone do app = brasão do cliente, só depois do login
       const marca = c.marca_nome || nomeDaMarca(c.nome || CFG.secretaria)
@@ -935,9 +947,11 @@ export default function App() {
           {erro && <div role="alert" className="error toast" onClick={() => setErro('')}>⚠️ {erro}<small>Toque para fechar</small></div>}
           {aviso && <div role="status" className="notice toast" onClick={() => setAviso('')}>{aviso}</div>}
 
-          {tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} /> :
+          {formAtual && tela !== 'acessos' && tela !== 'escolas' ? <FormularioTela f={formAtual} outros={meusForms} trocar={setFormAberto} perfil={perfil} unidades={unidades}
+            sair={soUmForm && !formAberto ? undefined : () => setFormAberto(null)} /> :
+          tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} /> :
           tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
-          usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length}
+          usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 || meusForms.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} formularios={meusForms} abrirFormulario={setFormAberto} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length}
             nomeOrgao={semCidade(nomeLocal || CFG.secretaria)} abrirUnidade={(u, v) => abrir(u, v)} /> : <p>Carregando…</p>) :
           tela === 'mesa' && focoAtivo ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={{ inspecao: false, abrir: focoAtivo === 'abrir', resolver: focoAtivo === 'res' }} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
           tela === 'mesa' ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={mods} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :

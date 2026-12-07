@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import type { Unidade, Vistoria } from './lib/modelo'
+import type { ModeloFormulario } from './lib/formulariosCatalogo'
 import { entrarNoLocal, type Funcao } from './lib/navegacao'
 import { ORGAO } from './lib/firebase'
 import './inicio.css'
@@ -57,6 +58,23 @@ type Props = {
   abrirUnidade: (u: Unidade, v?: Vistoria) => void; nomeOrgao: string
   /** quantas unidades já têm vistoria concluída (para os números da faixa azul) */
   vistoriadas?: number
+  /** B3-04: formulários liberados para a pessoa (um cartão para cada) */
+  formularios?: ModeloFormulario[]; abrirFormulario?: (id: string) => void
+}
+
+function CartoesFormularios({ p }: { p: Props }) {
+  if (!p.formularios?.length) return null
+  return (
+    <div className="inicio-forms">
+      <h4>Formulários</h4>
+      {p.formularios.map((f) => (
+        <button key={f.id} type="button" className="inicio-form" style={{ '--fc': f.cor } as CSSProperties} onClick={() => p.abrirFormulario?.(f.id)}>
+          <span><b>{f.nome}</b>{f.descricao && <small>{f.descricao}</small>}</span>
+          <Ic d={SETA} t={18} />
+        </button>
+      ))}
+    </div>
+  )
 }
 
 export function Inicio(p: Props) {
@@ -148,6 +166,7 @@ export function Inicio(p: Props) {
             <span><b>Continuar inspeção</b><br /><small>{retomarUnidade?.name ?? 'visita aberta'}</small></span>
           </button>
         )}
+        <CartoesFormularios p={p} />
       </div>
     )
   }
@@ -174,6 +193,7 @@ export function Inicio(p: Props) {
             <button type="button" className="bt" onClick={continuar}>Continuar</button>
           </div>
         )}
+        <CartoesFormularios p={p} />
       </div>
     )
   }
@@ -184,11 +204,11 @@ export function Inicio(p: Props) {
       <div className="fb-hero">
         <p className="fb-data">{dataHoje()} · {p.nomeOrgao}</p>
         <h2>{saudacao()}{p.nome ? <>, <b>{p.nome.split(' ')[0]}</b></> : ''}</h2>
-        <div className="fb-resumo">
+        {p.funcoes.length > 0 && <div className="fb-resumo">
           {p.vistoriadas !== undefined && <span><b>{p.vistoriadas}</b><small>de {ativas.length} vistoriadas</small></span>}
           <span><b>{ativas.length}</b><small>escolas liberadas</small></span>
           <span><b>{p.rascunhos.length}</b><small>em andamento</small></span>
-        </div>
+        </div>}
       </div>
       <div className="fb-sobe fb-funcoes">
         {p.funcoes.map((f) => (
@@ -212,6 +232,7 @@ export function Inicio(p: Props) {
           <button type="button" className="fb-bt" onClick={continuar}>Retomar</button>
         </div>
       )}
+      <div style={{ marginTop: 14 }}><CartoesFormularios p={p} /></div>
     </div>
   )
 }

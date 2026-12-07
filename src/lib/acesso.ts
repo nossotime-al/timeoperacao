@@ -16,6 +16,8 @@ export type Convite = {
   usado: boolean; revogado: boolean; usado_por?: string; usado_em?: number; nome_sugerido?: string; modulos?: Modulos
   /** Só na SEMED: qual tela de inspeção a pessoa vai ver. */
   tela_inspecao?: TelaInspecao
+  /** B3-04: formulários liberados no convite (Time ADM) */
+  formularios?: Record<string, boolean>
 }
 
 const tokenAleatorio = () => {
@@ -71,7 +73,7 @@ export async function aceitarConvite(token: string, nome: string, email: string,
   try {
     await update(ref(db), {
       [caminho('usuarios', uid)]: {
-        nome: nome.trim(), email: cred.user.email, role: c!.role, escopo_tela: c!.escopo_tela, unidade_id: null, ...(c!.modulos ? { modulos: c!.modulos } : {}), ...(c!.tela_inspecao ? { tela_inspecao: c!.tela_inspecao } : {}),
+        nome: nome.trim(), email: cred.user.email, role: c!.role, escopo_tela: c!.escopo_tela, unidade_id: null, ...(c!.modulos ? { modulos: c!.modulos } : {}), ...(c!.tela_inspecao ? { tela_inspecao: c!.tela_inspecao } : {}), ...(c!.formularios ? { formularios: c!.formularios } : {}),
         ativo: true, criado_em: serverTimestamp(), convite: c!.hash,
       },
       [`usuarios_orgao/${uid}`]: ORGAO,
