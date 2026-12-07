@@ -144,9 +144,25 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
         </Campo>
         <div className="row obs-botoes">
           {/* B3-02 (dono 07/12): a observação geral também aceita áudio; a fala vira texto no campo acima */}
-          <Gravador precisaTexto aoTerminar={(t) => { if (t) trocarObs({ ...o, texto: o.texto.trim() ? `${o.texto.trim()} ${t}` : t }) }} />
+          <Gravador aoTerminar={(_t, blob, dur) => {
+            if (!blob) return
+            const f: Fala = { id: novoId(), tipo: 'audio', texto: '', dur: Math.round(dur), em: new Date().toISOString() }
+            trocarObs({ ...o, falas: [...(o.falas ?? []), f] })
+            guardarAudio?.(o.id, f, blob)
+          }} />
           {botaoFoto({ obsId: o.id, roomId: o.room }, <>{ic('clipe', 16)}{e('📎 ')}Anexar foto</>)}
         </div>
+        {(o.falas ?? []).length > 0 && (
+          <ul className="obs-audios">
+            {(o.falas ?? []).map((f, i) => (
+              <li key={f.id}>
+                <button type="button" onClick={() => void ouvir?.(f).then((u) => { if (u) void new Audio(u).play() })}>{ic('play', 14)}Áudio {i + 1} · {Math.floor((f.dur ?? 0) / 60)}:{String((f.dur ?? 0) % 60).padStart(2, '0')}</button>
+                <span>{f.texto || 'a IA escreve ao gerar o relatório'}</span>
+                <button type="button" className="cv-x" aria-label="Apagar áudio" onClick={() => { if (confirm('Apagar este áudio?')) trocarObs({ ...o, falas: (o.falas ?? []).filter((x) => x.id !== f.id) }) }}>{ic('lixo', 14)}</button>
+              </li>
+            ))}
+          </ul>
+        )}
         {listaFotos(fotosObs, 'Ex.: caixa d’água sem tampa')}
       </article>
     )

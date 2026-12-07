@@ -43,21 +43,17 @@ async function fotoPequena(b: Blob): Promise<string | null> {
 }
 const base64 = (b: Blob) => new Promise<string>((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.onerror = erro; r.readAsDataURL(b) })
 
-/** Fala que o navegador não transformou em texto (ex.: Chrome do iPhone): o servidor transforma (gasto pequeno, no limite do cliente). */
-export async function transcreverNaNuvem(b: Blob): Promise<string> {
-  if (DEMO || b.size > 3 * 1024 * 1024) return ''
-  const token = await auth.currentUser?.getIdToken()
-  if (!token) return ''
-  const r = await fetch(URL_IA, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'transcrever', org: ORGAO, audio: { mime: (b.type || 'audio/mp4').split(';')[0], b64: await base64(b) } }) })
-  const j = (await r.json().catch(() => ({}))) as { texto?: string }
-  return r.ok ? j.texto ?? '' : ''
+/** Áudio da fala: do aparelho ou da nuvem (até 3 MB). */
+async function audioDaFala(f: Fala): Promise<Blob | null> {
+  const b = (await midiaDemo(f.id).catch(() => undefined)) ?? (f.url ? await fetch(f.url).then((r) => r.blob()).catch(() => undefined) : undefined)
+  return b && b.size < 3 * 1024 * 1024 ? b : null
 }
 
 export type NotaIA = { id: string; situacao: Situacao; descricao: string; categoria_problema?: string }
 
 /** Pede à IA as notas da vistoria (já salva no servidor). Manda as fotos e, quando a fala não virou texto, o áudio. */
-export async function avaliarComIA(v: Vistoria, progresso: (t: string) => void): Promise<{ notas: NotaIA[]; modelo?: string }> {
-  const midias: { room: string; tipo: 'foto' | 'audio'; mime: string; b64: string }[] = []
+export async function avaliarComIA(v: Vistoria, progresso: (t: string) => void): Promise<{ notas: NotaIA[]; modelo?: string; transcricoes: { fala: string; texto: string }[] }> {
+  const midias: { room: string; tipo: 'foto' | 'audio'; mime: string; b64: string; fala?: string }[] = []
   let total = 0
   for (const amb of v.rooms) {
     progresso(`Preparando ${amb.name}…`)
@@ -69,15 +65,21 @@ export async function avaliarComIA(v: Vistoria, progresso: (t: string) => void):
     }
     // a fala que não virou texto neste aparelho vai como áudio (até 2 MB cada)
     for (const f of (amb.falas ?? []).filter((x) => x.tipo === 'audio' && !x.texto.trim())) {
-      const b = await midiaDemo(f.id).catch(() => undefined)
-      if (b && b.size < 3 * 1024 * 1024) midias.push({ room: amb.id, tipo: 'audio', mime: (b.type || 'audio/webm').split(';')[0], b64: await base64(b) })
+      const b = await audioDaFala(f)
+      if (b) midias.push({ room: amb.id, tipo: 'audio', fala: f.id, mime: (b.type || 'audio/mp4').split(';')[0], b64: await base64(b) })
     }
   }
-  progresso('A IA está avaliando os ambientes…')
+  for (const o of v.observacoes ?? []) {
+    for (const f of (o.falas ?? []).filter((x) => !x.texto.trim())) {
+      const b = await audioDaFala(f)
+      if (b) midias.push({ room: o.id, tipo: 'audio', fala: f.id, mime: (b.type || 'audio/mp4').split(';')[0], b64: await base64(b) })
+    }
+  }
+  progresso('A IA está ouvindo os áudios e avaliando os ambientes…')
   const token = await auth.currentUser?.getIdToken()
   if (!token) throw new Error('Entre de novo no app.')
   const r = await fetch(URL_IA, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'vistoria', org: ORGAO, id: v.id, midias }) })
-  const j = (await r.json().catch(() => ({}))) as { erro?: string; notas?: NotaIA[]; modelo?: string }
+  const j = (await r.json().catch(() => ({}))) as { erro?: string; notas?: NotaIA[]; modelo?: string; transcricoes?: { fala: string; texto: string }[] }
   if (!r.ok || !j.notas) throw new Error(j.erro || 'A IA não respondeu agora. A vistoria continua salva; tente de novo em instantes.')
-  return { notas: j.notas, modelo: j.modelo }
+  return { notas: j.notas, modelo: j.modelo, transcricoes: j.transcricoes ?? [] }
 }

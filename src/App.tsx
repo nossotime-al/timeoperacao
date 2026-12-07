@@ -30,7 +30,7 @@ import { Formulario, faltasDaObservacao, faltasDoAmbiente, type Destino } from '
 import { AparenciaLista, ehClassico, useClassico } from './Aparencia'
 import { Suporte } from './Suporte'
 import { Chamados, type PreChamado } from './Chamados'
-import { fotosDoAmbiente, modulosDe, telaInspecaoDe, ORGAO_ESCOLHE_TELA, type TelaInspecao } from './lib/modelo'
+import { fotosDoAmbiente, modulosDe, telaInspecaoDe, ORGAO_ESCOLHE_TELA, type TelaInspecao, type Fala } from './lib/modelo'
 import { Instalar } from './Instalar'
 import { Painel, type SecaoPainel } from './Painel'
 import { usarFixados } from './Fixados'
@@ -605,13 +605,21 @@ export default function App() {
     await executar(async () => {
       const base: Vistoria = { ...aberta, inspector: aberta.inspector.trim() || perfil?.name || perfil?.email || '' }
       await gravar(base); setPendente(false)
-      const { notas, modelo } = await avaliarComIA(base, setAviso)
+      const { notas, modelo, transcricoes } = await avaliarComIA(base, setAviso)
       const mapa = new Map(notas.map((n) => [n.id, n]))
+      // a IA também escreveu o que foi falado em cada áudio
+      const ditos = new Map(transcricoes.filter((t) => t.texto).map((t) => [t.fala, t.texto]))
+      const comTexto = (fs?: Fala[]) => fs?.map((f) => (f.tipo === 'audio' && !f.texto.trim() && ditos.has(f.id) ? { ...f, texto: ditos.get(f.id)! } : f))
       const v: Vistoria = {
         ...base, ia: { em: Date.now(), modelo },
         rooms: base.rooms.map((r) => {
           const n = mapa.get(r.id)
-          return n ? { ...r, situacao: n.situacao, descricao: n.descricao, categoria_problema: n.situacao === 'Péssimo' ? n.categoria_problema || 'Limpeza / Outros' : undefined } : r
+          const r2 = { ...r, falas: comTexto(r.falas) }
+          return n ? { ...r2, situacao: n.situacao, descricao: n.descricao, categoria_problema: n.situacao === 'Péssimo' ? n.categoria_problema || 'Limpeza / Outros' : undefined } : r2
+        }),
+        observacoes: base.observacoes?.map((o) => {
+          const novos = (o.falas ?? []).filter((f) => !f.texto.trim() && ditos.has(f.id)).map((f) => ditos.get(f.id)!)
+          return novos.length ? { ...o, falas: comTexto(o.falas), texto: [o.texto.trim(), ...novos].filter(Boolean).join(' ') } : o
         }),
       }
       await gravar(v); setAberta(v); setNotasIA(notas); setAviso('')
