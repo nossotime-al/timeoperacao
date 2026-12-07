@@ -26,6 +26,8 @@ export const transcreveAqui = () => Boolean(Fala_())
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
 /** Botão "Falar": grava o áudio e, ao mesmo tempo, transforma a fala em texto (pt-BR). */
+const SEM_GRAVADOR = 'Este navegador não deixou gravar áudio. Abra o site no Safari para falar, ou use Escrever.'
+
 export function Gravador({ aoTerminar, desligado, precisaTexto }: { aoTerminar: (texto: string, audio: Blob | null, dur: number) => void; desligado?: boolean; precisaTexto?: boolean }) {
   const [gravando, setGravando] = useState(false)
   const [seg, setSeg] = useState(0)
@@ -44,11 +46,16 @@ export function Gravador({ aoTerminar, desligado, precisaTexto }: { aoTerminar: 
 
   async function comecar() {
     setErro(''); setParcial(''); texto.current = ''; pedacos.current = []
+    // site aberto sem https: o navegador esconde o microfone. Volta para o endereço seguro.
+    if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { location.replace('https:' + location.href.slice(5)); return }
+    // navegador sem gravação de áudio (não é bloqueio): avisa e deixa escrever
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') { setErro(SEM_GRAVADOR); return }
     let stream: MediaStream
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch (e) {
       const n = (e as { name?: string }).name
       if (n === 'NotFoundError' || n === 'OverconstrainedError') setErro('Não achamos um microfone neste aparelho. Use Escrever.')
-      else setAjuda(n || 'Erro')
+      else if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'NotReadableError' || n === 'AbortError') setAjuda(n)
+      else setErro(`${SEM_GRAVADOR} (código: ${n || 'erro'})`)
       return
     }
     const tipo = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find((t) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported?.(t))
