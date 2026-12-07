@@ -153,9 +153,13 @@ export async function gerarPdf(v: Vistoria, u: Unidade | undefined): Promise<Res
       y -= ah + 6
     }
     const quando = new Date(c.em).toLocaleString('pt-BR', { timeZone: 'America/Maceio', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-    texto(`${quando} · ${u?.address ?? ''} · GPS ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}${c.precisao ? ` (precisão ${Math.round(c.precisao)} m)` : ''}`, { tam: 8.5, cor: CINZA })
-    if (c.fora) texto(`Foto tirada fora da unidade (${c.distancia_m! >= 1000 ? (c.distancia_m! / 1000).toFixed(1).replace('.', ',') + ' km' : c.distancia_m + ' m'} do local de referência).`, { tam: 9.5, fonte: fb, cor: COR_SIT['Péssimo'].texto })
-    else if (c.distancia_m != null) texto(`Dentro da unidade (${c.distancia_m} m do local de referência).`, { tam: 8.5, cor: CINZA })
+    texto(`${quando} · GPS ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}${c.precisao ? ` (precisão ${Math.round(c.precisao)} m)` : ''}`, { tam: 8.5, cor: CINZA })
+    if (c.endereco) texto(`Local da foto: ${c.endereco}`, { tam: 8.5, cor: CINZA })
+    if (u?.address) texto(`Endereço da unidade: ${u.address}`, { tam: 8.5, cor: CINZA })
+    const dTxt = c.distancia_m == null ? '' : c.distancia_m >= 1000 ? (c.distancia_m / 1000).toFixed(1).replace('.', ',') + ' km' : c.distancia_m + ' m'
+    const deOnde = c.referencia === 'endereco' ? 'do endereço da unidade' : 'do local das vistorias anteriores'
+    if (c.fora) texto(`Foto tirada fora da unidade · ${dTxt} ${deOnde}.`, { tam: 9.5, fonte: fb, cor: COR_SIT['Péssimo'].texto })
+    else if (c.distancia_m != null) texto(`Dentro da unidade (${dTxt} ${deOnde}).`, { tam: 8.5, cor: CINZA })
   }
 
   /* ---- 2. classificação ---- */

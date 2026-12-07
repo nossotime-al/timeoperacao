@@ -523,7 +523,8 @@ export default function App() {
         modo_ia: true,
         ...(chegada ? { chegada: { foto: chegada.foto, lat: chegada.lat, lng: chegada.lng, em: chegada.em,
           ...(chegada.precisao != null ? { precisao: chegada.precisao } : {}),
-          ...(chegada.distancia_m != null ? { distancia_m: chegada.distancia_m, fora: !!chegada.fora } : {}) } } : {}),
+          ...(chegada.endereco ? { endereco: chegada.endereco } : {}),
+          ...(chegada.distancia_m != null ? { distancia_m: chegada.distancia_m, fora: !!chegada.fora, ...(chegada.referencia ? { referencia: chegada.referencia } : {}) } : {}) } } : {}),
       }
       if (chegada) await midiaDemo(chegada.foto.id, chegada.arquivo)
       if (!existente) await gravar(v)
