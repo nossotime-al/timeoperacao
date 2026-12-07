@@ -30,7 +30,7 @@ export async function pedirMicrofone(): Promise<Estado> {
     return 'liberado'
   } catch (e) {
     const n = (e as { name?: string }).name
-    return n === 'NotFoundError' || n === 'OverconstrainedError' ? 'sem-microfone' : 'negado'
+    return n === 'NotAllowedError' || n === 'SecurityError' ? 'negado' : 'sem-microfone'
   }
 }
 
@@ -97,7 +97,7 @@ export function AjudaMicrofone({ fechar, liberado, motivo }: { fechar: () => voi
     setTentando(false)
     if (e === 'liberado') { liberado?.(); fechar(); return }
     setFalhou((n) => n + 1)
-    setMsg(e === 'sem-microfone' ? 'Não achamos um microfone neste aparelho.' : 'O navegador ainda não deixou. Toque em Salvar na vistoria e depois em Recarregar a página: ao voltar, toque em Falar e em Permitir.')
+    setMsg(e === 'sem-microfone' ? 'Este navegador não deixou gravar áudio. Abra o site no Safari para falar, ou use Escrever.' : 'O navegador ainda não deixou. Toque em Salvar na vistoria e depois em Recarregar a página: ao voltar, toque em Falar e em Permitir.')
   }
   return naFrente(
     <div className="modal-fundo no-print mic-fundo" role="dialog" aria-modal="true" aria-labelledby="mic-tit">
