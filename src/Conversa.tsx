@@ -8,25 +8,15 @@ import { novoId, type Ambiente, type Fala, type Midia } from './lib/modelo'
 
 /*
  * B3-02 (dono 07/12, Modelo B "Conversa"): na vistoria nova, cada ambiente é uma conversa.
- * O vistoriador fala (o áudio vira texto na hora no aparelho; onde o navegador não faz isso, o servidor transforma), tira fotos e escreve.
+ * O vistoriador fala (a IA transforma o áudio em texto logo depois de gravar), tira fotos e escreve.
  * Não escolhe nota: quem dá Bom, Regular ou Péssimo é a IA, só quando ele aperta "Gerar relatório".
  * Para fechar o ambiente basta 1 áudio ou 1 foto.
  */
 
-type Reconhecedor = {
-  lang: string; continuous: boolean; interimResults: boolean
-  onresult: ((e: { resultIndex: number; results: ArrayLike<{ 0: { transcript: string }; isFinal: boolean }> }) => void) | null
-  onerror: (() => void) | null; onend: (() => void) | null; start: () => void; stop: () => void
-}
-const Fala_ = (): (new () => Reconhecedor) | null => {
-  const w = window as unknown as { SpeechRecognition?: new () => Reconhecedor; webkitSpeechRecognition?: new () => Reconhecedor }
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
-}
-export const transcreveAqui = () => Boolean(Fala_())
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-/** Botão "Falar": grava o áudio e, ao mesmo tempo, transforma a fala em texto (pt-BR). */
+/** Botão "Falar": só grava o áudio; a IA (servidor) transforma em texto logo depois (decisão do dono 07/12, todos os aparelhos). */
 const SEM_GRAVADOR = 'Este navegador não liberou o gravador. Toque em Escrever e use o microfone do teclado para falar.'
 
 /** Gravador simples: MediaRecorder quando existe; se não (alguns navegadores do iPhone), grava WAV leve (8 kHz, mono). */
@@ -73,21 +63,18 @@ function gravarMR(stream: MediaStream): Gravacao {
 export function Gravador({ aoTerminar, desligado, precisaTexto, semGravador }: { aoTerminar: (texto: string, audio: Blob | null, dur: number) => void; desligado?: boolean; precisaTexto?: boolean; semGravador?: () => void }) {
   const [gravando, setGravando] = useState(false)
   const [seg, setSeg] = useState(0)
-  const [parcial, setParcial] = useState('')
   const [erro, setErro] = useState('')
   const [ajuda, setAjuda] = useState('')
   const fim = useRef(aoTerminar)
   fim.current = aoTerminar
   const rec = useRef<Gravacao | null>(null)
   const [convertendo, setConvertendo] = useState(false)
-  const voz = useRef<Reconhecedor | null>(null)
-  const texto = useRef('')
   const inicio = useRef(0)
   useEffect(() => { if (!gravando) return; const t = setInterval(() => setSeg((Date.now() - inicio.current) / 1000), 250); return () => clearInterval(t) }, [gravando])
-  useEffect(() => () => { void rec.current?.parar(); voz.current?.stop() }, [])
+  useEffect(() => () => { void rec.current?.parar() }, [])
 
   async function comecar() {
-    setErro(''); setParcial(''); texto.current = ''
+    setErro('')
     // site aberto sem https: o navegador esconde o microfone. Volta para o endereço seguro.
     if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { location.replace('https:' + location.href.slice(5)); return }
     if (!navigator.mediaDevices?.getUserMedia) { setErro(`${SEM_GRAVADOR} (código: ${window.isSecureContext ? 'sem-gravador' : 'site-inseguro'})`); semGravador?.(); return }
@@ -109,45 +96,27 @@ export function Gravador({ aoTerminar, desligado, precisaTexto, semGravador }: {
       stream.getTracks().forEach((t) => t.stop())
       setErro(`${SEM_GRAVADOR} (código: ${(e as { name?: string }).name || 'gravador'})`); semGravador?.(); return
     }
-    const R = Fala_()
-    if (R) {
-      const v = new R(); v.lang = 'pt-BR'; v.continuous = true; v.interimResults = true
-      v.onresult = (e) => {
-        let fim = '', meio = ''
-        for (let i = 0; i < e.results.length; i++) { const x = e.results[i]; if (x.isFinal) fim += x[0].transcript + ' '; else meio += x[0].transcript }
-        texto.current = fim; setParcial((fim + meio).trim())
-      }
-      v.onerror = () => undefined
-      // o reconhecimento para sozinho depois de um silêncio: enquanto grava, volta a ouvir
-      v.onend = () => { if (rec.current) { try { v.start() } catch { /* já ouvindo */ } } }
-      voz.current = v
-      try { v.start() } catch { /* sem reconhecimento: fica só o áudio */ }
-    }
     inicio.current = Date.now(); setSeg(0); setGravando(true)
   }
   async function parar() {
     setGravando(false)
-    const v = voz.current; voz.current = null
-    if (v) { v.onend = null; try { v.stop() } catch { /* */ } }
     const g = rec.current; rec.current = null
     const dur = (Date.now() - inicio.current) / 1000
     const blob = g ? await g.parar() : null
-    // espera um instante o reconhecimento entregar a última frase
-    await new Promise((ok) => setTimeout(ok, 500))
-    let t = texto.current.trim()
-    // navegador que não transforma fala em texto (Chrome do iPhone): o servidor transforma
-    if (!t && blob) {
+    // dono 07/12: em todos os aparelhos, quem transforma a fala em texto é a IA (servidor), não o site
+    let t = ''
+    if (blob) {
       setConvertendo(true)
       t = (await transcreverNaNuvem(blob).catch(() => '')).trim()
       setConvertendo(false)
     }
     if (precisaTexto && !t) setErro('Não deu para entender a fala. Fale de novo, mais perto do celular, ou escreva.')
-    fim.current(t, blob, dur); setParcial('')
+    fim.current(t, blob, dur)
   }
   return (
     <>
       {convertendo && <div className="cv-gravando" role="status"><b>Transformando a fala em texto…</b></div>}
-      {gravando && <div className="cv-gravando" role="status"><i className="cv-ponto" aria-hidden="true" /><b>Gravando · {mmss(seg)}</b><span>{parcial || 'Fale o que você está vendo…'}</span></div>}
+      {gravando && <div className="cv-gravando" role="status"><i className="cv-ponto" aria-hidden="true" /><b>Gravando · {mmss(seg)}</b><span>Fale o que você está vendo…</span></div>}
       {erro && <p className="falta-msg cv-erro">{erro}</p>}
       {ajuda && <AjudaMicrofone motivo={ajuda} fechar={() => setAjuda('')} liberado={() => void comecar()} />}
       <button type="button" className={'cv-bt cv-falar' + (gravando ? ' on' : '')} disabled={desligado || convertendo} onClick={() => void (gravando ? parar() : comecar())}>
@@ -190,7 +159,7 @@ export function ConversaAmbiente({ amb, fotos, trocar, guardarAudio, ouvir, bota
           <div key={f.id} className={'cv-bal ' + f.tipo}>
             {f.tipo === 'audio' && <button type="button" className="cv-play" onClick={() => void tocar(f)} aria-label="Ouvir o áudio"><Icone n={tocando === f.id ? 'parar' : 'play'} t={16} /><span className="cv-onda" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ height: 6 + ((i * 7) % 13) }} />)}</span><small>{mmss(f.dur ?? 0)}</small></button>}
             <textarea className="cv-texto" value={f.texto} rows={Math.min(6, Math.max(1, Math.ceil(f.texto.length / 34)))}
-              placeholder={f.tipo === 'audio' ? (transcreveAqui() ? 'Não deu para entender a fala. Escreva aqui, se quiser.' : 'Este aparelho não transforma a fala em texto. A IA vai ouvir o áudio ao gerar o relatório.') : ''}
+              placeholder={f.tipo === 'audio' ? 'Sem internet agora: a IA vai ouvir o áudio ao gerar o relatório. Escreva aqui, se quiser.' : ''}
               onChange={(e) => mudarFala({ ...f, texto: e.target.value })} aria-label={f.tipo === 'audio' ? 'Texto do áudio' : 'Texto'} />
             <button type="button" className="cv-x" onClick={() => tirarFala(f)} aria-label="Apagar"><Icone n="lixo" t={14} /></button>
           </div>
