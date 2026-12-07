@@ -58,10 +58,15 @@ function passos(a: Aparelho): ReactNode[] {
     <>Em <b>Microfone</b>, escolha <b>Permitir</b>.</>,
     <>Volte e toque em <b>Tentar de novo</b>.</>,
   ]
-  if (a === 'ios-chrome' || a === 'ios-outro') return [
-    <>Abra <b>Ajustes</b> do iPhone &gt; <b>Apps</b> &gt; <b>{a === 'ios-chrome' ? 'Chrome' : 'seu navegador'}</b>.</>,
-    <>Ligue a chave do <b>Microfone</b>.</>,
-    <>Volte, toque em <b>Tentar de novo</b> e depois em <b>Permitir</b>.</>,
+  if (a === 'ios-chrome') return [
+    <>Em <b>Ajustes</b> do iPhone &gt; <b>Apps</b> &gt; <b>Chrome</b>, deixe o <b>Microfone</b> ligado.</>,
+    <>Toque em <b>Tentar de novo</b>. Quando o Chrome perguntar se o site pode usar o microfone, toque em <b>Permitir</b>.</>,
+    <>Se o Chrome não perguntar: toque no <b>ícone do microfone</b> ao lado do endereço e ligue. Ou salve a vistoria e recarregue a página.</>,
+  ]
+  if (a === 'ios-outro') return [
+    <>Em <b>Ajustes</b> do iPhone &gt; <b>Apps</b> &gt; <b>seu navegador</b>, ligue o <b>Microfone</b>.</>,
+    <>Toque em <b>Tentar de novo</b> e depois em <b>Permitir</b>.</>,
+    <>Se não perguntar, salve a vistoria e recarregue a página.</>,
   ]
   if (a === 'android') return [
     <>Toque no <b>cadeado</b> ao lado do endereço &gt; <b>Permissões</b>.</>,
@@ -79,26 +84,33 @@ function passos(a: Aparelho): ReactNode[] {
 const naFrente = (n: ReactNode) => createPortal(n, document.body)
 
 /** Passo a passo para liberar o microfone neste aparelho, com "Tentar de novo". */
-export function AjudaMicrofone({ fechar, liberado }: { fechar: () => void; liberado?: () => void }) {
+export function AjudaMicrofone({ fechar, liberado, motivo }: { fechar: () => void; liberado?: () => void; motivo?: string }) {
   const [tentando, setTentando] = useState(false)
   const [msg, setMsg] = useState('')
+  const [falhou, setFalhou] = useState(0)
+  // microfone ocupado (ligação, outro app gravando) não é bloqueio
+  const ocupado = motivo === 'NotReadableError' || motivo === 'AbortError'
   const lista = passos(aparelho())
   async function tentar() {
     setTentando(true); setMsg('')
     const e = await pedirMicrofone()
     setTentando(false)
     if (e === 'liberado') { liberado?.(); fechar(); return }
-    setMsg(e === 'sem-microfone' ? 'Não achamos um microfone neste aparelho.' : 'Ainda está bloqueado. Confira os passos e tente de novo.')
+    setFalhou((n) => n + 1)
+    setMsg(e === 'sem-microfone' ? 'Não achamos um microfone neste aparelho.' : 'O navegador ainda não deixou. Toque em Salvar na vistoria e depois em Recarregar a página: ao voltar, toque em Falar e em Permitir.')
   }
   return naFrente(
     <div className="modal-fundo no-print mic-fundo" role="dialog" aria-modal="true" aria-labelledby="mic-tit">
       <div className="modal mic-ajuda">
-        <p className="eyebrow">MICROFONE BLOQUEADO</p>
-        <h2 id="mic-tit">Libere o microfone</h2>
+        <p className="eyebrow">{ocupado ? 'MICROFONE OCUPADO' : 'MICROFONE BLOQUEADO'}</p>
+        <h2 id="mic-tit">{ocupado ? 'Outro app está usando o microfone' : 'Libere o microfone'}</h2>
+        {ocupado && <p>Termine a ligação ou feche o app que está gravando e toque em <b>Tentar de novo</b>.</p>}
         <ol className="mic-passos">
-          {lista.map((p, i) => <li key={i}><b>{i + 1}</b><span>{p}</span></li>)}
+          {!ocupado && lista.map((p, i) => <li key={i}><b>{i + 1}</b><span>{p}</span></li>)}
         </ol>
         {msg && <p className="falta-msg">{msg}</p>}
+        {falhou > 0 && <button className="mic-recarregar" onClick={() => location.reload()}>Recarregar a página</button>}
+        {motivo && <small className="mic-codigo">Código: {motivo}</small>}
         <div className="modal-botoes">
           <button onClick={fechar}>Agora não</button>
           <button className="primary" disabled={tentando} onClick={() => void tentar()}><Icone n="microfone" t={16} />{tentando ? 'Pedindo…' : 'Tentar de novo'}</button>

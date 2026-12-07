@@ -492,3 +492,5 @@ a.data-antiga{text-decoration:none}
 .obs-botoes{flex-wrap:wrap;gap:.5rem}.obs-botoes .cv-falar{min-width:8rem}
 .mic-ajuda .modal-botoes button{display:inline-flex;align-items:center;justify-content:center;gap:.4rem}
 .obs-botoes .cv-gravando,.obs-botoes .cv-erro{flex-basis:100%}
+.mic-recarregar{justify-self:start;padding:.5rem .8rem}
+.mic-codigo{color:#94a3b8;font-size:.75rem}
