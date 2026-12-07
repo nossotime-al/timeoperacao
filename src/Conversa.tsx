@@ -166,14 +166,7 @@ export function ConversaAmbiente({ amb, fotos, trocar, guardarAudio, ouvir, bota
           </div>
         ) : null)}
       </div>
-      {fotos.length > 0 && (
-        <div className="cv-galeria" aria-label={`Fotos de ${amb.name}`}>
-          <small>{fotos.length} {fotos.length === 1 ? 'foto' : 'fotos'}</small>
-          <div className="cv-grade">
-            {fotos.map((m, i) => <FotoMini key={m.id} m={m} abrir={() => setAberta(i)} />)}
-          </div>
-        </div>
-      )}
+      {fotos.length > 0 && <Carrossel fotos={fotos} abrir={setAberta} apagar={(m) => { if (confirm('Apagar esta foto?')) tirarFoto(m) }} />}
       {aberta != null && fotos[aberta] && (
         <FotoGrande fotos={fotos} i={aberta} ir={setAberta} fechar={() => setAberta(null)}
           apagar={(m) => { setAberta(null); tirarFoto(m) }} />
@@ -200,12 +193,48 @@ export function ConversaAmbiente({ amb, fotos, trocar, guardarAudio, ouvir, bota
   )
 }
 
-/** Miniatura quadrada da galeria do ambiente (sem nome de arquivo). Toque abre a foto grande. */
-function FotoMini({ m, abrir }: { m: Midia; abrir: () => void }) {
+/**
+ * Fotos do ambiente (dono 07/12): 1 foto fica grande; a partir da 2ª vira carrossel que desliza para o lado,
+ * com a mesma foto grande e o contador "2 de 5". A tela não cresce para baixo. Toque abre em tela cheia.
+ */
+function Carrossel({ fotos, abrir, apagar }: { fotos: Midia[]; abrir: (i: number) => void; apagar: (m: Midia) => void }) {
+  const trilho = useRef<HTMLDivElement>(null)
+  const [atual, setAtual] = useState(0)
+  const n = fotos.length
+  const antes = useRef(n)
+  useEffect(() => {
+    // foto nova: vai para ela
+    if (n > antes.current && trilho.current) trilho.current.scrollTo({ left: trilho.current.scrollWidth, behavior: 'smooth' })
+    antes.current = n
+  }, [n])
+  const aoRolar = () => { const t = trilho.current; if (t) setAtual(Math.min(n - 1, Math.round(t.scrollLeft / t.clientWidth))) }
+  const ir = (i: number) => { const t = trilho.current; if (t) t.scrollTo({ left: i * t.clientWidth, behavior: 'smooth' }) }
+  return (
+    <div className="cv-carrossel">
+      <div className="cv-trilho" ref={trilho} onScroll={aoRolar}>
+        {fotos.map((m, i) => (
+          <div key={m.id} className="cv-slide">
+            <FotoSlide m={m} abrir={() => abrir(i)} />
+            <button type="button" className="cv-x" onClick={() => apagar(m)} aria-label="Apagar foto"><Icone n="lixo" t={14} /></button>
+          </div>
+        ))}
+      </div>
+      {n > 1 && (
+        <div className="cv-contador">
+          <button type="button" disabled={atual === 0} onClick={() => ir(atual - 1)} aria-label="Foto anterior"><Icone n="volta" t={16} /></button>
+          <span>{atual + 1} de {n}</span>
+          <button type="button" disabled={atual >= n - 1} onClick={() => ir(atual + 1)} aria-label="Próxima foto"><Icone n="seta" t={16} /></button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function FotoSlide({ m, abrir }: { m: Midia; abrir: () => void }) {
   const { url, falha } = useUrlMidia(m, m.drive ? urlFotoDrive(m.drive) : undefined)
   return (
-    <button type="button" className="cv-mini" onClick={abrir} aria-label="Ver a foto">
-      {url ? <img src={url} alt="" loading="lazy" /> : <span>{falha ? 'Sem foto' : '…'}</span>}
+    <button type="button" className="cv-foto" onClick={abrir} aria-label="Ver a foto em tela cheia">
+      {url ? <img src={url} alt="" /> : <span>{falha ? 'Foto não está neste aparelho' : 'Carregando foto…'}</span>}
     </button>
   )
 }
