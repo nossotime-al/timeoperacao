@@ -1,13 +1,23 @@
 // Time Operação · Inspeção — funciona como aplicativo instalado e recebe avisos.
 // Sempre busca a versão nova; o que ficou guardado só é usado sem internet.
-const CACHE = 'vistoria-v7'
+const CACHE = 'vistoria-v8'
+// Chrome/Firefox/Edge do iPhone: a página controlada pelo service worker fica sem microfone. Lá ele se desliga sozinho.
+const SAI = /(iPhone|iPad|iPod).*(CriOS|FxiOS|EdgiOS)/.test(self.navigator.userAgent)
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => {
+  if (SAI) {
+    e.waitUntil(caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k))))
+      .then(() => self.registration.unregister())
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then((ws) => ws.forEach((w) => w.navigate(w.url))))
+    return
+  }
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()))
 })
 
 self.addEventListener('fetch', (e) => {
+  if (SAI) return
   const req = e.request
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return // banco, fotos e mapas: direto
   // página principal: sempre confere a versão nova no servidor (não usa a cópia guardada do navegador)
