@@ -22,6 +22,7 @@ import { db, no, ORGAO, DEMO_MODS } from './lib/firebase'
 import { Unidades } from './Unidades'
 import { ativarAvisos, avisosSuportados, vigiarInspecoes } from './lib/pwa'
 import { carimbar, localizacao } from './lib/imagem'
+import { Chegada, type DadosChegada } from './Chegada'
 import { abrirWhatsApp, resumoWhatsApp } from './lib/whatsapp'
 import escolasSemed from './data/escolas-semed.json'
 import { Acessos } from './Acessos'
@@ -30,7 +31,7 @@ import { Formulario, faltasDaObservacao, faltasDoAmbiente, type Destino } from '
 import { AparenciaLista, ehClassico, useClassico } from './Aparencia'
 import { Suporte } from './Suporte'
 import { Chamados, type PreChamado } from './Chamados'
-import { fotosDoAmbiente, modulosDe, telaInspecaoDe, ORGAO_ESCOLHE_TELA, type TelaInspecao, type Fala } from './lib/modelo'
+import { fotosDoAmbiente, pontoDaUnidade, modulosDe, telaInspecaoDe, ORGAO_ESCOLHE_TELA, type TelaInspecao, type Fala } from './lib/modelo'
 import { Instalar } from './Instalar'
 import { Painel, type SecaoPainel } from './Painel'
 import { usarFixados } from './Fixados'
@@ -142,6 +143,7 @@ export default function App() {
   const [confirmarGerar, setConfirmarGerar] = useState(false)
   // B3-02: notas que a IA deu (tela de conferência antes do PDF; a nota da IA é a que vale)
   const [notasIA, setNotasIA] = useState<NotaIA[] | null>(null)
+  const [chegadaDe, setChegadaDe] = useState<Unidade | null>(null)
   const [busca, setBusca] = useState('')
   const [distrito, setDistrito] = useState(() => lerUltima()?.regiao ?? '')
   const [tipo, setTipo] = useState('')
@@ -509,7 +511,9 @@ export default function App() {
     } catch { /* sem internet: sobe depois (ao gerar o relatório ou ao abrir o app) */ }
   }
 
-  function abrir(u: Unidade, existente?: Vistoria) {
+  function abrir(u: Unidade, existente?: Vistoria, chegada?: DadosChegada) {
+    // B3-03 (dono 07/12): vistoria nova só abre com a foto do local e o GPS (cartão de chegada)
+    if (!existente && !chegada) { setChegadaDe(u); return }
     void executar(async () => {
       if (pendente && aberta && !bloqueada) await gravar(aberta)
       const v: Vistoria = existente ?? {
@@ -517,9 +521,21 @@ export default function App() {
         status: 'draft', rooms: [], general_reason: '', general_by: '',
         // B3-02 (dono 07/12): toda vistoria nova é por conversa (áudio, foto, texto) com a nota dada pela IA
         modo_ia: true,
+        ...(chegada ? { chegada: { foto: chegada.foto, lat: chegada.lat, lng: chegada.lng, em: chegada.em,
+          ...(chegada.precisao != null ? { precisao: chegada.precisao } : {}),
+          ...(chegada.distancia_m != null ? { distancia_m: chegada.distancia_m, fora: !!chegada.fora } : {}) } } : {}),
       }
+      if (chegada) await midiaDemo(chegada.foto.id, chegada.arquivo)
       if (!existente) await gravar(v)
       setAberta(v); setPendente(false); marcarUnidade(u.id); ir('vistoria')
+      if (chegada && DRIVE_LIGADO && !DEMO) {
+        const vid = v.id
+        void enviarFoto(v, u, chegada.foto, chegada.arquivo).then(async (drive) => {
+          const marcar = (x: Vistoria): Vistoria => (x.chegada ? { ...x, chegada: { ...x.chegada, foto: { ...x.chegada.foto, drive } } } : x)
+          if (abertaRef.current?.id === vid) { const n = marcar(abertaRef.current); abertaRef.current = n; setAberta(n); setPendente(true) }
+          else { const x = vistoriasRef.current.find((y) => y.id === vid); if (x && x.status === 'draft') await gravar(marcar(x)) }
+        }).catch(() => { /* sem internet: a foto fica no aparelho e entra no PDF por ele */ })
+      }
     })
   }
 
@@ -867,6 +883,7 @@ export default function App() {
             </div>
           )}
           {!DEMO && sessao && perfil?.approved && mods.inspecao && <PedidoMicrofone ativo />}
+          {chegadaDe && <Chegada u={chegadaDe} referencia={pontoDaUnidade(vistorias, chegadaDe.id)} cancelar={() => setChegadaDe(null)} abrir={(d) => { const u = chegadaDe; setChegadaDe(null); abrir(u, undefined, d) }} />}
           {notasIA && aberta && (
             <div className="modal-fundo no-print" role="dialog" aria-modal="true" aria-labelledby="notas-tit">
               <div className="modal modal-notas-ia">

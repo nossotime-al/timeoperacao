@@ -136,6 +136,28 @@ export async function gerarPdf(v: Vistoria, u: Unidade | undefined): Promise<Res
     y -= h
   }
 
+  /* ---- B3-03: chegada à unidade (foto do local com GPS) ---- */
+  if (v.chegada) {
+    const c = v.chegada
+    const blob = (await midiaDemo(c.foto.id).catch(() => undefined)) ?? (c.foto.drive ? await baixarFoto(c.foto.drive).catch(() => null) : null)
+    const bytes = blob ? await fotoParaJpeg(blob) : null
+    const img = bytes ? await doc.embedJpg(bytes) : null
+    const ah = img ? Math.min(230, (img.height / img.width) * LARG) : 0
+    espaco(ah + 70)
+    y -= 8
+    pag.drawText('Chegada à unidade', { x: M, y: y - 11, size: 11, font: fb, color: NAVY })
+    y -= 18
+    if (img) {
+      const iw = Math.min(LARG, (img.width / img.height) * ah)
+      pag.drawImage(img, { x: M + (LARG - iw) / 2, y: y - ah, width: iw, height: ah })
+      y -= ah + 6
+    }
+    const quando = new Date(c.em).toLocaleString('pt-BR', { timeZone: 'America/Maceio', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    texto(`${quando} · ${u?.address ?? ''} · GPS ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}${c.precisao ? ` (precisão ${Math.round(c.precisao)} m)` : ''}`, { tam: 8.5, cor: CINZA })
+    if (c.fora) texto(`Foto tirada fora da unidade (${c.distancia_m! >= 1000 ? (c.distancia_m! / 1000).toFixed(1).replace('.', ',') + ' km' : c.distancia_m + ' m'} do local de referência).`, { tam: 9.5, fonte: fb, cor: COR_SIT['Péssimo'].texto })
+    else if (c.distancia_m != null) texto(`Dentro da unidade (${c.distancia_m} m do local de referência).`, { tam: 8.5, cor: CINZA })
+  }
+
   /* ---- 2. classificação ---- */
   titulo('2. Classificação da unidade')
   const cn = COR_SIT[COR_NIVEL[r.nivel.nome]]

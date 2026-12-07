@@ -42,6 +42,8 @@ export type Vistoria = {
   assinatura?: { nome: string; png: string; em: string }
   /** B3-02 (dono 07/12): vistoria nova. O vistoriador fala, fotografa e escreve; a nota de cada ambiente é da IA. */
   modo_ia?: boolean
+  /** B3-03 (dono 07/12): foto do local (câmera de trás) + GPS ao abrir a vistoria. distancia_m = até a unidade (referência das vistorias anteriores). */
+  chegada?: { foto: Midia; lat: number; lng: number; precisao?: number; em: string; distancia_m?: number; fora?: boolean }
   /** B3-02: quando a IA avaliou (as notas ficam em rooms[].situacao/descricao/categoria_problema). */
   ia?: { em: number; modelo?: string }
 }
@@ -194,3 +196,23 @@ export const descricaoDoAmbiente = (v: Vistoria, amb: Ambiente) =>
 
 export const TIPOS_ACEITOS = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
 export const LIMITE_BYTES = 50 * 1024 * 1024
+
+/** B3-03: distância em metros entre dois pontos (fórmula de haversine). */
+export function distanciaM(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const R = 6371000, rad = (x: number) => (x * Math.PI) / 180
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng)
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2
+  return Math.round(2 * R * Math.asin(Math.sqrt(h)))
+}
+/** B3-03: ponto de referência da unidade = média das chegadas (ou fotos com GPS) das vistorias anteriores. */
+export function pontoDaUnidade(vistorias: Vistoria[], unitId: number): { lat: number; lng: number } | null {
+  const pts: { lat: number; lng: number }[] = []
+  for (const v of vistorias) {
+    if (v.unit_id !== unitId) continue
+    if (v.chegada && !v.chegada.fora) pts.push(v.chegada)
+    else for (const m of v.photos ?? []) if (m.lat != null && m.lng != null && isFinite(m.lat) && isFinite(m.lng) && !(m.lat === 0 && m.lng === 0)) pts.push({ lat: m.lat, lng: m.lng })
+  }
+  if (!pts.length) return null
+  return { lat: pts.reduce((s, p) => s + p.lat, 0) / pts.length, lng: pts.reduce((s, p) => s + p.lng, 0) / pts.length }
+}
+export const LIMITE_CHEGADA_M = 300

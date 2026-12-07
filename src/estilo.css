@@ -502,3 +502,21 @@ a.data-antiga{text-decoration:none}
 .obs-audios li>button:first-child{display:inline-flex;gap:.3rem;align-items:center;padding:.35rem .6rem}
 .obs-audios span{font-size:.85rem;color:#475569}
 .obs-audios .cv-x{position:static}
+/* B3-03: cartão de chegada (foto do local + GPS) */
+.chegada-fundo{position:fixed;inset:0;z-index:1000;background:#0b1f3399;display:grid;place-items:center;padding:.8rem}
+.chegada{background:#f3f7fa;border-radius:18px;width:min(100%,28rem);max-height:94vh;overflow:auto;box-shadow:0 10px 40px #0004}
+.chegada header{background:var(--navy,#103656);color:#fff;padding:1rem;border-radius:18px 18px 0 0;display:grid;gap:.15rem}
+.chegada header span{font-size:.85rem;opacity:.85}
+.chegada-passo{margin:.8rem;background:#fff;border:1px solid #dbe4ec;border-radius:14px;padding:.8rem;display:grid;gap:.5rem}
+.chegada-passo h3{margin:0;font-size:1rem}.chegada-passo p{margin:0;font-size:.85rem;color:#475569}
+.chegada-foto{width:100%;border-radius:10px;display:block}
+.chegada-tirar{min-height:9rem;border-radius:12px;border:2px dashed #9fb3c6;background:#eef4fa;font-weight:700;font-size:1rem;color:var(--navy,#103656)}
+.chegada-gps{margin:0 .8rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;font-size:.8rem;color:#64748b}
+.chegada .gps{display:inline-flex;align-items:center;gap:.35rem;font-weight:600;border-radius:999px;padding:.3rem .6rem}
+.chegada .gps i{width:.5rem;height:.5rem;border-radius:50%;background:currentColor}
+.chegada .gps.ok{background:#dcfce7;color:#166534}.chegada .gps.av{background:#fef3c7;color:#92400e}
+.chegada .falta-msg,.chegada-aviso{margin:.6rem .8rem 0;font-size:.85rem}
+.chegada-aviso{background:#fee2e2;color:#991b1b;border-radius:10px;padding:.5rem .7rem}
+.chegada-botoes{display:grid;gap:.5rem;padding:.8rem}
+.chegada-botoes button{min-height:48px;border-radius:12px;font-weight:700}
+.chegada-botoes .link{min-height:auto;background:none;border:0;color:#64748b;font-weight:500}
