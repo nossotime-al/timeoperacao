@@ -1,7 +1,7 @@
 {
-  "name": "Time Operação · Inspeção",
-  "short_name": "Time Operação",
-  "description": "Time Operação · Inspeção · SEMED Maceió: inspeção das escolas da rede municipal de ensino de Maceió.",
+  "name": "Time em Campo · Inspeção",
+  "short_name": "Time em Campo",
+  "description": "Time em Campo · Inspeção · SEMED Maceió: inspeção das escolas da rede municipal de ensino de Maceió.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",

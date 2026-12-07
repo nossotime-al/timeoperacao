@@ -54,9 +54,9 @@ export type VisitaAntiga = { id: string; unit_id: number; inspected_on: string; 
 export type Papel = 'adm_operacao' | 'inspetor' | 'operador_chamados'
 export type EscopoTela = 'inspecao' | 'chamados' | 'ambos'
 export const PAPEIS: { p: Papel; t: string }[] = [
-  { p: 'inspetor', t: 'Inspetor(a)' }, { p: 'adm_operacao', t: 'ADM do Time Operação' }, { p: 'operador_chamados', t: 'Operador(a) de chamados' },
+  { p: 'inspetor', t: 'Inspetor(a)' }, { p: 'adm_operacao', t: 'ADM do Time em Campo' }, { p: 'operador_chamados', t: 'Operador(a) de chamados' },
 ]
-/** Usuário do Time Operação. approved = ativo (conta liberada). */
+/** Usuário do Time em Campo. approved = ativo (conta liberada). */
 export type Perfil = {
   id: string; email: string; name?: string; approved: boolean; role: Papel; escopo_tela: EscopoTela; unidade_id?: number | null
   ativo: boolean; criado_em?: number; convite?: string
@@ -82,7 +82,7 @@ export function telaInspecaoDe(p: { role?: Papel; tela_inspecao?: TelaInspecao }
   if (p?.tela_inspecao) return p.tela_inspecao
   return p?.role === 'adm_operacao' ? 'ambas' : 'antiga'
 }
-/** As 3 permissões do Time Operação: Inspeção, Abrir chamado e Resolver chamados. */
+/** As 3 permissões do Time em Campo: Inspeção, Abrir chamado e Resolver chamados. */
 export type Modulos = { inspecao?: boolean; abrir?: boolean; resolver?: boolean }
 export const MODULOS: { m: keyof Modulos; ic: string; t: string; d: string }[] = [
   { m: 'inspecao', ic: '📝', t: 'Inspeção', d: 'faz as vistorias das escolas' },

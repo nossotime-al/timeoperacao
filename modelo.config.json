@@ -1,5 +1,5 @@
 {
-  "_leia": "Identidade do Time Operação · Inspeção. Troque os valores e rode: python3 scripts/aplicar_config.py (o GitHub Actions roda sozinho antes de publicar).",
+  "_leia": "Identidade do Time em Campo · Inspeção. Troque os valores e rode: python3 scripts/aplicar_config.py (o GitHub Actions roda sozinho antes de publicar).",
   "orgao": "Prefeitura de Maceió",
   "orgao_logo_alt": "Prefeitura de Maceió — Cidade de Todos Nós",
   "cidade": "Maceió",
@@ -7,12 +7,12 @@
   "secretaria": "SEMED Maceió",
   "vinculo": "Secretaria Municipal de Educação",
   "area": "Educação",
-  "titulo": "Time Operação · Inspeção",
-  "nome_curto": "Time Operação",
+  "titulo": "Time em Campo · Inspeção",
+  "nome_curto": "Time em Campo",
   "rede": "rede municipal de ensino",
   "unidade_tipo": "escola",
   "cor": "#103656",
-  "site_url": "https://nossotime-al.github.io/timeoperacao",
+  "site_url": "https://timeemcampo.site",
   "chave_local": "timeoperacao-demo",
   "pacote": "timeoperacao",
   "ia_ativa": false

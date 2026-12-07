@@ -58,7 +58,7 @@ export function Acessos({ euId, logoAtual }: { euId: string; logoAtual: string }
   useEffect(() => { void executar(carregar) }, [])
 
   const abertos = convites.filter(conviteValido)
-  const texto = `Você foi convidado(a) para o Time Operação · Inspeção. Crie seu acesso por este link (vale uma vez só, até ${quando(Date.now() + horas * 3600e3)}): ${link}`
+  const texto = `Você foi convidado(a) para o Time em Campo · Inspeção. Crie seu acesso por este link (vale uma vez só, até ${quando(Date.now() + horas * 3600e3)}): ${link}`
   return (
     <>
       <div className="heading"><div><p className="eyebrow">ADMINISTRAÇÃO</p><h1>Acessos</h1>
@@ -71,7 +71,7 @@ export function Acessos({ euId, logoAtual }: { euId: string; logoAtual: string }
         <div className="grid">
           <label className="field">Nome da pessoa (opcional)<input value={nomeConvidado} onChange={(e) => setNomeConvidado(e.target.value)} placeholder="Já aparece preenchido no cadastro" /></label>
           <label className="field">Perfil<select value={papel} onChange={(e) => setPapel(e.target.value as 'equipe' | 'adm_operacao')}>
-            <option value="equipe">Equipe (escolha os módulos)</option><option value="adm_operacao">ADM do Time Operação (vê tudo)</option>
+            <option value="equipe">Equipe (escolha os módulos)</option><option value="adm_operacao">ADM do Time em Campo (vê tudo)</option>
           </select></label>
           <label className="field">Validade<select value={horas} onChange={(e) => setHoras(Number(e.target.value) as 48 | 72)}>
             <option value={48}>48 horas</option><option value={72}>72 horas</option>

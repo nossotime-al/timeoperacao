@@ -1,5 +1,5 @@
 /*
- * Nuvem do Time Operação: fotos e PDFs no Firebase Storage, links no Realtime Database (relatorios/{id}).
+ * Nuvem do Time em Campo: fotos e PDFs no Firebase Storage, links no Realtime Database (relatorios/{id}).
  * Mesmo fluxo do modelo de origem (que usava o Google Drive): cada foto sobe assim que é anexada; ao concluir,
  * o PDF sobe e o app guarda os links. Se o Storage ainda não estiver ligado (plano Blaze), tudo continua
  * funcionando só no aparelho e o app tenta de novo depois.

@@ -10,7 +10,7 @@ service firebase.storage {
       return request.resource.size < limiteMb * 1024 * 1024
         && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf');
     }
-    // fotos e PDFs do Time Operação: só quem entrou no app abre um arquivo pelo endereço; até 15 MB; só imagem ou PDF.
+    // fotos e PDFs do Time em Campo: só quem entrou no app abre um arquivo pelo endereço; até 15 MB; só imagem ou PDF.
     // Ninguém (fora o dono) lista a pasta para descobrir arquivos de outros nem apaga evidência.
     match /orgaos/{orgao}/{allPaths=**} {
       allow get: if request.auth != null;

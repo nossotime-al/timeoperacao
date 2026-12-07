@@ -184,7 +184,7 @@ export async function cancelar(id: string, motivo: string) {
   })
 }
 
-/** ADM do Time Operação: corrige qualquer campo do chamado, sem depender do Time ADM. Fica no histórico. */
+/** ADM do Time em Campo: corrige qualquer campo do chamado, sem depender do Time ADM. Fica no histórico. */
 export async function editarChamado(id: string, campos: { descricao?: string; ambiente?: string; categoria_problema?: string; prioridade?: Prioridade; prazo?: number }) {
   const c = (await get(no('chamados', id))).val() as Chamado
   const novo = { ...c, ...limpo(campos) }

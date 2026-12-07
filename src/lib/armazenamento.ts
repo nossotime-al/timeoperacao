@@ -7,7 +7,7 @@ import { auth, db, DEMO, limpo, lista, no, ORGAO, usarOrgao, DONO_EMAIL, ORGAO_D
 import { comTempo, ehFalhaDeRede, guardarNaFila, lerComCache, listarFila, registrarEnvio, semInternet } from './offline'
 
 /*
- * Dados do Time Operação no Firebase Realtime Database, sob orgaos/semed-maceio/ (veja firebase/database.rules.json).
+ * Dados do Time em Campo no Firebase Realtime Database, sob orgaos/semed-maceio/ (veja firebase/database.rules.json).
  * No modo de demonstração (?demo no endereço) tudo fica neste navegador e as fotos neste aparelho.
  */
 export { DEMO }
@@ -116,7 +116,7 @@ export async function carregarVistorias(): Promise<Vistoria[]> {
   const ids = new Set(naFila.map((v) => v.id))
   return [...naFila, ...doServidor.filter((v) => !ids.has(v.id))].sort((a, b) => b.inspected_on.localeCompare(a.inspected_on))
 }
-/** Visitas antigas compactadas: ainda não há no Time Operação. */
+/** Visitas antigas compactadas: ainda não há no Time em Campo. */
 /** Visitas antigas trazidas de outro sistema (só o resumo), em relatorios/_antigas. Nunca impede o app de abrir. */
 export async function carregarHistorico(desde?: string): Promise<VisitaAntiga[]> {
   if (DEMO) return []

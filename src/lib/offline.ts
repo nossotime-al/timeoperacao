@@ -1,5 +1,5 @@
 /*
- * Modo offline do Time Operação.
+ * Modo offline do Time em Campo.
  * Sem internet, a inspeção e o chamado ficam guardados NESTE celular (fila no IndexedDB, com as fotos)
  * e são enviados sozinhos quando a internet volta. As últimas listas (escolas, inspeções, chamados)
  * também ficam guardadas para o app abrir sem internet.

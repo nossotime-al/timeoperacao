@@ -36,7 +36,7 @@ export function textoWhatsApp(d: DadosRelatorio, p: Periodo) {
     s.linhas.slice(0, 10).forEach((l) => linhas.push(`- ${l.filter((x) => x !== '' && x != null).join(' · ')}`))
     if (s.linhas.length > 10) linhas.push(`(+${s.linhas.length - 10} no PDF)`)
   })
-  linhas.push('', '_Nosso Time · Operação_')
+  linhas.push('', '_Nosso Time · Em Campo_')
   return linhas.filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n')
 }
 

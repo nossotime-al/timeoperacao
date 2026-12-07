@@ -73,7 +73,7 @@ function TelaConvite({ aoMudar }: { aoMudar: () => void }) {
   if (!conviteValido(c)) return (
     <section className="panel auth"><Marca />
       <h2>Convite inválido</h2>
-      <p>Este link já foi usado, venceu ou foi revogado. Peça um novo convite ao ADM do Time Operação.</p>
+      <p>Este link já foi usado, venceu ou foi revogado. Peça um novo convite ao ADM do Time em Campo.</p>
       <button onClick={() => { limparEndereco(); location.reload() }}>Ir para a entrada</button>
     </section>
   )
@@ -163,7 +163,7 @@ export function Entrada({ sessao, perfil, aoMudar }: Props) {
   if (sessao && !perfil) return (
     <section className="panel auth"><Marca />
       <h2>Sem acesso</h2>
-      <p>Esta conta não tem acesso ao Time Operação. A entrada é só por convite do ADM.</p>
+      <p>Esta conta não tem acesso ao Time em Campo. A entrada é só por convite do ADM.</p>
       <button onClick={() => void sair()}>Sair</button>
     </section>
   )

@@ -8,7 +8,7 @@ import './inicio-m23.css'
 import './faixa.css'
 
 /*
- * Tela inicial da Operação. Três aparências, escolhidas em Aparência:
+ * Tela inicial do Time em Campo. Três aparências, escolhidas em Aparência:
  *   Institucional (Modelo 1, padrão) · Grafite (Modelo 2) · Papel e tinta (Modelo 3).
  * Mostra só as funções que a pessoa tem; ao tocar numa função, abre só os locais liberados.
  */

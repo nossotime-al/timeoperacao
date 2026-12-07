@@ -5,7 +5,7 @@ import { getStorage } from 'firebase/storage'
 import cfg from '../firebase.config.json'
 
 /*
- * Firebase do Time Operação: Authentication (e-mail e senha), Realtime Database e Storage.
+ * Firebase do Time em Campo: Authentication (e-mail e senha), Realtime Database e Storage.
  * A configuração web é pública; quem protege os dados são as regras em firebase/.
  * Para testar sem servidor, abra o app com ?demo no endereço.
  */
