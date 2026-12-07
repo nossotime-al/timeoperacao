@@ -64,6 +64,8 @@ export type Perfil = {
   modulos?: Modulos
   /** Tela de inspeção (só a SEMED escolhe; os outros clientes usam sempre a nova). */
   tela_inspecao?: TelaInspecao
+  /** B3-04: formulários das equipes liberados no Time ADM ({id: true}) */
+  formularios?: Record<string, boolean>
 }
 /** Tela de inspeção que a pessoa vê: a nova, a antiga ou as duas (pode alternar). */
 export type TelaInspecao = 'nova' | 'antiga' | 'ambas'

@@ -11,7 +11,10 @@ const AMBIENTES_SAUDE = ['Área externa', 'Recepção', 'Consultório 01', 'Vaci
 /** B3-01 (dono 06/12): área Infraestrutura, prédios e equipamentos públicos. */
 export const AMBIENTES_INFRA = ['Área externa', 'Cobertura e telhado', 'Parte elétrica', 'Hidráulica', 'Calçada e acessibilidade', 'Iluminação', 'Pavimento', 'Drenagem']
 
-export type Area = 'educacao' | 'saude' | 'infraestrutura'
+/** Dono 07/12: Assistência Social também vistoria os prédios (CRAS, CREAS, Centro POP, abrigos, Conselho Tutelar). */
+export const AMBIENTES_ASSISTENCIA = ['Área externa', 'Recepção', 'Sala de atendimento', 'Sala de grupos', 'Brinquedoteca', 'Cozinha', 'Dormitório', 'Sanitário acessível', 'Administração']
+
+export type Area = 'educacao' | 'saude' | 'infraestrutura' | 'assistencia'
 let area: Area = 'educacao'
 export const areaAtual = () => area
 export const ehSaude = () => area === 'saude'
@@ -41,7 +44,16 @@ const INFRA: [RegExp, string][] = [
   [/ de ensino\b/g, ''],
   [/\bINEP\b/g, 'Código'],
 ]
-const trocas = () => (area === 'saude' ? SAUDE : area === 'infraestrutura' ? INFRA : null)
+// Assistência Social: "escola" (feminino) vira "unidade" (feminino), como na Saúde
+const ASSIST: [RegExp, string][] = [
+  [/\bESCOLAS\b/g, 'UNIDADES'], [/\bESCOLA\b/g, 'UNIDADE'],
+  [/\bEscolas\b/g, 'Unidades'], [/\bEscola\b/g, 'Unidade'],
+  [/\bescolas\b/g, 'unidades'], [/\bescola\b/g, 'unidade'],
+  [/🏫/g, '🏠'],
+  [/ de ensino\b/g, ''],
+  [/\bCódigo INEP\b/g, 'Código'], [/\bcódigo INEP\b/g, 'código'], [/\bINEP\b/g, 'Código'],
+]
+const trocas = () => (area === 'saude' ? SAUDE : area === 'infraestrutura' ? INFRA : area === 'assistencia' ? ASSIST : null)
 export function trocarTermos(t: string): string {
   const l = trocas()
   if (!l || !t || !/escola|🏫|ensino|INEP/i.test(t)) return t
@@ -54,7 +66,7 @@ function trocarEm(raiz: Node) {
     const v = raiz.nodeValue ?? ''
     // Aba de baixo: "Unidades de saúde" não cabe no celular, então usa "Unidades" (SEMED segue com "Escolas")
     const naBarra = raiz.parentElement?.closest('nav[aria-label="Navegação principal"]')
-    const n = naBarra && area !== 'educacao' && v.trim() === 'Escolas' ? v.replace('Escolas', area === 'saude' ? 'Unidades' : 'Prédios') : trocarTermos(v)
+    const n = naBarra && area !== 'educacao' && v.trim() === 'Escolas' ? v.replace('Escolas', area === 'infraestrutura' ? 'Prédios' : 'Unidades') : trocarTermos(v)
     if (n !== v) raiz.nodeValue = n
     return
   }
@@ -81,9 +93,9 @@ let vigia: MutationObserver | null = null
 /** Chamado quando o app lê a configuração do cliente. */
 /** Chamado quando o app lê a configuração do cliente (orgaos/{id}/config/area e, se o Time ADM editou, config/ambientes). */
 export function definirArea(nome?: string, ambientes?: string[] | Record<string, string>) {
-  const agora: Area = /sa[uú]de/i.test(nome ?? '') ? 'saude' : /infra/i.test(nome ?? '') ? 'infraestrutura' : 'educacao'
+  const agora: Area = /sa[uú]de/i.test(nome ?? '') ? 'saude' : /infra/i.test(nome ?? '') ? 'infraestrutura' : /assist/i.test(nome ?? '') ? 'assistencia' : 'educacao'
   const proprios = (Array.isArray(ambientes) ? ambientes : Object.values(ambientes ?? {})).filter((x) => typeof x === 'string' && x.trim())
-  AMBIENTES_SUGERIDOS.splice(0, AMBIENTES_SUGERIDOS.length, ...(proprios.length ? proprios : agora === 'saude' ? AMBIENTES_SAUDE : agora === 'infraestrutura' ? AMBIENTES_INFRA : AMBIENTES_EDUCACAO))
+  AMBIENTES_SUGERIDOS.splice(0, AMBIENTES_SUGERIDOS.length, ...(proprios.length ? proprios : agora === 'saude' ? AMBIENTES_SAUDE : agora === 'infraestrutura' ? AMBIENTES_INFRA : agora === 'assistencia' ? AMBIENTES_ASSISTENCIA : AMBIENTES_EDUCACAO))
   if (agora === area) return
   area = agora
   vigia?.disconnect(); vigia = null

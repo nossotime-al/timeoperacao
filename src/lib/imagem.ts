@@ -63,7 +63,7 @@ async function desenharCarimbo(arq: File, unidade: string, ambiente: string, ond
       `${data} · ${ambiente}`,
       ...(endereco ? [`Local: ${endereco}`] : []),
       onde ? `GPS ${onde.lat.toFixed(5)}, ${onde.lng.toFixed(5)}` : 'GPS indisponível',
-      `Unidade: ${unidade}`,
+      ...(unidade ? [`Unidade: ${unidade}`] : []),
       ...(extra ? [extra] : []),
     ]
     const fonte = Math.max(14, Math.round(c.width / 42))
