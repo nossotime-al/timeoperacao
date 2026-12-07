@@ -494,3 +494,11 @@ a.data-antiga{text-decoration:none}
 .obs-botoes .cv-gravando,.obs-botoes .cv-erro{flex-basis:100%}
 .mic-recarregar{justify-self:start;padding:.5rem .8rem}
 .mic-codigo{color:#94a3b8;font-size:.75rem}
+.cv-refazer{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.cv-refazer button{padding:.4rem .7rem;font-size:.9rem}
+.cv-refazer small{color:#b42318}
+.obs-audios{list-style:none;margin:.3rem 0;padding:0;display:grid;gap:.35rem}
+.obs-audios li{display:grid;grid-template-columns:auto 1fr auto;gap:.5rem;align-items:center;background:#eef4fa;border-radius:10px;padding:.35rem .5rem}
+.obs-audios li>button:first-child{display:inline-flex;gap:.3rem;align-items:center;padding:.35rem .6rem}
+.obs-audios span{font-size:.85rem;color:#475569}
+.obs-audios .cv-x{position:static}
