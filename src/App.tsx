@@ -953,7 +953,7 @@ export default function App() {
             sair={soUmForm && !formAberto ? undefined : () => setFormAberto(null)} /> :
           tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} /> :
           tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
-          usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 || meusForms.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} formularios={meusForms} abrirFormulario={setFormAberto} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length}
+          usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 || meusForms.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} formularios={meusForms} abrirFormulario={setFormAberto} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length} vistorias={vistorias} uid={perfil?.id}
             nomeOrgao={semCidade(nomeLocal || CFG.secretaria)} abrirUnidade={(u, v) => abrir(u, v)} /> : <p>Carregando…</p>) :
           tela === 'mesa' && focoAtivo ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={{ inspecao: false, abrir: focoAtivo === 'abrir', resolver: focoAtivo === 'res' }} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
           tela === 'mesa' ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={mods} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :

@@ -7,6 +7,7 @@ import { ORGAO } from './lib/firebase'
 import './inicio.css'
 import './inicio-m23.css'
 import './faixa.css'
+import { InicioModelo, useModeloInicio, useModeloVistoria } from './InicioModelos'
 
 /*
  * Tela inicial do Time em Campo. Três aparências, escolhidas em Aparência:
@@ -61,6 +62,8 @@ type Props = {
   vistoriadas?: number
   /** B3-04: formulários liberados para a pessoa (um cartão para cada) */
   formularios?: ModeloFormulario[]; abrirFormulario?: (id: string) => void
+  /** 07/12: para as telas novas de Início e de vistoria (A a D) */
+  vistorias?: Vistoria[]; uid?: string
 }
 
 function CartoesFormularios({ p }: { p: Props }) {
@@ -87,9 +90,13 @@ export function Inicio(p: Props) {
   const retomarUnidade = retomar && ativas.find((u) => u.id === retomar.unit_id)
   const continuar = () => { if (retomarUnidade) { entrarNoLocal('insp', ORGAO, retomarUnidade.id); p.abrirUnidade(retomarUnidade, retomar) } }
   const abrirFuncao = (f: Funcao) => (f === 'insp' ? setTela('insp') : entrarNoLocal(f, ORGAO))
+  const modeloInicio = useModeloInicio()
+  const modeloVistoria = useModeloVistoria()
+  const base = { nome: p.nome, funcoes: p.funcoes, unidades: p.unidades, rascunhos: p.rascunhos, vistorias: p.vistorias ?? p.rascunhos, nomeOrgao: p.nomeOrgao, uid: p.uid, abrirUnidade: p.abrirUnidade, formularios: p.formularios, abrirFormulario: p.abrirFormulario }
 
   // ---------- lista de escolas (Inspeção) ----------
   if (tela === 'insp') {
+    if (modeloVistoria) return <InicioModelo {...base} modelo={modeloVistoria} soInsp voltar={() => setTela('inicio')} irInspecao={() => entrarNoLocal('insp', ORGAO)} />
     // Inspeção da SEMED: lista única do local (como no ar desde o PR #50)
     const unico = (
       <button type="button" className={v === 'm1' ? 'inicio-lr' : 'lr'} style={v === 'm1' ? undefined : { width: '100%', textAlign: 'left' }} onClick={() => entrarNoLocal('insp', ORGAO)}>
@@ -143,6 +150,7 @@ export function Inicio(p: Props) {
   }
 
   // ---------- tela inicial ----------
+  if (modeloInicio) return <InicioModelo {...base} modelo={modeloInicio} irInspecao={() => setTela('insp')} />
   const numero = (_f: Funcao) => ({ n: 1, rotulo: 'local liberado' })
 
   if (v === 'm2') {

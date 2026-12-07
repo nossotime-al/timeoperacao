@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { guardarModeloResolucao, lerModeloResolucao, MODELOS_RESOLUCAO } from './Resolucao'
+import { guardarModeloInicio, guardarModeloVistoria, lerModeloInicio, lerModeloVistoria, MODELOS_INICIO, type ModeloInicio } from './InicioModelos'
 
 /** Aparências do app; a escolha fica guardada neste aparelho.
  *  O dono pediu (29/11): o modelo anterior (vindo do Vistoria Saúde, com a lista de escolas no Início) é o 4º e fica como PADRÃO. */
@@ -57,8 +58,25 @@ export function AparenciaLista({ aoEscolher }: { aoEscolher?: () => void }) {
           <span className={'amostra amostra-' + t.id} aria-hidden="true" /> <span><b>{t.nome}</b><small>{t.desc}</small></span>
         </button>
       ))}
+      <ModeloTelaLista titulo="Tela inicial" ler={lerModeloInicio} guardar={guardarModeloInicio} />
+      <ModeloTelaLista titulo="Tela da vistoria" ler={lerModeloVistoria} guardar={guardarModeloVistoria} />
       <ModeloResolucaoLista />
     </div>
+  )
+}
+
+/** Tela inicial e tela da vistoria do Time em Campo: padrão + 4 modelos aprovados em 07/12. */
+function ModeloTelaLista({ titulo, ler, guardar }: { titulo: string; ler: () => ModeloInicio; guardar: (m: ModeloInicio) => void }) {
+  const [m, setM] = useState(ler)
+  return (
+    <>
+      <strong className="aparencia-sub">{titulo}</strong>
+      {MODELOS_INICIO.map((x) => (
+        <button key={x.id || 'padrao'} role="menuitemradio" aria-checked={m === x.id} className={m === x.id ? 'ativo' : ''} onClick={() => { setM(x.id); guardar(x.id) }}>
+          <span className="amostra-letra" aria-hidden="true">{x.id || '•'}</span> <span><b>{x.nome}</b><small>{x.desc}</small></span>
+        </button>
+      ))}
+    </>
   )
 }
 
