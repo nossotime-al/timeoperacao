@@ -27,7 +27,7 @@ async function buscarJson(url: string, ms = 6000): Promise<any> {
 /** Endereço do ponto: "Rua X, 123 · Bairro · Cidade/UF". Sem internet ou sem resposta: null (o carimbo fica só com o GPS). */
 export async function enderecoDe(p: Ponto | null): Promise<string | null> {
   if (!p) return null
-  const chave = `geo-rev:${p.lat.toFixed(4)},${p.lng.toFixed(4)}`
+  const chave = `geo-rev2:${p.lat.toFixed(4)},${p.lng.toFixed(4)}`
   const ja = guardado<string>(chave)
   if (ja) return ja
   try {
@@ -38,7 +38,10 @@ export async function enderecoDe(p: Ponto | null): Promise<string | null> {
     const bairro = a.suburb ?? a.neighbourhood ?? a.quarter ?? a.city_district ?? a.hamlet
     const cidade = a.city ?? a.town ?? a.village ?? a.municipality
     const uf = (a['ISO3166-2-lvl4'] as string | undefined)?.split('-')[1] ?? a.state
-    const partes = [rua ? (num ? `${rua}, ${num}` : rua) : null, bairro, cidade ? (uf ? `${cidade}/${uf}` : cidade) : null].filter(Boolean)
+    // dono 07/12: bairro com o mesmo nome da cidade (ex.: Barra de São Miguel) aparece uma vez só
+    const igual = (a?: string, b?: string) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase()
+    const bairroOk = bairro && !igual(bairro, cidade) && !igual(bairro, rua) ? bairro : null
+    const partes = [rua ? (num ? `${rua}, ${num}` : rua) : null, bairroOk, cidade ? (uf ? `${cidade}/${uf}` : cidade) : null].filter(Boolean)
     const txt = partes.length ? partes.join(' · ') : (j?.display_name as string | undefined)?.split(',').slice(0, 4).join(',') ?? null
     if (txt) guardar(chave, txt)
     return txt
