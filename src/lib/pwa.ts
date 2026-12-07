@@ -9,7 +9,20 @@ const ouvintes = new Set<() => void>()
 const avisar = () => ouvintes.forEach((f) => f())
 
 export function registrarAplicativo() {
+  // Chrome/Firefox/Edge do iPhone (aba, não app instalado): a página controlada pelo service worker
+  // fica sem navigator.mediaDevices (sem microfone). Nesses navegadores não usamos o service worker.
+  if ('serviceWorker' in navigator && ehIos && /CriOS|FxiOS|EdgiOS/.test(ua) && !instalado()) {
+    void navigator.serviceWorker.getRegistrations().then((rs) => Promise.all(rs.map((r) => r.unregister()))).then(() => {
+      try {
+        if (navigator.serviceWorker.controller && !navigator.mediaDevices && !sessionStorage.getItem('sw-fora')) { sessionStorage.setItem('sw-fora', '1'); location.reload() }
+      } catch { /* */ }
+    }).catch(() => {})
+    return ligarInstalacao()
+  }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {})
+  ligarInstalacao()
+}
+function ligarInstalacao() {
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); convite = e as ConviteInstalacao; avisar() })
   window.addEventListener('appinstalled', () => { convite = null; avisar() })
 }
