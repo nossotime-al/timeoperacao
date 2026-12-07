@@ -46,6 +46,33 @@ function gravarWav(stream: MediaStream, ctx: AudioContext): Gravacao {
     },
   }
 }
+/** Diagnóstico curto do aparelho (vai no código do erro). */
+const diag = () => {
+  const n = navigator as Navigator & { mediaDevices?: MediaDevices }
+  const ua = navigator.userAgent.match(/(CriOS|FxiOS|EdgiOS|Version)\/[\d.]+/)?.[0] ?? ''
+  const ios = navigator.userAgent.match(/OS (\d+)_/)?.[1] ?? ''
+  return `md${n.mediaDevices ? 1 : 0}gu${typeof n.mediaDevices?.getUserMedia === "function" ? 1 : 0}mr${typeof MediaRecorder !== 'undefined' ? 1 : 0}sc${window.isSecureContext ? 1 : 0}tp${window.top === window ? 1 : 0} ${ua} ios${ios}`
+}
+
+/** Último recurso (navegador sem microfone para sites): o gravador do próprio celular (áudio ou vídeo); o app tira só o som. */
+async function somDoArquivo(f: File): Promise<Blob | null> {
+  if (f.type.startsWith('audio/') && f.size < 3 * 1024 * 1024) return f
+  try {
+    const W = (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext })
+    const ctx = new (W.AudioContext ?? W.webkitAudioContext!)()
+    const buf = await ctx.decodeAudioData(await f.arrayBuffer())
+    void ctx.close()
+    const dados = buf.getChannelData(0), alvo = 8000, passo = buf.sampleRate / alvo, n = Math.min(Math.floor(dados.length / passo), alvo * 180)
+    const ab = new ArrayBuffer(44 + n * 2), d = new DataView(ab)
+    const txt = (i: number, t: string) => { for (let k = 0; k < t.length; k++) d.setUint8(i + k, t.charCodeAt(k)) }
+    txt(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); txt(8, 'WAVE'); txt(12, 'fmt '); d.setUint32(16, 16, true)
+    d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, alvo, true); d.setUint32(28, alvo * 2, true)
+    d.setUint16(32, 2, true); d.setUint16(34, 16, true); txt(36, 'data'); d.setUint32(40, n * 2, true)
+    for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, dados[Math.floor(i * passo)])); d.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true) }
+    return new Blob([ab], { type: 'audio/wav' })
+  } catch { return f.size < 3 * 1024 * 1024 ? f : null }
+}
+
 function gravarMR(stream: MediaStream): Gravacao {
   const tipo = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find((t) => MediaRecorder.isTypeSupported?.(t))
   const r = new MediaRecorder(stream, tipo ? { mimeType: tipo, audioBitsPerSecond: 32000 } : undefined)
@@ -70,6 +97,7 @@ export function Gravador({ aoTerminar, desligado, precisaTexto, semGravador }: {
   const rec = useRef<Gravacao | null>(null)
   const [convertendo, setConvertendo] = useState(false)
   const inicio = useRef(0)
+  const arquivo = useRef<HTMLInputElement>(null)
   useEffect(() => { if (!gravando) return; const t = setInterval(() => setSeg((Date.now() - inicio.current) / 1000), 250); return () => clearInterval(t) }, [gravando])
   useEffect(() => () => { void rec.current?.parar() }, [])
 
@@ -77,7 +105,8 @@ export function Gravador({ aoTerminar, desligado, precisaTexto, semGravador }: {
     setErro('')
     // site aberto sem https: o navegador esconde o microfone. Volta para o endereço seguro.
     if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { location.replace('https:' + location.href.slice(5)); return }
-    if (!navigator.mediaDevices?.getUserMedia) { setErro(`${SEM_GRAVADOR} (código: ${window.isSecureContext ? 'sem-gravador' : 'site-inseguro'})`); semGravador?.(); return }
+    // navegador que não dá o microfone ao site: abre o gravador do próprio celular (ainda dentro do toque)
+    if (!navigator.mediaDevices?.getUserMedia) { arquivo.current?.click(); return }
     // sem MediaRecorder: prepara o gravador WAV ainda dentro do toque (o iPhone exige)
     const W = (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext })
     const ctx = typeof MediaRecorder === 'undefined' ? new (W.AudioContext ?? W.webkitAudioContext!)() : null
@@ -87,14 +116,14 @@ export function Gravador({ aoTerminar, desligado, precisaTexto, semGravador }: {
       const n = (e as { name?: string }).name
       if (n === 'NotFoundError' || n === 'OverconstrainedError') setErro('Não achamos um microfone neste aparelho. Use Escrever.')
       else if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'NotReadableError' || n === 'AbortError') setAjuda(n)
-      else { setErro(`${SEM_GRAVADOR} (código: ${n || 'erro'})`); semGravador?.() }
+      else { setErro(`${SEM_GRAVADOR} (código: ${n || 'erro'} ${diag()})`); semGravador?.() }
       return
     }
     try {
       if (ctx) { await ctx.resume(); rec.current = gravarWav(stream, ctx) } else rec.current = gravarMR(stream)
     } catch (e) {
       stream.getTracks().forEach((t) => t.stop())
-      setErro(`${SEM_GRAVADOR} (código: ${(e as { name?: string }).name || 'gravador'})`); semGravador?.(); return
+      setErro(`${SEM_GRAVADOR} (código: ${(e as { name?: string }).name || 'gravador'} ${diag()})`); semGravador?.(); return
     }
     inicio.current = Date.now(); setSeg(0); setGravando(true)
   }
@@ -103,6 +132,9 @@ export function Gravador({ aoTerminar, desligado, precisaTexto, semGravador }: {
     const g = rec.current; rec.current = null
     const dur = (Date.now() - inicio.current) / 1000
     const blob = g ? await g.parar() : null
+    await terminar(blob, dur)
+  }
+  async function terminar(blob: Blob | null, dur: number) {
     // dono 07/12: em todos os aparelhos, quem transforma a fala em texto é a IA (servidor), não o site
     let t = ''
     if (blob) {
@@ -118,6 +150,15 @@ export function Gravador({ aoTerminar, desligado, precisaTexto, semGravador }: {
       {convertendo && <div className="cv-gravando" role="status"><b>Transformando a fala em texto…</b></div>}
       {gravando && <div className="cv-gravando" role="status"><i className="cv-ponto" aria-hidden="true" /><b>Gravando · {mmss(seg)}</b><span>Fale o que você está vendo…</span></div>}
       {erro && <p className="falta-msg cv-erro">{erro}</p>}
+      <input ref={arquivo} type="file" accept="audio/*,video/*" capture="user" hidden onChange={(e) => {
+        const f = e.target.files?.[0]; e.target.value = ''
+        if (!f) return
+        setConvertendo(true)
+        void somDoArquivo(f).then((b) => {
+          if (!b) { setConvertendo(false); setErro(`A gravação ficou grande demais. Grave mais curto. (código: ${diag()})`); return }
+          return terminar(b, 0)
+        }).finally(() => setConvertendo(false))
+      }} />
       {ajuda && <AjudaMicrofone motivo={ajuda} fechar={() => setAjuda('')} liberado={() => void comecar()} />}
       <button type="button" className={'cv-bt cv-falar' + (gravando ? ' on' : '')} disabled={desligado || convertendo} onClick={() => void (gravando ? parar() : comecar())}>
         <Icone n={gravando ? 'parar' : 'microfone'} t={18} />{gravando ? 'Parar' : 'Falar'}
