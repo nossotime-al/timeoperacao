@@ -26,12 +26,14 @@ export const transcreveAqui = () => Boolean(Fala_())
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
 /** Botão "Falar": grava o áudio e, ao mesmo tempo, transforma a fala em texto (pt-BR). */
-function Gravador({ aoTerminar, desligado }: { aoTerminar: (texto: string, audio: Blob | null, dur: number) => void; desligado?: boolean }) {
+export function Gravador({ aoTerminar, desligado, precisaTexto }: { aoTerminar: (texto: string, audio: Blob | null, dur: number) => void; desligado?: boolean; precisaTexto?: boolean }) {
   const [gravando, setGravando] = useState(false)
   const [seg, setSeg] = useState(0)
   const [parcial, setParcial] = useState('')
   const [erro, setErro] = useState('')
   const [ajuda, setAjuda] = useState(false)
+  const fim = useRef(aoTerminar)
+  fim.current = aoTerminar
   const rec = useRef<MediaRecorder | null>(null)
   const voz = useRef<Reconhecedor | null>(null)
   const pedacos = useRef<Blob[]>([])
@@ -57,7 +59,7 @@ function Gravador({ aoTerminar, desligado }: { aoTerminar: (texto: string, audio
       const dur = (Date.now() - inicio.current) / 1000
       const blob = pedacos.current.length ? new Blob(pedacos.current, { type: r.mimeType || 'audio/webm' }) : null
       // espera um instante o reconhecimento entregar a última frase
-      setTimeout(() => { aoTerminar(texto.current.trim(), blob, dur); setParcial('') }, 500)
+      setTimeout(() => { if (precisaTexto && !texto.current.trim()) setErro('Não deu para entender a fala. Fale de novo, mais perto do celular, ou escreva.'); fim.current(texto.current.trim(), blob, dur); setParcial('') }, 500)
     }
     rec.current = r
     const R = Fala_()
