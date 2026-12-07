@@ -31,7 +31,7 @@ export function Gravador({ aoTerminar, desligado, precisaTexto }: { aoTerminar: 
   const [seg, setSeg] = useState(0)
   const [parcial, setParcial] = useState('')
   const [erro, setErro] = useState('')
-  const [ajuda, setAjuda] = useState(false)
+  const [ajuda, setAjuda] = useState('')
   const fim = useRef(aoTerminar)
   fim.current = aoTerminar
   const rec = useRef<MediaRecorder | null>(null)
@@ -48,7 +48,7 @@ export function Gravador({ aoTerminar, desligado, precisaTexto }: { aoTerminar: 
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch (e) {
       const n = (e as { name?: string }).name
       if (n === 'NotFoundError' || n === 'OverconstrainedError') setErro('Não achamos um microfone neste aparelho. Use Escrever.')
-      else setAjuda(true)
+      else setAjuda(n || 'Erro')
       return
     }
     const tipo = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find((t) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported?.(t))
@@ -89,7 +89,7 @@ export function Gravador({ aoTerminar, desligado, precisaTexto }: { aoTerminar: 
     <>
       {gravando && <div className="cv-gravando" role="status"><i className="cv-ponto" aria-hidden="true" /><b>Gravando · {mmss(seg)}</b><span>{parcial || 'Fale o que você está vendo…'}</span></div>}
       {erro && <p className="falta-msg cv-erro">{erro}</p>}
-      {ajuda && <AjudaMicrofone fechar={() => setAjuda(false)} liberado={() => void comecar()} />}
+      {ajuda && <AjudaMicrofone motivo={ajuda} fechar={() => setAjuda('')} liberado={() => void comecar()} />}
       <button type="button" className={'cv-bt cv-falar' + (gravando ? ' on' : '')} disabled={desligado} onClick={() => (gravando ? parar() : void comecar())}>
         <Icone n={gravando ? 'parar' : 'microfone'} t={18} />{gravando ? 'Parar' : 'Falar'}
       </button>
