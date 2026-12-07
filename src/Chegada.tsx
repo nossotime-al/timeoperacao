@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { carimbar } from './lib/imagem'
+import { carimbarComDados } from './lib/imagem'
+import { enderecoCadastro, enderecoDe, pontoDoEndereco, textoDistancia } from './lib/geo'
 import { LIMITE_CHEGADA_M, distanciaM, novoId, type Midia, type Unidade } from './lib/modelo'
 
 /*
@@ -8,7 +9,7 @@ import { LIMITE_CHEGADA_M, distanciaM, novoId, type Midia, type Unidade } from '
  * (câmera de trás, nunca o vistoriador) e o GPS ligado. A foto sai com carimbo de data, hora e GPS
  * e abre o relatório. Mais de 300 m do ponto da unidade = "foto tirada fora da unidade".
  */
-export type DadosChegada = { foto: Midia; arquivo: File; lat: number; lng: number; precisao?: number; em: string; distancia_m?: number; fora?: boolean }
+export type DadosChegada = { foto: Midia; arquivo: File; lat: number; lng: number; precisao?: number; em: string; distancia_m?: number; fora?: boolean; endereco?: string; referencia?: 'vistorias' | 'endereco' }
 type Gps = { lat: number; lng: number; precisao: number }
 
 function pegarGps(): Promise<Gps> {
@@ -26,19 +27,24 @@ export function Chegada({ u, referencia, cancelar, abrir }: { u: Unidade; refere
   const [gps, setGps] = useState<Gps | null>(null)
   const [erroGps, setErroGps] = useState('')
   const [buscando, setBuscando] = useState(false)
-  const [foto, setFoto] = useState<{ arq: File; url: string; em: Date } | null>(null)
+  const [foto, setFoto] = useState<{ arq: File; url: string; em: Date; endereco: string | null } | null>(null)
   const [preparando, setPreparando] = useState(false)
+  // Referência: média das chegadas anteriores; na 1ª vistoria, o endereço do cadastro (dono 07/12).
+  const [refEnd, setRefEnd] = useState<{ lat: number; lng: number } | null>(null)
+  const [endAqui, setEndAqui] = useState<string | null>(null)
+  useEffect(() => { if (!referencia) void pontoDoEndereco(u).then(setRefEnd) }, [u.id])
+  const ref = referencia ?? refEnd
   const entrada = useRef<HTMLInputElement>(null)
 
   const buscar = async () => {
     setBuscando(true); setErroGps('')
-    try { setGps(await pegarGps()) } catch (e) { setErroGps((e as Error).message) }
+    try { const g = await pegarGps(); setGps(g); void enderecoDe(g).then(setEndAqui) } catch (e) { setErroGps((e as Error).message) }
     setBuscando(false)
   }
   useEffect(() => { void buscar() }, [])
   useEffect(() => () => { if (foto) URL.revokeObjectURL(foto.url) }, [foto])
 
-  const dist = gps && referencia ? distanciaM(gps, referencia) : undefined
+  const dist = gps && ref ? distanciaM(gps, ref) : undefined
   const fora = dist != null && dist > LIMITE_CHEGADA_M
 
   async function aoEscolher(f?: File) {
@@ -48,18 +54,20 @@ export function Chegada({ u, referencia, cancelar, abrir }: { u: Unidade; refere
     const g = await pegarGps().catch(() => gps)
     if (g) setGps(g)
     const em = new Date()
-    const arq = await carimbar(f, u.name, 'Chegada à unidade', g ? { lat: g.lat, lng: g.lng } : null, em)
-    setFoto({ arq, url: URL.createObjectURL(arq), em })
+    const c = await carimbarComDados(f, u.name, 'Chegada à unidade', g ? { lat: g.lat, lng: g.lng } : null, em)
+    if (c.endereco) setEndAqui(c.endereco)
+    setFoto({ arq: c.arq, url: URL.createObjectURL(c.arq), em, endereco: c.endereco })
     setPreparando(false)
   }
 
   function confirmar() {
     if (!foto || !gps) return
     const m: Midia = { id: novoId(), type: foto.arq.type, name: foto.arq.name, caption: 'Chegada à unidade', lat: gps.lat, lng: gps.lng, tirada_em: foto.em.toISOString() }
-    abrir({ foto: m, arquivo: foto.arq, lat: gps.lat, lng: gps.lng, precisao: Math.round(gps.precisao), em: foto.em.toISOString(), distancia_m: dist, fora })
+    abrir({ foto: m, arquivo: foto.arq, lat: gps.lat, lng: gps.lng, precisao: Math.round(gps.precisao), em: foto.em.toISOString(), distancia_m: dist, fora,
+      ...(foto.endereco ? { endereco: foto.endereco } : {}), ...(dist != null ? { referencia: referencia ? 'vistorias' as const : 'endereco' as const } : {}) })
   }
 
-  const distTxt = dist == null ? '' : dist >= 1000 ? `${(dist / 1000).toFixed(1).replace('.', ',')} km` : `${dist} m`
+  const distTxt = dist == null ? '' : textoDistancia(dist)
   return createPortal(
     <div className="chegada-fundo no-print" role="dialog" aria-modal="true" aria-labelledby="chegada-tit">
       <div className="chegada">
@@ -74,12 +82,14 @@ export function Chegada({ u, referencia, cancelar, abrir }: { u: Unidade; refere
         </section>
         <div className="chegada-gps">
           {gps
-            ? <span className={'gps ' + (fora ? 'av' : 'ok')}><i />{fora ? `Longe da unidade · ${distTxt}` : `GPS ok · precisão ${Math.round(gps.precisao)} m${distTxt ? ` · ${distTxt} da unidade` : ''}`}</span>
+            ? <span className={'gps ' + (fora ? 'av' : 'ok')}><i />{fora ? `Fora da unidade · ${distTxt}` : `GPS ok · precisão ${Math.round(gps.precisao)} m${distTxt ? ` · ${distTxt} da unidade` : ''}`}</span>
             : <span className="gps av"><i />{buscando ? 'Procurando o GPS…' : 'GPS desligado'}</span>}
           {foto && <span>Foto conferida</span>}
         </div>
+        {endAqui && <p className="chegada-end"><b>Você está em:</b> {endAqui}</p>}
+        <p className="chegada-end"><b>Endereço da unidade:</b> {enderecoCadastro(u)}</p>
         {erroGps && <p className="falta-msg">{erroGps} <button type="button" onClick={() => void buscar()}>Tentar de novo</button></p>}
-        {fora && <p className="chegada-aviso">Você está a {distTxt} do local de referência da unidade. A vistoria pode ser aberta, mas o relatório vai mostrar "foto tirada fora da unidade".</p>}
+        {fora && <p className="chegada-aviso">Você está a {distTxt} {referencia ? 'do local das vistorias anteriores' : 'do endereço da unidade'}. A vistoria pode ser aberta, mas o relatório vai mostrar "foto tirada fora da unidade".</p>}
         <div className="chegada-botoes">
           <button type="button" className="primary" disabled={!foto || !gps} onClick={confirmar}>Abrir a vistoria</button>
           {foto && <button type="button" onClick={() => { setFoto(null); entrada.current?.click() }}>Tirar outra foto</button>}

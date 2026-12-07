@@ -43,7 +43,7 @@ export type Vistoria = {
   /** B3-02 (dono 07/12): vistoria nova. O vistoriador fala, fotografa e escreve; a nota de cada ambiente é da IA. */
   modo_ia?: boolean
   /** B3-03 (dono 07/12): foto do local (câmera de trás) + GPS ao abrir a vistoria. distancia_m = até a unidade (referência das vistorias anteriores). */
-  chegada?: { foto: Midia; lat: number; lng: number; precisao?: number; em: string; distancia_m?: number; fora?: boolean }
+  chegada?: { foto: Midia; lat: number; lng: number; precisao?: number; em: string; distancia_m?: number; fora?: boolean; endereco?: string; referencia?: 'vistorias' | 'endereco' }
   /** B3-02: quando a IA avaliou (as notas ficam em rooms[].situacao/descricao/categoria_problema). */
   ia?: { em: number; modelo?: string }
 }

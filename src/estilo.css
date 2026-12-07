@@ -517,6 +517,7 @@ a.data-antiga{text-decoration:none}
 .chegada .gps.ok{background:#dcfce7;color:#166534}.chegada .gps.av{background:#fef3c7;color:#92400e}
 .chegada .falta-msg,.chegada-aviso{margin:.6rem .8rem 0;font-size:.85rem}
 .chegada-aviso{background:#fee2e2;color:#991b1b;border-radius:10px;padding:.5rem .7rem}
+.chegada-end{margin:.45rem .8rem 0;font-size:.8rem;color:#475569;line-height:1.35}
 .chegada-botoes{display:grid;gap:.5rem;padding:.8rem}
 .chegada-botoes button{min-height:48px;border-radius:12px;font-weight:700}
 .chegada-botoes .link{min-height:auto;background:none;border:0;color:#64748b;font-weight:500}
