@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Icone } from './Mesa'
+import { pegarFluxo, soltarDepois } from './lib/microfone'
 
 /*
  * B3-02 (dono 07/12): muita gente não sabe liberar o microfone.
@@ -25,8 +26,8 @@ export async function estadoMicrofone(): Promise<Estado> {
 export async function pedirMicrofone(): Promise<Estado> {
   if (!navigator.mediaDevices?.getUserMedia) return 'sem-microfone'
   try {
-    const s = await navigator.mediaDevices.getUserMedia({ audio: true })
-    s.getTracks().forEach((t) => t.stop())
+    await pegarFluxo()
+    soltarDepois()
     return 'liberado'
   } catch (e) {
     const n = (e as { name?: string }).name

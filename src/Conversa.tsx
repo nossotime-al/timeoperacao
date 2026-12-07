@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icone } from './Mesa'
 import { AjudaMicrofone } from './Microfone'
+import { pegarFluxo, soltarAgora, soltarDepois } from './lib/microfone'
 import { VerMidia } from './ui'
 import { urlFotoDrive } from './lib/drive'
 import { novoId, type Ambiente, type Fala, type Midia } from './lib/modelo'
@@ -28,7 +29,7 @@ function gravarWav(stream: MediaStream, ctx: AudioContext): Gravacao {
   fonte.connect(proc); proc.connect(ctx.destination)
   return {
     parar: async () => {
-      proc.disconnect(); fonte.disconnect(); stream.getTracks().forEach((t) => t.stop())
+      proc.disconnect(); fonte.disconnect(); soltarDepois()
       const taxa = ctx.sampleRate; void ctx.close()
       const total = partes.reduce((n, p) => n + p.length, 0)
       if (!total) return null
@@ -61,7 +62,7 @@ function gravarMR(stream: MediaStream): Gravacao {
   r.start(1000)
   return {
     parar: () => new Promise((ok) => {
-      r.onstop = () => { stream.getTracks().forEach((t) => t.stop()); ok(pedacos.length ? new Blob(pedacos, { type: (r.mimeType || 'audio/mp4').split(';')[0] }) : null) }
+      r.onstop = () => { soltarDepois(); ok(pedacos.length ? new Blob(pedacos, { type: (r.mimeType || 'audio/mp4').split(';')[0] }) : null) }
       if (r.state === 'recording') r.stop(); else ok(null)
     }),
   }
@@ -89,7 +90,7 @@ export function Gravador({ aoTerminar, desligado, semGravador }: { aoTerminar: (
     const W = (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext })
     const ctx = typeof MediaRecorder === 'undefined' ? new (W.AudioContext ?? W.webkitAudioContext!)() : null
     let stream: MediaStream
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch (e) {
+    try { stream = await pegarFluxo() } catch (e) {
       void ctx?.close()
       const n = (e as { name?: string }).name
       if (n === 'NotFoundError' || n === 'OverconstrainedError') setErro('Não achamos um microfone neste aparelho. Use Escrever.')
@@ -100,7 +101,7 @@ export function Gravador({ aoTerminar, desligado, semGravador }: { aoTerminar: (
     try {
       if (ctx) { await ctx.resume(); rec.current = gravarWav(stream, ctx) } else rec.current = gravarMR(stream)
     } catch (e) {
-      stream.getTracks().forEach((t) => t.stop())
+      soltarAgora()
       setErro(`${SEM_GRAVADOR} (código: ${(e as { name?: string }).name || 'gravador'} ${diag()})`); semGravador?.(); return
     }
     inicio.current = Date.now(); setSeg(0); setGravando(true)
