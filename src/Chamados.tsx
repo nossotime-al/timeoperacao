@@ -5,7 +5,7 @@ import {
 } from './lib/chamados'
 import { AMBIENTES_SUGERIDOS, CATEGORIAS_PROBLEMA, modulosDe, semAcento, type Perfil, type Unidade } from './lib/modelo'
 import { carregarUsuarios } from './lib/armazenamento'
-import { carimbar, localizacao } from './lib/imagem'
+import { carimbarComDados, localizacao } from './lib/imagem'
 import { DEMO, DEMO_MODS, traduzirErro } from './lib/firebase'
 import { definirNumeros } from './Atualizar'
 import { Resolucao } from './Resolucao'
@@ -50,8 +50,8 @@ function Selos({ c, so }: { c: Chamado; so: boolean }) {
 
 /** Escolher foto pela câmera; já sai com carimbo (data, hora, escola, GPS). */
 async function fotoCarimbada(arq: File, escola: string, ambiente: string) {
-  const onde = await localizacao()
-  return { blob: await carimbar(arq, escola, ambiente, onde), geo: onde ?? undefined }
+  const r = await carimbarComDados(arq, escola, ambiente, await localizacao())
+  return { blob: r.arq, geo: r.onde ?? undefined }
 }
 
 export function NovoChamado({ unidades, pre, fechar, embutido }: { unidades: Unidade[]; pre?: PreChamado; fechar: (msg?: string) => void; embutido?: boolean }) {

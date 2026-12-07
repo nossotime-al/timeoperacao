@@ -1,3 +1,4 @@
+import { lerExif } from './exif'
 /** Diminui fotos grandes antes de enviar: sobe mais rápido no 4G e ocupa menos espaço (máx. 1600 px, JPEG). */
 export async function reduzirImagem(arq: File): Promise<File> {
   if (!/^image\/(jpeg|png|webp)$/.test(arq.type) || arq.size < 600_000) return arq
@@ -28,6 +29,25 @@ export function localizacao(): Promise<{ lat: number; lng: number } | null> {
  * com <canvas>, antes de guardar ou enviar. Também reduz a foto (máx. 1600 px, JPEG).
  */
 export async function carimbar(arq: File, unidade: string, ambiente: string, onde: { lat: number; lng: number } | null, quando = new Date()): Promise<File> {
+  return (await carimbarComDados(arq, unidade, ambiente, onde, quando)).arq
+}
+
+/**
+ * Dono 07/12: TODA foto leva o carimbo (data, hora, GPS), inclusive a anexada da galeria.
+ * Foto da galeria (arquivo com mais de 2 min): usa a data e o GPS do EXIF da própria foto; sem EXIF, usa o momento
+ * de anexar. Nos dois casos o carimbo diz "da galeria", para não enganar.
+ */
+export async function carimbarComDados(arq: File, unidade: string, ambiente: string, ondeAgora: { lat: number; lng: number } | null, agora = new Date()):
+  Promise<{ arq: File; onde: { lat: number; lng: number } | null; quando: Date; galeria: boolean }> {
+  const galeria = !!arq.lastModified && agora.getTime() - arq.lastModified > 2 * 60 * 1000
+  const ex = galeria ? await lerExif(arq) : {}
+  const quando = ex.data ?? agora
+  const onde = ex.gps ?? ondeAgora
+  const extra = galeria ? `Foto da galeria · anexada em ${agora.toLocaleString('pt-BR', { timeZone: 'America/Maceio', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${ex.gps ? '' : ' (GPS do momento de anexar)'}` : ''
+  return { arq: await desenharCarimbo(arq, unidade, ambiente, onde, quando, extra), onde, quando, galeria }
+}
+
+async function desenharCarimbo(arq: File, unidade: string, ambiente: string, onde: { lat: number; lng: number } | null, quando: Date, extra: string): Promise<File> {
   try {
     const img = await createImageBitmap(arq)
     const escala = Math.min(1, 1600 / Math.max(img.width, img.height))
@@ -41,6 +61,7 @@ export async function carimbar(arq: File, unidade: string, ambiente: string, ond
       `${data} · ${ambiente}`,
       unidade,
       onde ? `GPS ${onde.lat.toFixed(5)}, ${onde.lng.toFixed(5)}` : 'GPS indisponível',
+      ...(extra ? [extra] : []),
     ]
     const fonte = Math.max(14, Math.round(c.width / 42))
     g.font = `600 ${fonte}px system-ui, sans-serif`

@@ -21,7 +21,7 @@ import {
 import { db, no, ORGAO, DEMO_MODS } from './lib/firebase'
 import { Unidades } from './Unidades'
 import { ativarAvisos, avisosSuportados, vigiarInspecoes } from './lib/pwa'
-import { carimbar, localizacao } from './lib/imagem'
+import { carimbarComDados, localizacao } from './lib/imagem'
 import { Chegada, type DadosChegada } from './Chegada'
 import { abrirWhatsApp, resumoWhatsApp } from './lib/whatsapp'
 import escolasSemed from './data/escolas-semed.json'
@@ -552,10 +552,9 @@ export default function App() {
         if (original.size > LIMITE_BYTES) throw new Error('A foto passa de 50 MB.')
         setAviso(arquivos.length > 1 ? `Guardando ${n + 1} de ${arquivos.length}…` : 'Guardando a foto…')
         // carimbo: data, hora, escola, ambiente e GPS desenhados na foto antes de guardar ou enviar
-        const onde = await localizacao()
+        const ondeAgora = await localizacao()
         const ambNome = base.rooms.find((r) => r.id === destino.roomId)?.name ?? 'Observação geral'
-        const agora = new Date()
-        const arq = await carimbar(original, unidades.find((u) => u.id === base.unit_id)?.name ?? '', ambNome, onde, agora)
+        const { arq, onde, quando: agora } = await carimbarComDados(original, unidades.find((u) => u.id === base.unit_id)?.name ?? '', ambNome, ondeAgora)
         // a foto fica só neste aparelho até o PDF; não vai para servidor nenhum
         // toda foto pertence a um ambiente ou a uma observação
         const m: Midia = { id: novoId(), type: arq.type, name: arq.name, caption: '', room: destino.roomId, obs: destino.obsId, lat: onde?.lat, lng: onde?.lng, tirada_em: agora.toISOString() }
