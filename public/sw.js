@@ -1,4 +1,4 @@
-// Time Operação · Inspeção — funciona como aplicativo instalado e recebe avisos.
+// Time em Campo · Inspeção — funciona como aplicativo instalado e recebe avisos.
 // Sempre busca a versão nova; o que ficou guardado só é usado sem internet.
 const CACHE = 'vistoria-v8'
 // Chrome/Firefox/Edge do iPhone: a página controlada pelo service worker fica sem microfone. Lá ele se desliga sozinho.
@@ -33,7 +33,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let d = {}
   try { const j = e.data ? e.data.json() : {}; d = j.data || j } catch { d = { texto: e.data ? e.data.text() : '' } }
-  const titulo = d.titulo || d.title || 'Time Operação'
+  const titulo = d.titulo || d.title || 'Time em Campo · Inspeção'
   const urg = d.urgente === '1'
   e.waitUntil(self.registration.showNotification(titulo, {
     body: d.texto || d.body || '',

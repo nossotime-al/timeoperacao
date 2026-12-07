@@ -1,4 +1,4 @@
-# Time Operação · Inspeção (SEMED Maceió)
+# Time em Campo · Inspeção (SEMED Maceió)
 
 Plataforma de campo do ecossistema Nosso Time, Fase 1: inspeção das escolas da rede municipal de ensino de Maceió (Modelo 3, secretaria única). Segue o Manual Definitivo de Execução v17.1 (TRAVADA). **Zero IA no produto:** todo o código é determinístico e roda no navegador.
 
@@ -10,13 +10,13 @@ Cada bloco só começa com a autorização do dono do projeto.
 
 | Bloco | Conteúdo | Situação |
 | --- | --- | --- |
-| 1 | Cópia limpa, identidade Time Operação · SEMED Maceió, publicação no Pages | Feito |
+| 1 | Cópia limpa, identidade Time em Campo · SEMED Maceió, publicação no Pages | Feito |
 | 2 | Firebase e tela de entrada (E-mail, Senha, Entrar, Esqueci a senha), logo por `config/logo_url` | A fazer |
 | 3 | Convites de uso único, regra de senha, perfis, Redefinir senha | A fazer |
 | 4 | Aba Unidades / Escolas: PDF (pdf.js), lista colada e cadastro manual | A fazer |
 | 5 | Checklist escolar e regra do Péssimo (`categoria_problema`, `reincidencia_pendente`) | A fazer |
 | 6 | Carimbo da foto no canvas, Storage, PDF e resumo WhatsApp | A fazer |
-| 7 | Ativar Alertas, domínio timeoperacao.site e 301 de timefiscaliza.site | A fazer |
+| 7 | Ativar Alertas, domínio timeemcampo.site (antes timeoperacao.site) e 301 de timefiscaliza.site | A fazer |
 
 ## Como está agora (Bloco 1)
 

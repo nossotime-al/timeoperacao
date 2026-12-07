@@ -277,7 +277,7 @@ export default function App() {
       // ícone do app = brasão do cliente, só depois do login
       const marca = c.marca_nome || nomeDaMarca(c.nome || CFG.secretaria)
       setMarcaNome(marca); setNomeLocal(c.nome || '')
-      aplicarMarcaDoCliente(marca, 'Operação', c.logo_url, c.cor)
+      aplicarMarcaDoCliente(marca, 'Em Campo', c.logo_url, c.cor)
     }).catch(() => undefined)
     if (!sessao) voltarMarcaPadrao()
   }, [sessao, perfil?.id])
@@ -695,7 +695,7 @@ export default function App() {
         <img src={(sessao && logoUrl) || logoNossoTime} alt={sessao && logoUrl ? CFG.orgao_logo_alt : 'Nosso Time'} onError={(e) => { e.currentTarget.src = logoNossoTime }} />
         {/* Modelo B (faixa azul): marca branca "nossotime. Maceió" no topo azul */}
         <span className="marca-fb" aria-hidden="true"><img src={logoNossoTimeBranco} alt="" /><b>{marcaNome || nomeDaMarca(CFG.secretaria)}</b></span>
-        <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Operação'}</b><small>{sessao ? `Nosso Time ${marcaNome || nomeDaMarca(CFG.secretaria)} · Operação` : 'Inspeção'}</small></span>
+        <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Em Campo'}</b><small>{sessao ? `Nosso Time ${marcaNome || nomeDaMarca(CFG.secretaria)} · Em Campo` : 'Inspeção'}</small></span>
       </button>
       {/* botão visível de tela inicial (pedido do dono 30/11): a marca sozinha não deixa claro que volta ao início */}
       {sessao && <button type="button" className="quiet btn-tela-inicial no-print" title="Tela inicial" aria-label="Tela inicial"
@@ -707,7 +707,7 @@ export default function App() {
       <AvisoVersao />
       {!DEMO && <AvisoOffline aoEnviar={() => void recarregar()} />}
       {guiaIos && <GuiaIphone nome={'Nosso Time ' + (marcaNome || nomeDaMarca(CFG.secretaria))} fechar={() => setGuiaIos(false)} />}
-      {suporteAberto && sessao && <Suporte fechar={() => setSuporteAberto(false)} nome={perfil?.name || perfil?.email || 'Sem nome'} app="Time Operação" orgao={CFG.secretaria} />}
+      {suporteAberto && sessao && <Suporte fechar={() => setSuporteAberto(false)} nome={perfil?.name || perfil?.email || 'Sem nome'} app="Time em Campo" orgao={CFG.secretaria} />}
       <div className="menu-conta no-print">
         <button className="quiet menu-btn" aria-expanded={menuAberto} aria-label="Menu" title="Menu" onClick={() => setMenuAberto(!menuAberto)}><svg className="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
         {menuAberto && (
@@ -737,7 +737,7 @@ export default function App() {
     return (
       <div className="shell">{cabecalho}
         <div className="layout"><main>
-          <section className="panel auth"><h2>Acesso suspenso</h2><p>O acesso deste órgão ao Time Operação está suspenso no momento. Fale com a administração.</p>
+          <section className="panel auth"><h2>Acesso suspenso</h2><p>O acesso deste órgão ao Time em Campo está suspenso no momento. Fale com a administração.</p>
             <button onClick={() => void sair()}>Sair</button></section>
         </main></div>
       </div>

@@ -209,7 +209,7 @@ export function Mesa({ perfil, unidades, vistorias, mods, admin, abrirVisita, ir
     <div className={'mesa n' + funcoes.length} data-ativa={ativa}>
       <div className="ms-topo">
         <div>
-          <span className="ms-rot">Operação</span>
+          <span className="ms-rot">Em Campo</span>
           <h1>{funcoes.length > 1 ? 'Mesa de trabalho' : NOMES[funcoes[0] ?? 'abrir']}</h1>
         </div>
         {(mods.resolver || mods.abrir) && <BotaoRelatorio classe="ms-rel" rotulo={<><Icone n="doc" t={14} /> Gerar relatório</>} gerar={(d) => relatorioChamados(visiveis, d, mods.resolver ? 'Chamados' : 'Meus chamados', perfil?.name || perfil?.email)} />}

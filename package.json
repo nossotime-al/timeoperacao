@@ -1,7 +1,7 @@
 {
   "name": "timeoperacao",
   "version": "1.0.0",
-  "description": "Time Operação · Inspeção (SEMED Maceió): checklist de inspeção das escolas, com fotos e relatório em PDF.",
+  "description": "Time em Campo · Inspeção (SEMED Maceió): checklist de inspeção das escolas, com fotos e relatório em PDF.",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
