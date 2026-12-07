@@ -44,6 +44,9 @@ const P: Record<string, ReactNode> = {
   check: <path d="m5 12 4.5 4.5L19 7" />,
   relogio: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3 2" /></>,
   play: <path d="M8 5.5v13l10-6.5z" />,
+  microfone: <><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></>,
+  parar: <rect x="7" y="7" width="10" height="10" rx="1.5" />,
+  lapis: <path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />,
   proximo: <path d="M6 6l7 6-7 6zM17 6v12" />,
   anterior: <path d="M18 6l-7 6 7 6zM7 6v12" />,
 }
