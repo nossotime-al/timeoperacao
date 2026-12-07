@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Icone } from './Mesa'
 
 /*
  * B3-02 (dono 07/12): muita gente não sabe liberar o microfone.
  * 1) Logo depois do login, se o microfone ainda não está liberado, o app pede (PedidoMicrofone).
  * 2) Ao tocar em Falar sem permissão, abre o passo a passo do aparelho da pessoa (AjudaMicrofone) com "Tentar de novo".
- * Pelo navegador não dá para abrir os Ajustes do celular direto: por isso o passo a passo com desenho.
+ * Pelo navegador não dá para abrir os Ajustes do celular direto: por isso o passo a passo curto.
  */
 
 type Estado = 'liberado' | 'perguntar' | 'negado' | 'sem-microfone'
@@ -46,54 +47,36 @@ function aparelho(): Aparelho {
   return /Android/.test(ua) ? 'android' : 'computador'
 }
 
-/** Desenho simples de uma tela de ajustes: linhas e a que a pessoa deve tocar em destaque. */
-function Tela({ titulo, linhas, destaque, chave }: { titulo: string; linhas: string[]; destaque: number; chave?: boolean }) {
-  return (
-    <div className="mic-tela" aria-hidden="true">
-      <div className="mic-tela-tit">{titulo}</div>
-      {linhas.map((l, i) => (
-        <div key={l} className={'mic-linha' + (i === destaque ? ' on' : '')}>
-          <span>{l}</span>
-          {i === destaque && chave ? <i className="mic-chave" /> : <em>›</em>}
-        </div>
-      ))}
-    </div>
-  )
-}
-
-type Passo = { t: string; desenho?: ReactNode }
-function passos(a: Aparelho): Passo[] {
-  const navegador = a === 'ios-chrome' ? 'Chrome' : a === 'ios-outro' ? 'o navegador que você usa' : 'Safari'
+function passos(a: Aparelho): ReactNode[] {
   if (a === 'ios-safari') return [
-    { t: 'Na barra do endereço, toque no botão de menu da página (aA ou o ícone ao lado do endereço).', desenho: <Tela titulo="timeoperacao.site" linhas={['Ajustes do Site', 'Ocultar barra']} destaque={0} /> },
-    { t: 'Toque em "Ajustes do Site", depois em "Microfone" e escolha "Permitir".', desenho: <Tela titulo="Ajustes do Site" linhas={['Câmera', 'Microfone', 'Localização']} destaque={1} /> },
-    { t: 'Se não achar: abra o app Ajustes do iPhone, toque em Apps, depois Safari, depois Microfone, e escolha "Permitir".', desenho: <Tela titulo="Ajustes > Apps > Safari" linhas={['Câmera', 'Microfone', 'Localização']} destaque={1} /> },
-    { t: 'Volte para cá e toque em "Tentar de novo".' },
+    <>Toque em <b>aA</b> (ao lado do endereço) e em <b>Ajustes do Site</b>.</>,
+    <>Em <b>Microfone</b>, escolha <b>Permitir</b>.</>,
+    <>Toque em <b>Tentar de novo</b> aqui embaixo.</>,
   ]
   if (a === 'ios-app') return [
-    { t: 'Abra o app Ajustes do iPhone (o ícone cinza de engrenagem).' },
-    { t: 'Toque em Apps e depois em Safari.', desenho: <Tela titulo="Ajustes > Apps" linhas={['Mensagens', 'Safari', 'Telefone']} destaque={1} /> },
-    { t: 'Toque em "Microfone" e escolha "Permitir" (ou "Perguntar").', desenho: <Tela titulo="Safari > Microfone" linhas={['Perguntar', 'Negar', 'Permitir']} destaque={2} /> },
-    { t: 'Volte para o app e toque em "Tentar de novo". Quando o iPhone perguntar, toque em "Permitir".' },
+    <>Abra <b>Ajustes</b> do iPhone &gt; <b>Apps</b> &gt; <b>Safari</b>.</>,
+    <>Em <b>Microfone</b>, escolha <b>Permitir</b>.</>,
+    <>Volte e toque em <b>Tentar de novo</b>.</>,
   ]
   if (a === 'ios-chrome' || a === 'ios-outro') return [
-    { t: 'Abra o app Ajustes do iPhone (o ícone cinza de engrenagem).' },
-    { t: `Toque em Apps e procure ${navegador}.`, desenho: <Tela titulo="Ajustes > Apps" linhas={['Calendário', a === 'ios-chrome' ? 'Chrome' : 'Navegador', 'Contatos']} destaque={1} /> },
-    { t: 'Ligue a chave do "Microfone".', desenho: <Tela titulo={a === 'ios-chrome' ? 'Chrome' : 'Navegador'} linhas={['Câmera', 'Microfone', 'Fotos']} destaque={1} chave /> },
-    { t: 'Volte para cá e toque em "Tentar de novo". Quando aparecer a pergunta, toque em "Permitir".' },
+    <>Abra <b>Ajustes</b> do iPhone &gt; <b>Apps</b> &gt; <b>{a === 'ios-chrome' ? 'Chrome' : 'seu navegador'}</b>.</>,
+    <>Ligue a chave do <b>Microfone</b>.</>,
+    <>Volte, toque em <b>Tentar de novo</b> e depois em <b>Permitir</b>.</>,
   ]
   if (a === 'android') return [
-    { t: 'Toque no ícone ao lado do endereço do site (cadeado ou ajustes), no alto da tela.', desenho: <Tela titulo="timeoperacao.site" linhas={['Conexão segura', 'Permissões', 'Cookies']} destaque={1} /> },
-    { t: 'Toque em "Permissões" (ou "Configurações do site"), depois em "Microfone", e escolha "Permitir".', desenho: <Tela titulo="Permissões" linhas={['Câmera', 'Microfone', 'Local']} destaque={1} chave /> },
-    { t: 'Se não der: Configurações do celular > Apps > Chrome > Permissões > Microfone > Permitir.' },
-    { t: 'Volte para cá e toque em "Tentar de novo".' },
+    <>Toque no <b>cadeado</b> ao lado do endereço &gt; <b>Permissões</b>.</>,
+    <>Em <b>Microfone</b>, escolha <b>Permitir</b>.</>,
+    <>Toque em <b>Tentar de novo</b>.</>,
   ]
   return [
-    { t: 'Clique no cadeado (ou ícone de ajustes) ao lado do endereço do site.' },
-    { t: 'Em "Microfone", escolha "Permitir".', desenho: <Tela titulo="timeoperacao.site" linhas={['Câmera', 'Microfone', 'Local']} destaque={1} chave /> },
-    { t: 'Clique em "Tentar de novo".' },
+    <>Clique no <b>cadeado</b> ao lado do endereço.</>,
+    <>Em <b>Microfone</b>, escolha <b>Permitir</b>.</>,
+    <>Clique em <b>Tentar de novo</b>.</>,
   ]
 }
+
+/** Janela sempre por cima de tudo (fora das barras fixas da vistoria). */
+const naFrente = (n: ReactNode) => createPortal(n, document.body)
 
 /** Passo a passo para liberar o microfone neste aparelho, com "Tentar de novo". */
 export function AjudaMicrofone({ fechar, liberado }: { fechar: () => void; liberado?: () => void }) {
@@ -107,14 +90,13 @@ export function AjudaMicrofone({ fechar, liberado }: { fechar: () => void; liber
     if (e === 'liberado') { liberado?.(); fechar(); return }
     setMsg(e === 'sem-microfone' ? 'Não achamos um microfone neste aparelho.' : 'Ainda está bloqueado. Confira os passos e tente de novo.')
   }
-  return (
-    <div className="modal-fundo no-print" role="dialog" aria-modal="true" aria-labelledby="mic-tit">
+  return naFrente(
+    <div className="modal-fundo no-print mic-fundo" role="dialog" aria-modal="true" aria-labelledby="mic-tit">
       <div className="modal mic-ajuda">
         <p className="eyebrow">MICROFONE BLOQUEADO</p>
-        <h2 id="mic-tit">Libere o microfone em poucos passos</h2>
-        <p className="dica">O celular não deixa o app abrir os ajustes sozinho. Siga os passos abaixo:</p>
+        <h2 id="mic-tit">Libere o microfone</h2>
         <ol className="mic-passos">
-          {lista.map((p, i) => <li key={i}><b>{i + 1}</b><div><span>{p.t}</span>{p.desenho}</div></li>)}
+          {lista.map((p, i) => <li key={i}><b>{i + 1}</b><span>{p}</span></li>)}
         </ol>
         {msg && <p className="falta-msg">{msg}</p>}
         <div className="modal-botoes">
@@ -146,8 +128,8 @@ export function PedidoMicrofone({ ativo }: { ativo: boolean }) {
   }
   if (ver === 'ajuda') return <AjudaMicrofone fechar={fechar} />
   if (ver !== 'pedido') return null
-  return (
-    <div className="modal-fundo no-print" role="dialog" aria-modal="true" aria-labelledby="mic-ped">
+  return naFrente(
+    <div className="modal-fundo no-print mic-fundo" role="dialog" aria-modal="true" aria-labelledby="mic-ped">
       <div className="modal mic-ajuda">
         <p className="eyebrow">ANTES DE COMEÇAR</p>
         <h2 id="mic-ped">Libere o microfone</h2>

@@ -6,7 +6,7 @@ import {
 } from './lib/modelo'
 import { Campo, Selo, VerMidia } from './ui'
 import { urlFotoDrive } from './lib/drive'
-import { ConversaAmbiente } from './Conversa'
+import { ConversaAmbiente, Gravador } from './Conversa'
 
 export type Destino = { roomId?: string; obsId?: string }
 type Props = {
@@ -142,7 +142,11 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
         <Campo label="Observação">
           <textarea value={o.texto} placeholder="Ex.: falta água à tarde; o ventilador da sala 3 parou há duas semanas" onChange={(e) => trocarObs({ ...o, texto: e.target.value })} />
         </Campo>
-        <div className="row">{botaoFoto({ obsId: o.id, roomId: o.room }, <>{ic('clipe', 16)}{e('📎 ')}Anexar foto</>)}</div>
+        <div className="row obs-botoes">
+          {/* B3-02 (dono 07/12): a observação geral também aceita áudio; a fala vira texto no campo acima */}
+          <Gravador precisaTexto aoTerminar={(t) => { if (t) trocarObs({ ...o, texto: o.texto.trim() ? `${o.texto.trim()} ${t}` : t }) }} />
+          {botaoFoto({ obsId: o.id, roomId: o.room }, <>{ic('clipe', 16)}{e('📎 ')}Anexar foto</>)}
+        </div>
         {listaFotos(fotosObs, 'Ex.: caixa d’água sem tampa')}
       </article>
     )
