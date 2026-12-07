@@ -43,6 +43,16 @@ async function fotoPequena(b: Blob): Promise<string | null> {
 }
 const base64 = (b: Blob) => new Promise<string>((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.onerror = erro; r.readAsDataURL(b) })
 
+/** Fala que o navegador não transformou em texto (ex.: Chrome do iPhone): o servidor transforma (gasto pequeno, no limite do cliente). */
+export async function transcreverNaNuvem(b: Blob): Promise<string> {
+  if (DEMO || b.size > 3 * 1024 * 1024) return ''
+  const token = await auth.currentUser?.getIdToken()
+  if (!token) return ''
+  const r = await fetch(URL_IA, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'transcrever', org: ORGAO, audio: { mime: (b.type || 'audio/mp4').split(';')[0], b64: await base64(b) } }) })
+  const j = (await r.json().catch(() => ({}))) as { texto?: string }
+  return r.ok ? j.texto ?? '' : ''
+}
+
 export type NotaIA = { id: string; situacao: Situacao; descricao: string; categoria_problema?: string }
 
 /** Pede à IA as notas da vistoria (já salva no servidor). Manda as fotos e, quando a fala não virou texto, o áudio. */
@@ -60,7 +70,7 @@ export async function avaliarComIA(v: Vistoria, progresso: (t: string) => void):
     // a fala que não virou texto neste aparelho vai como áudio (até 2 MB cada)
     for (const f of (amb.falas ?? []).filter((x) => x.tipo === 'audio' && !x.texto.trim())) {
       const b = await midiaDemo(f.id).catch(() => undefined)
-      if (b && b.size < 2 * 1024 * 1024) midias.push({ room: amb.id, tipo: 'audio', mime: (b.type || 'audio/webm').split(';')[0], b64: await base64(b) })
+      if (b && b.size < 3 * 1024 * 1024) midias.push({ room: amb.id, tipo: 'audio', mime: (b.type || 'audio/webm').split(';')[0], b64: await base64(b) })
     }
   }
   progresso('A IA está avaliando os ambientes…')

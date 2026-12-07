@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icone } from './Mesa'
 import { AjudaMicrofone } from './Microfone'
+import { transcreverNaNuvem } from './lib/iaVistoria'
 import { VerMidia } from './ui'
 import { urlFotoDrive } from './lib/drive'
 import { novoId, type Ambiente, type Fala, type Midia } from './lib/modelo'
 
 /*
  * B3-02 (dono 07/12, Modelo B "Conversa"): na vistoria nova, cada ambiente é uma conversa.
- * O vistoriador fala (o áudio vira texto na hora, no próprio aparelho, sem gastar crédito de IA), tira fotos e escreve.
+ * O vistoriador fala (o áudio vira texto na hora no aparelho; onde o navegador não faz isso, o servidor transforma), tira fotos e escreve.
  * Não escolhe nota: quem dá Bom, Regular ou Péssimo é a IA, só quando ele aperta "Gerar relatório".
  * Para fechar o ambiente basta 1 áudio ou 1 foto.
  */
@@ -26,9 +27,50 @@ export const transcreveAqui = () => Boolean(Fala_())
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
 /** Botão "Falar": grava o áudio e, ao mesmo tempo, transforma a fala em texto (pt-BR). */
-const SEM_GRAVADOR = 'Este navegador não deixou gravar áudio. Abra o site no Safari para falar, ou use Escrever.'
+const SEM_GRAVADOR = 'Este navegador não liberou o gravador. Toque em Escrever e use o microfone do teclado para falar.'
 
-export function Gravador({ aoTerminar, desligado, precisaTexto }: { aoTerminar: (texto: string, audio: Blob | null, dur: number) => void; desligado?: boolean; precisaTexto?: boolean }) {
+/** Gravador simples: MediaRecorder quando existe; se não (alguns navegadores do iPhone), grava WAV leve (8 kHz, mono). */
+type Gravacao = { parar: () => Promise<Blob | null> }
+function gravarWav(stream: MediaStream, ctx: AudioContext): Gravacao {
+  const fonte = ctx.createMediaStreamSource(stream)
+  const proc = ctx.createScriptProcessor(4096, 1, 1)
+  const partes: Float32Array[] = []
+  proc.onaudioprocess = (e) => { partes.push(new Float32Array(e.inputBuffer.getChannelData(0))) }
+  fonte.connect(proc); proc.connect(ctx.destination)
+  return {
+    parar: async () => {
+      proc.disconnect(); fonte.disconnect(); stream.getTracks().forEach((t) => t.stop())
+      const taxa = ctx.sampleRate; void ctx.close()
+      const total = partes.reduce((n, p) => n + p.length, 0)
+      if (!total) return null
+      const alvo = 8000, passo = taxa / alvo, n = Math.floor(total / passo)
+      const junto = new Float32Array(total); let o = 0
+      for (const p of partes) { junto.set(p, o); o += p.length }
+      const buf = new ArrayBuffer(44 + n * 2), d = new DataView(buf)
+      const txt = (i: number, t: string) => { for (let k = 0; k < t.length; k++) d.setUint8(i + k, t.charCodeAt(k)) }
+      txt(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); txt(8, 'WAVE'); txt(12, 'fmt '); d.setUint32(16, 16, true)
+      d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, alvo, true); d.setUint32(28, alvo * 2, true)
+      d.setUint16(32, 2, true); d.setUint16(34, 16, true); txt(36, 'data'); d.setUint32(40, n * 2, true)
+      for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, junto[Math.floor(i * passo)])); d.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true) }
+      return new Blob([buf], { type: 'audio/wav' })
+    },
+  }
+}
+function gravarMR(stream: MediaStream): Gravacao {
+  const tipo = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find((t) => MediaRecorder.isTypeSupported?.(t))
+  const r = new MediaRecorder(stream, tipo ? { mimeType: tipo, audioBitsPerSecond: 32000 } : undefined)
+  const pedacos: Blob[] = []
+  r.ondataavailable = (e) => { if (e.data.size) pedacos.push(e.data) }
+  r.start(1000)
+  return {
+    parar: () => new Promise((ok) => {
+      r.onstop = () => { stream.getTracks().forEach((t) => t.stop()); ok(pedacos.length ? new Blob(pedacos, { type: (r.mimeType || 'audio/mp4').split(';')[0] }) : null) }
+      if (r.state === 'recording') r.stop(); else ok(null)
+    }),
+  }
+}
+
+export function Gravador({ aoTerminar, desligado, precisaTexto, semGravador }: { aoTerminar: (texto: string, audio: Blob | null, dur: number) => void; desligado?: boolean; precisaTexto?: boolean; semGravador?: () => void }) {
   const [gravando, setGravando] = useState(false)
   const [seg, setSeg] = useState(0)
   const [parcial, setParcial] = useState('')
@@ -36,39 +78,37 @@ export function Gravador({ aoTerminar, desligado, precisaTexto }: { aoTerminar: 
   const [ajuda, setAjuda] = useState('')
   const fim = useRef(aoTerminar)
   fim.current = aoTerminar
-  const rec = useRef<MediaRecorder | null>(null)
+  const rec = useRef<Gravacao | null>(null)
+  const [convertendo, setConvertendo] = useState(false)
   const voz = useRef<Reconhecedor | null>(null)
-  const pedacos = useRef<Blob[]>([])
   const texto = useRef('')
   const inicio = useRef(0)
   useEffect(() => { if (!gravando) return; const t = setInterval(() => setSeg((Date.now() - inicio.current) / 1000), 250); return () => clearInterval(t) }, [gravando])
-  useEffect(() => () => { rec.current?.stream.getTracks().forEach((t) => t.stop()); voz.current?.stop() }, [])
+  useEffect(() => () => { void rec.current?.parar(); voz.current?.stop() }, [])
 
   async function comecar() {
-    setErro(''); setParcial(''); texto.current = ''; pedacos.current = []
+    setErro(''); setParcial(''); texto.current = ''
     // site aberto sem https: o navegador esconde o microfone. Volta para o endereço seguro.
     if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { location.replace('https:' + location.href.slice(5)); return }
-    // navegador sem gravação de áudio (não é bloqueio): avisa e deixa escrever
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') { setErro(SEM_GRAVADOR); return }
+    if (!navigator.mediaDevices?.getUserMedia) { setErro(`${SEM_GRAVADOR} (código: ${window.isSecureContext ? 'sem-gravador' : 'site-inseguro'})`); semGravador?.(); return }
+    // sem MediaRecorder: prepara o gravador WAV ainda dentro do toque (o iPhone exige)
+    const W = (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext })
+    const ctx = typeof MediaRecorder === 'undefined' ? new (W.AudioContext ?? W.webkitAudioContext!)() : null
     let stream: MediaStream
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch (e) {
+      void ctx?.close()
       const n = (e as { name?: string }).name
       if (n === 'NotFoundError' || n === 'OverconstrainedError') setErro('Não achamos um microfone neste aparelho. Use Escrever.')
       else if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'NotReadableError' || n === 'AbortError') setAjuda(n)
-      else setErro(`${SEM_GRAVADOR} (código: ${n || 'erro'})`)
+      else { setErro(`${SEM_GRAVADOR} (código: ${n || 'erro'})`); semGravador?.() }
       return
     }
-    const tipo = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find((t) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported?.(t))
-    const r = new MediaRecorder(stream, tipo ? { mimeType: tipo, audioBitsPerSecond: 32000 } : undefined)
-    r.ondataavailable = (e) => { if (e.data.size) pedacos.current.push(e.data) }
-    r.onstop = () => {
+    try {
+      if (ctx) { await ctx.resume(); rec.current = gravarWav(stream, ctx) } else rec.current = gravarMR(stream)
+    } catch (e) {
       stream.getTracks().forEach((t) => t.stop())
-      const dur = (Date.now() - inicio.current) / 1000
-      const blob = pedacos.current.length ? new Blob(pedacos.current, { type: r.mimeType || 'audio/webm' }) : null
-      // espera um instante o reconhecimento entregar a última frase
-      setTimeout(() => { if (precisaTexto && !texto.current.trim()) setErro('Não deu para entender a fala. Fale de novo, mais perto do celular, ou escreva.'); fim.current(texto.current.trim(), blob, dur); setParcial('') }, 500)
+      setErro(`${SEM_GRAVADOR} (código: ${(e as { name?: string }).name || 'gravador'})`); semGravador?.(); return
     }
-    rec.current = r
     const R = Fala_()
     if (R) {
       const v = new R(); v.lang = 'pt-BR'; v.continuous = true; v.interimResults = true
@@ -79,25 +119,38 @@ export function Gravador({ aoTerminar, desligado, precisaTexto }: { aoTerminar: 
       }
       v.onerror = () => undefined
       // o reconhecimento para sozinho depois de um silêncio: enquanto grava, volta a ouvir
-      v.onend = () => { if (rec.current?.state === 'recording') { try { v.start() } catch { /* já ouvindo */ } } }
+      v.onend = () => { if (rec.current) { try { v.start() } catch { /* já ouvindo */ } } }
       voz.current = v
       try { v.start() } catch { /* sem reconhecimento: fica só o áudio */ }
     }
-    inicio.current = Date.now(); setSeg(0)
-    r.start(1000); setGravando(true)
+    inicio.current = Date.now(); setSeg(0); setGravando(true)
   }
-  function parar() {
+  async function parar() {
     setGravando(false)
     const v = voz.current; voz.current = null
     if (v) { v.onend = null; try { v.stop() } catch { /* */ } }
-    if (rec.current?.state === 'recording') rec.current.stop()
+    const g = rec.current; rec.current = null
+    const dur = (Date.now() - inicio.current) / 1000
+    const blob = g ? await g.parar() : null
+    // espera um instante o reconhecimento entregar a última frase
+    await new Promise((ok) => setTimeout(ok, 500))
+    let t = texto.current.trim()
+    // navegador que não transforma fala em texto (Chrome do iPhone): o servidor transforma
+    if (!t && blob) {
+      setConvertendo(true)
+      t = (await transcreverNaNuvem(blob).catch(() => '')).trim()
+      setConvertendo(false)
+    }
+    if (precisaTexto && !t) setErro('Não deu para entender a fala. Fale de novo, mais perto do celular, ou escreva.')
+    fim.current(t, blob, dur); setParcial('')
   }
   return (
     <>
+      {convertendo && <div className="cv-gravando" role="status"><b>Transformando a fala em texto…</b></div>}
       {gravando && <div className="cv-gravando" role="status"><i className="cv-ponto" aria-hidden="true" /><b>Gravando · {mmss(seg)}</b><span>{parcial || 'Fale o que você está vendo…'}</span></div>}
       {erro && <p className="falta-msg cv-erro">{erro}</p>}
       {ajuda && <AjudaMicrofone motivo={ajuda} fechar={() => setAjuda('')} liberado={() => void comecar()} />}
-      <button type="button" className={'cv-bt cv-falar' + (gravando ? ' on' : '')} disabled={desligado} onClick={() => (gravando ? parar() : void comecar())}>
+      <button type="button" className={'cv-bt cv-falar' + (gravando ? ' on' : '')} disabled={desligado || convertendo} onClick={() => void (gravando ? parar() : comecar())}>
         <Icone n={gravando ? 'parar' : 'microfone'} t={18} />{gravando ? 'Parar' : 'Falar'}
       </button>
     </>
@@ -158,7 +211,7 @@ export function ConversaAmbiente({ amb, fotos, trocar, guardarAudio, ouvir, bota
         </div>
       )}
       <div className="cv-barra">
-        <Gravador aoTerminar={(texto, blob, dur) => {
+        <Gravador semGravador={() => setEscrevendo(true)} aoTerminar={(texto, blob, dur) => {
           const f: Fala = { id: novoId(), tipo: 'audio', texto, dur: Math.round(dur), em: new Date().toISOString() }
           somar(f)
           if (blob) guardarAudio(f, blob)
