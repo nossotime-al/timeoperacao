@@ -21,7 +21,11 @@ export type Ambiente = {
   id: string; name: string; situacao?: Situacao; descricao?: string; checks?: Record<string, string>; findings?: Ocorrencia[]
   /** Só quando Péssimo: categoria do problema e marca para o cruzamento de reincidência da Fase 3. */
   categoria_problema?: string; reincidencia_pendente?: boolean
+  /** B3-02: vistoria nova = conversa do ambiente (áudios que viraram texto e textos escritos). */
+  falas?: Fala[]
 }
+/** B3-02: um balão da conversa do ambiente. O áudio fica no aparelho (e na nuvem em inspecoes/{vid}/audios). */
+export type Fala = { id: string; tipo: 'audio' | 'texto'; texto: string; em: string; dur?: number; url?: string }
 /** Categorias do problema quando o ambiente está Péssimo (Manual v17.1). */
 export const CATEGORIAS_PROBLEMA = ['Hidráulica', 'Elétrica', 'Estrutura / Telhado', 'Climatização', 'Mobiliário', 'Limpeza / Outros']
 /** Observação (opcional): de um ambiente (room) ou geral da visita. Pode ter fotos; cada foto precisa de descrição. */
@@ -36,6 +40,10 @@ export type Vistoria = {
   _na_fila?: boolean
   /** assinatura do responsável pela escola, feita na tela do celular (PNG em data URL) */
   assinatura?: { nome: string; png: string; em: string }
+  /** B3-02 (dono 07/12): vistoria nova. O vistoriador fala, fotografa e escreve; a nota de cada ambiente é da IA. */
+  modo_ia?: boolean
+  /** B3-02: quando a IA avaliou (as notas ficam em rooms[].situacao/descricao/categoria_problema). */
+  ia?: { em: number; modelo?: string }
 }
 /** Resumo de poucos bytes que fica para sempre; o relatório completo antigo é apagado para o banco não encher. */
 export type ResumoCompacto = { nivel: string; pontos: number; problemas: number; imediatas: number; principais: string[]; pdf?: string; pasta?: string }

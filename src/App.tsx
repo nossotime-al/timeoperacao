@@ -49,6 +49,7 @@ import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/mar
 import { abrirComPasse } from './lib/passe'
 import { ColetarAssinatura } from './Assinatura'
 import { Roteiro } from './Roteiro'
+import { avaliarComIA, enderecoAudio, guardarAudioNaNuvem, type NotaIA } from './lib/iaVistoria'
 
 type Tela = 'mesa' | 'inicio' | 'unidades' | 'painel' | 'roteiro' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas' | 'chamados'
 
@@ -138,6 +139,8 @@ export default function App() {
   const [aberta, setAberta] = useState<Vistoria | null>(null)
   const [relatorioId, setRelatorioId] = useState('')
   const [confirmarGerar, setConfirmarGerar] = useState(false)
+  // B3-02: notas que a IA deu (tela de conferência antes do PDF; a nota da IA é a que vale)
+  const [notasIA, setNotasIA] = useState<NotaIA[] | null>(null)
   const [busca, setBusca] = useState('')
   const [distrito, setDistrito] = useState(() => lerUltima()?.regiao ?? '')
   const [tipo, setTipo] = useState('')
@@ -511,6 +514,8 @@ export default function App() {
       const v: Vistoria = existente ?? {
         id: novoId(), unit_id: u.id, inspected_on: hoje(), inspector: perfil?.name || perfil?.email || '',
         status: 'draft', rooms: [], general_reason: '', general_by: '',
+        // B3-02 (dono 07/12): toda vistoria nova é por conversa (áudio, foto, texto) com a nota dada pela IA
+        modo_ia: true,
       }
       if (!existente) await gravar(v)
       setAberta(v); setPendente(false); marcarUnidade(u.id); ir('vistoria')
@@ -581,6 +586,7 @@ export default function App() {
       const partes = [
         ...lista.filter((k) => nomes[k]).map((k) => nomes[k]),
         ...(conta('s:') ? [plural(conta('s:'), 'a situação de 1 ambiente', 'a situação de # ambientes')] : []),
+        ...(conta('m:') ? [plural(conta('m:'), '1 áudio ou 1 foto em 1 ambiente', '1 áudio ou 1 foto em # ambientes')] : []),
         ...(conta('c:') ? [plural(conta('c:'), 'a categoria do problema de 1 ambiente péssimo', 'a categoria do problema de # ambientes péssimos')] : []),
                 ...(conta('f:') ? [plural(conta('f:'), 'foto em 1 ambiente regular/péssimo', 'foto em # ambientes regulares/péssimos')] : []),
         ...(conta('l:') ? [plural(conta('l:'), 'descrever 1 foto em 1 ambiente regular/péssimo', 'descrever 1 foto em # ambientes regulares/péssimos')] : []),
@@ -591,9 +597,29 @@ export default function App() {
     setConfirmarGerar(true)
   }
 
-  async function gerarRelatorio() {
+  /** B3-02: a IA lê as falas, os textos e as fotos e dá a nota de cada ambiente. Só aqui gasta crédito. */
+  async function avaliarIA() {
     if (!aberta) return
     setConfirmarGerar(false)
+    await executar(async () => {
+      const base: Vistoria = { ...aberta, inspector: aberta.inspector.trim() || perfil?.name || perfil?.email || '' }
+      await gravar(base); setPendente(false)
+      const { notas, modelo } = await avaliarComIA(base, setAviso)
+      const mapa = new Map(notas.map((n) => [n.id, n]))
+      const v: Vistoria = {
+        ...base, ia: { em: Date.now(), modelo },
+        rooms: base.rooms.map((r) => {
+          const n = mapa.get(r.id)
+          return n ? { ...r, situacao: n.situacao, descricao: n.descricao, categoria_problema: n.situacao === 'Péssimo' ? n.categoria_problema || 'Limpeza / Outros' : undefined } : r
+        }),
+      }
+      await gravar(v); setAberta(v); setNotasIA(notas); setAviso('')
+    })
+  }
+
+  async function gerarRelatorio() {
+    if (!aberta) return
+    setConfirmarGerar(false); setNotasIA(null)
     const inspector = aberta.inspector.trim() || perfil?.name || perfil?.email || ''
     let concluida: Vistoria | null = null
     await executar(async () => {
@@ -813,7 +839,44 @@ export default function App() {
               voltar={tela === 'chamados' && !classico ? { rotulo: 'Voltar', ir: () => ir('mesa') } : undefined} />
           )}
           {DEMO && <div className="banner no-print">Modo de demonstração · Use dados fictícios. As vistorias ficam neste navegador.</div>}
-          {confirmarGerar && aberta && (
+          {confirmarGerar && aberta?.modo_ia && (
+            <div className="modal-fundo no-print" role="dialog" aria-modal="true" aria-labelledby="gerar-tit" onClick={() => setConfirmarGerar(false)}>
+              <div className="modal" onClick={(e) => e.stopPropagation()}>
+                <h2 id="gerar-tit">Gerar o relatório com a IA?</h2>
+                <p>{unidades.find((u) => u.id === aberta.unit_id)?.name} · {dataBR(aberta.inspected_on)}</p>
+                <ul className="modal-resumo">
+                  <li><b>{aberta.rooms.length}</b> {aberta.rooms.length === 1 ? 'ambiente' : 'ambientes'}</li>
+                  {((n) => <li><b>{n}</b> {n === 1 ? 'áudio' : 'áudios'}</li>)(aberta.rooms.reduce((s, r) => s + (r.falas ?? []).filter((f) => f.tipo === 'audio').length, 0))}
+                  {((n) => <li><b>{n}</b> {n === 1 ? 'foto' : 'fotos'}</li>)((aberta.photos ?? []).length)}
+                </ul>
+                <p className="dica">A IA vai ler o que você falou e escreveu e olhar as fotos de cada ambiente. Ela dá a nota (Bom, Regular ou Péssimo) e escreve a descrição. A nota da IA é a que vale no relatório.</p>
+                <div className="modal-botoes">
+                  <button onClick={() => setConfirmarGerar(false)}>Continuar editando</button>
+                  <button className="primary" onClick={() => void avaliarIA()}>Gerar relatório</button>
+                </div>
+              </div>
+            </div>
+          )}
+          {notasIA && aberta && (
+            <div className="modal-fundo no-print" role="dialog" aria-modal="true" aria-labelledby="notas-tit">
+              <div className="modal modal-notas-ia">
+                <p className="eyebrow">NOTAS DADAS PELA IA (VALEM NO RELATÓRIO)</p>
+                <h2 id="notas-tit">{unidades.find((u) => u.id === aberta.unit_id)?.name}</h2>
+                <div className="notas-ia">
+                  {aberta.rooms.map((r) => (
+                    <div key={r.id} className={'nota-ia s-' + (r.situacao === 'Bom' ? 'bom' : r.situacao === 'Regular' ? 'regular' : 'pessimo')}>
+                      <div><b>{r.name}</b><small>{r.descricao}</small></div><span>{r.situacao}</span>
+                    </div>
+                  ))}
+                </div>
+                <p className="dica">A IA leu os áudios, os textos e as fotos de cada ambiente.</p>
+                <div className="modal-botoes">
+                  <button className="primary" onClick={() => void gerarRelatorio()}>Fechar e baixar o PDF</button>
+                </div>
+              </div>
+            </div>
+          )}
+          {confirmarGerar && aberta && !aberta.modo_ia && (
             <div className="modal-fundo no-print" role="dialog" aria-modal="true" aria-labelledby="gerar-tit" onClick={() => setConfirmarGerar(false)}>
               <div className="modal" onClick={(e) => e.stopPropagation()}>
                 <h2 id="gerar-tit">Terminou a vistoria?</h2>
@@ -856,6 +919,16 @@ export default function App() {
           tela === 'vistoria' && aberta && unidadeAberta ? (
             <Formulario nova={telaNova} v={aberta} u={unidadeAberta} ocupado={ocupado} bloqueada={bloqueada} pendente={pendente} mudar={mudar} faltas={faltas}
               anexar={(destino, l) => void anexar(destino, l)} concluir={() => void concluir()}
+              guardarAudio={(roomId, f, blob) => {
+                const vid = aberta.id
+                void guardarAudioNaNuvem(vid, roomId, f, blob).then((url) => {
+                  const a = abertaRef.current
+                  if (!url || a?.id !== vid) return
+                  const n: Vistoria = { ...a, rooms: a.rooms.map((r) => (r.id === roomId ? { ...r, falas: (r.falas ?? []).map((x) => (x.id === f.id ? { ...x, url } : x)) } : r)) }
+                  abertaRef.current = n; setAberta(n); setPendente(true)
+                })
+              }}
+              ouvir={enderecoAudio}
               excluir={podeExcluir(aberta) ? () => excluir(aberta) : undefined}
               salvar={() => void executar(async () => { await gravar(aberta); setPendente(false); setAviso('Vistoria salva.') })} />
           ) :

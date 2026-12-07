@@ -2,10 +2,11 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Icone } from './Mesa'
 import {
   AMBIENTES_SUGERIDOS, CATEGORIAS_PROBLEMA, SITUACOES, TIPOS_ACEITOS, fotosDaObservacao, fotosDoAmbiente, linkMapa, novoId, precisaFoto,
-  type Ambiente, type Midia, type Observacao, type Unidade, type Vistoria,
+  type Ambiente, type Fala, type Midia, type Observacao, type Unidade, type Vistoria,
 } from './lib/modelo'
 import { Campo, Selo, VerMidia } from './ui'
 import { urlFotoDrive } from './lib/drive'
+import { ConversaAmbiente } from './Conversa'
 
 export type Destino = { roomId?: string; obsId?: string }
 type Props = {
@@ -15,14 +16,22 @@ type Props = {
   salvar: () => void; concluir: () => void; excluir?: () => void; faltas?: string[]
   /** Tela nova (30/11): mesmos comandos, visual novo, sem emoji. */
   nova?: boolean
+  /** B3-02: guarda o áudio gravado (aparelho + nuvem) e devolve o endereço para ouvir */
+  guardarAudio?: (roomId: string, fala: Fala, blob: Blob) => void
+  ouvir?: (fala: Fala) => Promise<string | null>
 }
 
 const QUEM = ['Diretor(a)', 'Professor(a)', 'Funcionário(a)', 'Merendeira', 'Vigilante', 'Inspetor(a)']
 const COR: Record<string, string> = { Bom: '🟢', Regular: '🟡', 'Péssimo': '🔴' }
 
 /** O que ainda falta num ambiente para poder concluir (vazio = pronto). */
-export function faltasDoAmbiente(_v: Vistoria, amb: Ambiente): string[] {
+export function faltasDoAmbiente(v: Vistoria, amb: Ambiente): string[] {
   const f: string[] = []
+  // B3-02: na vistoria nova a nota é da IA; o ambiente só precisa de 1 áudio ou 1 foto
+  if (v.modo_ia) {
+    if (!(amb.falas ?? []).some((x) => x.tipo === 'audio') && !fotosDoAmbiente(v, amb.id).length) f.push('m:' + amb.id)
+    return f
+  }
   if (!amb.situacao) f.push('s:' + amb.id)
   // Péssimo pede a categoria do problema (prepara o cruzamento de reincidência da Fase 3)
   if (amb.situacao === 'Péssimo' && !amb.categoria_problema) f.push('c:' + amb.id)
@@ -35,7 +44,7 @@ export function faltasDaObservacao(_v: Vistoria, _o: Observacao): string[] {
 }
 
 /** Formulário de vistoria feito para o celular: cada ambiente é Bom, Regular ou Péssimo, com fotos descritas. */
-export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, salvar, concluir, excluir, faltas = [], nova = false }: Props) {
+export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, salvar, concluir, excluir, faltas = [], nova = false, guardarAudio, ouvir }: Props) {
   // na tela nova os emojis saem (ícones de traço no lugar); os comandos são os mesmos
   const e = (x: string) => (nova ? '' : x)
   const ic = (n: string, t = 18) => (nova ? <Icone n={n} t={t} /> : null)
@@ -187,7 +196,7 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
                 <button key={r.id} className={'chip amb-chip' + sitCls(r.situacao) + (abertoAmb === r.id ? ' ativo' : '') + (pronto ? ' completo' : '') + (ambFalta(r) ? ' chip-falta' : '')}
                   onClick={() => irPara(r.id)} aria-current={abertoAmb === r.id || undefined}>
                   <span>{abertoAmb === r.id ? e('📍 ') : ''}{r.name}</span>
-                  <small>{abertoAmb === r.id ? 'você está aqui' : r.situacao ? `${e(COR[r.situacao] + ' ')}${r.situacao}${pronto ? '' : ' · falta'}` : e('⚪ ') + 'sem situação'}</small>
+                  <small>{abertoAmb === r.id ? 'você está aqui' : v.modo_ia ? (pronto ? `${(r.falas ?? []).length + fotosDoAmbiente(v, r.id).length} na conversa` : 'falta áudio ou foto') : r.situacao ? `${e(COR[r.situacao] + ' ')}${r.situacao}${pronto ? '' : ' · falta'}` : e('⚪ ') + 'sem situação'}</small>
                 </button>
               )
             })}
@@ -243,6 +252,11 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
                 </div>
               </details>
 
+              {v.modo_ia ? (
+                <ConversaAmbiente amb={amb} fotos={fotosAmb} trocar={trocarAmbiente} falta={falta('m:' + amb.id)}
+                  guardarAudio={(f, blob) => guardarAudio?.(amb.id, f, blob)} ouvir={(f) => (ouvir ? ouvir(f) : Promise.resolve(null))}
+                  botaoFoto={(t, c) => botaoFoto({ roomId: amb.id }, t, c)} tirarFoto={tirarFoto} />
+              ) : (<>
               <div className={'situacao-bloco' + (falta('s:' + amb.id) ? ' falta' : '')}>
                 <h3>Como está {amb.name.toLowerCase().startsWith('área') ? 'a' : 'o ambiente'} {amb.name}?</h3>
                 {falta('s:' + amb.id) && <em className="falta-msg">Escolha a situação para concluir</em>}
@@ -290,6 +304,8 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
                 <p className="dica">Opcional. Ex.: o que um funcionário relatou sobre este ambiente.</p>
                 {listaObs(observacoes.filter((o) => o.room === amb.id), 'Observação')}
               </div>
+
+              </>)}
 
               <div className="amb-fim">
                 {proximo
