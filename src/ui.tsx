@@ -34,9 +34,9 @@ export function VerMidia({ media, remoto }: { media: Midia; remoto?: string }) {
   const { url, falha } = useUrlMidia(media, remoto)
   return (
     <figure>
-      {url ? <img src={url} alt={media.caption || media.name} />
+      {url ? <img src={url} alt={media.caption || 'Foto'} />
         : <span className="sem-foto">{falha ? '📷 Foto não está neste aparelho (veja o PDF no Google Drive)' : 'Carregando foto…'}</span>}
-      <figcaption>{media.caption || media.name}</figcaption>
+      {media.caption && <figcaption>{media.caption}</figcaption>}
     </figure>
   )
 }
