@@ -1,3 +1,4 @@
+import { Ajuda } from './Ajuda'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Icone } from './Mesa'
 import {
@@ -340,7 +341,7 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
         <section className="panel observacoes">
           <div className="grupo-topo">
             <h2 className="passo">{e('💬 ')}Observações gerais da visita <small>{observacoes.filter((o) => !o.room).length}</small></h2>
-            <button className="primary" onClick={() => novaObs()}>＋ Observação geral</button>
+            <button className="primary" onClick={() => novaObs()}>＋ Observação geral</button><Ajuda chave="observacao" />
           </div>
           <p className="dica">Opcional. Registre outras demandas e situações da escola, relatadas pela direção, professores ou funcionários. Crie quantas quiser e remova quando não precisar mais.</p>
           {listaObs(observacoes.filter((o) => !o.room), 'Observação geral')}

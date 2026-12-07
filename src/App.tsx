@@ -1,3 +1,5 @@
+import { Ajuda } from './Ajuda'
+import { AJUDA_ATALHO } from './lib/ajuda'
 import { PedidoMicrofone } from './Microfone'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icone, Mesa } from './Mesa'
@@ -63,7 +65,7 @@ function Atalho({ ic, t, n, e, onClick, destaque, alerta }: { ic: string; t: str
     <button className={'atalho' + (destaque ? ' destaque' : '') + (alerta ? ' alerta' : '')} onClick={onClick}>
       <span className="a-ic" aria-hidden="true">{ic}</span>
       <span className="a-num">{n}</span>
-      <span className="a-tit">{t}</span>
+      <span className="a-tit">{t}{AJUDA_ATALHO[t] && <Ajuda chave={AJUDA_ATALHO[t]} />}</span>
       <span className="a-desc">{e}</span>
     </button>
   )
@@ -889,7 +891,7 @@ export default function App() {
                 <p className="dica">A IA vai ler o que você falou e escreveu e olhar as fotos de cada ambiente. Ela dá a nota (Bom, Regular ou Péssimo) e escreve a descrição. A nota da IA é a que vale no relatório.</p>
                 <div className="modal-botoes">
                   <button onClick={() => setConfirmarGerar(false)}>Continuar editando</button>
-                  <button className="primary" onClick={() => void avaliarIA()}>Gerar relatório</button>
+                  <button className="primary" onClick={() => void avaliarIA()}>Gerar relatório</button><Ajuda chave="gerar-relatorio" />
                 </div>
               </div>
             </div>
@@ -930,7 +932,7 @@ export default function App() {
                 <p className="dica">Ao gerar, a vistoria é concluída e o PDF do relatório abre para salvar.</p>
                 <div className="modal-botoes">
                   <button onClick={() => setConfirmarGerar(false)}>{telaNova ? '' : '✏️ '}Continuar editando</button>
-                  <button className="primary" onClick={() => void gerarRelatorio()}>{telaNova ? '' : '📄 '}Gerar relatório</button>
+                  <button className="primary" onClick={() => void gerarRelatorio()}>{telaNova ? '' : '📄 '}Gerar relatório</button><Ajuda chave="gerar-relatorio" />
                 </div>
               </div>
             </div>

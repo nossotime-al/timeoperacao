@@ -1,3 +1,4 @@
+import { Ajuda } from './Ajuda'
 import { prontuarioDaUnidade, reincidenciasDaUnidade, tempoMedioResposta } from './lib/prontuario'
 import type { Chamado } from './lib/chamados'
 import type { Unidade, Vistoria } from './lib/modelo'
@@ -9,7 +10,7 @@ export function Prontuario({ unidade, vistorias, chamados }: { unidade: Unidade;
   const reinc = reincidenciasDaUnidade(unidade.id, chamados)
   return (
     <section className="prontuario">
-      <h2>Prontuário · {unidade.name}</h2>
+      <h2>Prontuário · {unidade.name}<Ajuda chave="prontuario" /></h2>
       <p className="dica">
         {media !== null ? `Tempo médio de resposta: ${media} dia(s)` : 'Sem chamados resolvidos ainda'} · {reinc} chamado(s) com reincidência
       </p>

@@ -1,3 +1,4 @@
+import { Ajuda } from './Ajuda'
 import { useEffect, useState, type CSSProperties } from 'react'
 import type { Unidade, Vistoria } from './lib/modelo'
 import type { ModeloFormulario } from './lib/formulariosCatalogo'
@@ -66,7 +67,7 @@ function CartoesFormularios({ p }: { p: Props }) {
   if (!p.formularios?.length) return null
   return (
     <div className="inicio-forms">
-      <h4>Formulários</h4>
+      <h4>Formulários<Ajuda chave="formularios" /></h4>
       {p.formularios.map((f) => (
         <button key={f.id} type="button" className="inicio-form" style={{ '--fc': f.cor } as CSSProperties} onClick={() => p.abrirFormulario?.(f.id)}>
           <span><b>{f.nome}</b>{f.descricao && <small>{f.descricao}</small>}</span>
@@ -154,7 +155,7 @@ export function Inicio(p: Props) {
           {p.funcoes.map((f) => (
             <button key={f} type="button" className={'tile' + (p.funcoes.length % 2 === 1 && f === p.funcoes[0] ? ' big' : '')} onClick={() => abrirFuncao(f)}>
               <span className="ic"><Ic d={IC[f]} t={19} /></span>
-              <h3>{NOME[f]}</h3>
+              <h3>{NOME[f]}<Ajuda chave={'f-' + f} /></h3>
               <p>{DICA[f]}</p>
               <span className="num">{numero(f).n}<small>{numero(f).rotulo}</small></span>
               {f === 'insp' && <span className="mini"><b>{p.rascunhos.length} em andamento</b></span>}
@@ -163,7 +164,7 @@ export function Inicio(p: Props) {
         </div>
         {retomar && (
           <button type="button" className="acc" style={{ margin: '12px 14px 0', display: 'flex', width: 'calc(100% - 28px)', padding: 14, textAlign: 'left' }} onClick={continuar}>
-            <span><b>Continuar inspeção</b><br /><small>{retomarUnidade?.name ?? 'visita aberta'}</small></span>
+            <span><b>Continuar inspeção<Ajuda chave="continuar" /></b><br /><small>{retomarUnidade?.name ?? 'visita aberta'}</small></span>
           </button>
         )}
         <CartoesFormularios p={p} />
@@ -182,7 +183,7 @@ export function Inicio(p: Props) {
           {p.funcoes.map((f, i) => (
             <button key={f} type="button" className="it" onClick={() => abrirFuncao(f)}>
               <span className="n">0{i + 1}</span>
-              <span><h3>{NOME[f]}</h3><p>{DICA[f]}</p></span>
+              <span><h3>{NOME[f]}<Ajuda chave={'f-' + f} /></h3><p>{DICA[f]}</p></span>
               <span className="k"><b>{numero(f).n}</b><span>{f === 'insp' ? 'locais' : 'na fila'}</span></span>
             </button>
           ))}
@@ -215,7 +216,7 @@ export function Inicio(p: Props) {
           <button key={f} type="button" className="fb-card fb-fn" style={{ '--c': COR_FUNCAO[f] } as CSSProperties} onClick={() => abrirFuncao(f)}>
             <span className="fb-h">
               <span className="fb-ic"><Ic d={IC[f]} t={22} /></span>
-              <span className="fb-t"><h3>{NOME[f]}</h3><p>{DICA[f]}</p></span>
+              <span className="fb-t"><h3>{NOME[f]}<Ajuda chave={'f-' + f} /></h3><p>{DICA[f]}</p></span>
               <Ic d={SETA} t={18} />
             </span>
             <span className="fb-ft">
@@ -228,7 +229,7 @@ export function Inicio(p: Props) {
       {retomar && (
         <div className="fb-card fb-cont">
           <span className="fb-ic2"><Ic d={PLAY} t={18} /></span>
-          <span className="fb-t"><b>Continuar inspeção</b><small>{retomarUnidade?.name ?? 'visita aberta'}</small></span>
+          <span className="fb-t"><b>Continuar inspeção<Ajuda chave="continuar" /></b><small>{retomarUnidade?.name ?? 'visita aberta'}</small></span>
           <button type="button" className="fb-bt" onClick={continuar}>Retomar</button>
         </div>
       )}

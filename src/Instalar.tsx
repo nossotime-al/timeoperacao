@@ -1,3 +1,4 @@
+import { Ajuda } from './Ajuda'
 import { useEffect, useState } from 'react'
 import { aoMudarInstalacao, instalado, instalarAgora, passosInstalacao } from './lib/pwa'
 import { CFG } from './config'
@@ -14,7 +15,7 @@ export function Instalar({ item = false }: { item?: boolean }) {
       {ajuda && (
         <div className="instalar-aviso" role="dialog" aria-label="Instalar o aplicativo" onClick={(e) => { if (e.target === e.currentTarget) setAjuda(false) }}>
           <div>
-            <h3>Instalar {CFG.titulo}</h3>
+            <h3>Instalar {CFG.titulo}<Ajuda chave="instalar" /></h3>
             <p>{passosInstalacao()} O ícone aparece junto com os seus aplicativos.</p>
             <button className="primary" onClick={() => setAjuda(false)}>Entendi</button>
           </div>

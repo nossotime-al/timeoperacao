@@ -1,3 +1,4 @@
+import { Ajuda } from './Ajuda'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Icone } from './Mesa'
@@ -121,7 +122,7 @@ export function Gravador({ aoTerminar, desligado, semGravador }: { aoTerminar: (
       {erro && <p className="falta-msg cv-erro">{erro}</p>}
       {ajuda && <AjudaMicrofone motivo={ajuda} fechar={() => setAjuda('')} liberado={() => void comecar()} />}
       <button type="button" className={'cv-bt cv-falar' + (gravando ? ' on' : '')} disabled={desligado} onClick={() => void (gravando ? parar() : comecar())}>
-        <Icone n={gravando ? 'parar' : 'microfone'} t={18} />{gravando ? 'Parar' : 'Falar'}
+        <Icone n={gravando ? 'parar' : 'microfone'} t={18} />{gravando ? 'Parar' : 'Falar'}{!gravando && <Ajuda chave="falar" />}
       </button>
     </>
   )
@@ -186,8 +187,8 @@ export function ConversaAmbiente({ amb, fotos, trocar, guardarAudio, ouvir, bota
           somar(f)
           if (blob) guardarAudio(f, blob)
         }} />
-        {botaoFoto(<><Icone n="camera" t={18} />Foto</>, 'cv-bt')}
-        <button type="button" className="cv-bt" onClick={() => setEscrevendo(true)}><Icone n="lapis" t={18} />Escrever</button>
+        {botaoFoto(<><Icone n="camera" t={18} />Foto<Ajuda chave="foto" /></>, 'cv-bt')}
+        <button type="button" className="cv-bt" onClick={() => setEscrevendo(true)}><Icone n="lapis" t={18} />Escrever<Ajuda chave="escrever" /></button>
       </div>
     </div>
   )

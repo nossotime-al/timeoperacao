@@ -1,3 +1,4 @@
+import { Ajuda } from './Ajuda'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { carimbarComDados } from './lib/imagem'
@@ -71,7 +72,7 @@ export function Chegada({ u, referencia, cancelar, abrir }: { u: Unidade; refere
   return createPortal(
     <div className="chegada-fundo no-print" role="dialog" aria-modal="true" aria-labelledby="chegada-tit">
       <div className="chegada">
-        <header><b id="chegada-tit">Nova vistoria</b><span>{u.name}{u.district ? ` · ${u.district}` : ''}</span></header>
+        <header><b id="chegada-tit">Nova vistoria<Ajuda chave="chegada" /></b><span>{u.name}{u.district ? ` · ${u.district}` : ''}</span></header>
         <section className="chegada-passo">
           <h3>Foto do local</h3>
           <p>Fotografe a fachada ou a entrada. Use a câmera de trás: o vistoriador não aparece.</p>
@@ -89,7 +90,7 @@ export function Chegada({ u, referencia, cancelar, abrir }: { u: Unidade; refere
         {endAqui && <p className="chegada-end"><b>Você está em:</b> {endAqui}</p>}
         <p className="chegada-end"><b>Endereço da unidade:</b> {enderecoCadastro(u)}</p>
         {erroGps && <p className="falta-msg">{erroGps} <button type="button" onClick={() => void buscar()}>Tentar de novo</button></p>}
-        {fora && <p className="chegada-aviso">Você está a {distTxt} {referencia ? 'do local das vistorias anteriores' : 'do endereço da unidade'}. A vistoria pode ser aberta, mas o relatório vai mostrar "foto tirada fora da unidade".</p>}
+        {fora && <p className="chegada-aviso">Você está a {distTxt} {referencia ? 'do local das vistorias anteriores' : 'do endereço da unidade'}. A vistoria pode ser aberta, mas o relatório vai mostrar "foto tirada fora da unidade".<Ajuda chave="fora" /></p>}
         <div className="chegada-botoes">
           <button type="button" className="primary" disabled={!foto || !gps} onClick={confirmar}>Abrir a vistoria</button>
           {foto && <button type="button" onClick={() => { setFoto(null); entrada.current?.click() }}>Tirar outra foto</button>}

@@ -1,3 +1,4 @@
+import { Ajuda } from './Ajuda'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Unidade, Vistoria } from './lib/modelo'
 import { ouvirChamados, type Chamado } from './lib/chamados'
@@ -80,7 +81,7 @@ export function MapaCalor({ unidades, vistorias, distrito, abrirRelatorio }: { u
   return (
     <section className="panel mapa-calor">
       <div className="mc-cab">
-        <h2>🔥 Mapa de calor</h2>
+        <h2>🔥 Mapa de calor<Ajuda chave="mapa" /></h2>
         <div className="chips" role="group" aria-label="Modelo">{MODELOS.map((m) => <button key={m.id} className={'chip' + (modelo === m.id ? ' ativo' : '')} aria-pressed={modelo === m.id} onClick={() => trocar(m.id)}>{m.t}</button>)}</div>
       </div>
       <div className="chips" role="group" aria-label="O que mostrar">

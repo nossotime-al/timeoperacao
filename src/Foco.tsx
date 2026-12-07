@@ -1,3 +1,4 @@
+import { Ajuda } from './Ajuda'
 import { useState } from 'react'
 import { Icone } from './Mesa'
 import { entrarNoLocal, sairDaTarefa, type Funcao } from './lib/navegacao'
@@ -114,7 +115,7 @@ export function EscolherRegiao({ unidades, vistorias, meus, escolher }: {
   const feitas = new Set(vistorias.filter((v) => v.status === 'completed').map((v) => v.unit_id))
   return (
     <section className="foco-regioes" id="lista-unidades">
-      <h2>Qual região você vai visitar?</h2>
+      <h2>Qual região você vai visitar?<Ajuda chave="regiao" /></h2>
       <p className="foco-dica">As escolas de cada região ficam perto umas das outras.</p>
       <div className="foco-lista">
         {regioes.map((d) => {

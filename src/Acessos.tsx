@@ -1,3 +1,4 @@
+import { Ajuda } from './Ajuda'
 import { useEffect, useState } from 'react'
 import { carregarLixeira, carregarUsuarios, mudarUsuario, restaurarDaLixeira, type NaLixeira } from './lib/armazenamento'
 import { apagarConvite, carregarConvites, conviteValido, criarConvite, redefinirSenha, revogarConvite, type Convite } from './lib/acesso'
@@ -67,7 +68,7 @@ export function Acessos({ euId, logoAtual }: { euId: string; logoAtual: string }
       {aviso && <div role="status" className="notice">{aviso}</div>}
 
       <section className="panel">
-        <h2>Novo convite</h2>
+        <h2>Novo convite<Ajuda chave="acessos" /></h2>
         <div className="grid">
           <label className="field">Nome da pessoa (opcional)<input value={nomeConvidado} onChange={(e) => setNomeConvidado(e.target.value)} placeholder="Já aparece preenchido no cadastro" /></label>
           <label className="field">Perfil<select value={papel} onChange={(e) => setPapel(e.target.value as 'equipe' | 'adm_operacao')}>
@@ -151,7 +152,7 @@ export function Acessos({ euId, logoAtual }: { euId: string; logoAtual: string }
       </section>
 
       <section className="panel">
-        <h2>Brasão no cabeçalho</h2>
+        <h2>Brasão no cabeçalho<Ajuda chave="brasao" /></h2>
         <p className="dica">O brasão é cadastrado só pelo dono, no Time ADM (timeadm.site). Assim a identidade oficial fica travada.</p>
         {logoAtual && <img src={logoAtual} alt="Brasão atual" style={{ maxHeight: 64 }} />}
       </section>

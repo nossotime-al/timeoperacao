@@ -1,3 +1,4 @@
+import { Ajuda } from './Ajuda'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Icone } from './Mesa'
@@ -104,7 +105,7 @@ export function AjudaMicrofone({ fechar, liberado, motivo }: { fechar: () => voi
     <div className="modal-fundo no-print mic-fundo" role="dialog" aria-modal="true" aria-labelledby="mic-tit">
       <div className="modal mic-ajuda">
         <p className="eyebrow">{ocupado ? 'MICROFONE OCUPADO' : 'MICROFONE BLOQUEADO'}</p>
-        <h2 id="mic-tit">{ocupado ? 'Outro app está usando o microfone' : 'Libere o microfone'}</h2>
+        <h2 id="mic-tit">{ocupado ? 'Outro app está usando o microfone' : 'Libere o microfone'}<Ajuda chave="microfone" /></h2>
         {ocupado && <p>Termine a ligação ou feche o app que está gravando e toque em <b>Tentar de novo</b>.</p>}
         <ol className="mic-passos">
           {!ocupado && lista.map((p, i) => <li key={i}><b>{i + 1}</b><span>{p}</span></li>)}

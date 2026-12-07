@@ -1,3 +1,4 @@
+import { Ajuda } from './Ajuda'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Gravador } from './Conversa'
 import { Icone } from './Mesa'
@@ -139,7 +140,7 @@ export function FormularioTela({ f, outros, trocar, perfil, unidades, sair }: {
           </div>
         )}
         <div id="fq-_entrada" className={'fq-cart fq-entrada' + (entrada ? ' feita' : '')}>
-          <b>Foto de entrada do local</b>
+          <b>Foto de entrada do local<Ajuda chave="foto-entrada" /></b>
           {entrada ? <>
             <img src={entrada.url} alt="Foto de entrada com carimbo" />
             <span className={'fq-gps ' + (entrada.fora ? 'av' : 'ok')}>{entrada.fora ? `Fora da unidade · ${textoDistancia(entrada.distancia_m!)}` : `GPS ok · precisão ${Math.round(entrada.gps.precisao)} m${entrada.distancia_m != null ? ` · ${textoDistancia(entrada.distancia_m)} da unidade` : ''}`}</span>

@@ -1,3 +1,4 @@
+import { Ajuda } from './Ajuda'
 import { useEffect, useMemo, useState } from 'react'
 import {
   PRIORIDADES_CHAMADO, abrirChamado, atrasado, cancelar, distribuir, emAberto, iniciar, ordenarFila, ouvirChamados, podeResolver,
@@ -92,7 +93,7 @@ export function NovoChamado({ unidades, pre, fechar, embutido }: { unidades: Uni
 
   return (
     <div className="panel ch-form">
-      {!embutido && <div className="row" style={{ justifyContent: 'space-between' }}><h2>Novo chamado</h2><button className="quiet" onClick={() => fechar()}>✕</button></div>}
+      {!embutido && <div className="row" style={{ justifyContent: 'space-between' }}><h2>Novo chamado<Ajuda chave="novo-chamado" /></h2><button className="quiet" onClick={() => fechar()}>✕</button></div>}
       {pre ? <p className="dica">{pre.unidade.name} · {pre.ambiente}{pre.situacao ? ` · ${pre.situacao}` : ''}</p> : (
         <>
           <p className="ch-rot">Escola</p>
@@ -136,7 +137,7 @@ function Resolver({ c, fechar }: { c: Chamado; fechar: (msg?: string) => void })
   const [ocupado, setOcupado] = useState(false)
   return (
     <div className="ch-resolver">
-      <p className="ch-rot">Foto "depois" (obrigatória)</p>
+      <p className="ch-rot">Foto "depois" (obrigatória)<Ajuda chave="resolver" /></p>
       <label className="btn">{previa ? 'Trocar foto' : 'Tirar foto do serviço feito'}
         <input hidden type="file" accept="image/*" capture="environment" onChange={async (e) => {
           const f = e.target.files?.[0]; if (!f) return
@@ -372,7 +373,7 @@ export function Chamados({ perfil, unidades, pre, limparPre, foco, local }: { pe
       <div className={'chamados ch-foco ch-abrir' + (faixa ? ' fb' : '')}>
         {folha}
         <div className="fb-hero ch-fb-hero">
-          <h2>Abrir <b>chamado</b></h2>
+          <h2>Abrir <b>chamado</b><Ajuda chave="chamados" /></h2>
           <p>Viu um problema? Registre com foto e acompanhe aqui até ser resolvido.</p>
           <div className="fb-resumo">
             <span><b>{rm.abertos}</b><small>esperando</small></span>
@@ -385,7 +386,7 @@ export function Chamados({ perfil, unidades, pre, limparPre, foco, local }: { pe
           {novo ? <div className="fb-card ch-novo"><NovoChamado unidades={unidades} pre={pre ?? undefined} fechar={fecharNovo} /></div> : (
             <button type="button" className="fb-card ch-cta" onClick={() => setNovo(true)}>
               <span className="fb-ic"><Icone n="camera" t={24} /></span>
-              <span className="fb-t"><h3>Novo chamado</h3><p>Escola, ambiente, problema e foto do antes</p></span>
+              <span className="fb-t"><h3>Novo chamado<Ajuda chave="novo-chamado" /></h3><p>Escola, ambiente, problema e foto do antes</p></span>
               <span className="ch-cta-bt"><Icone n="abrir" t={18} /><span>Abrir</span></span>
             </button>
           )}
