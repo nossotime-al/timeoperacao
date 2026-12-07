@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icone } from './Mesa'
+import { AjudaMicrofone } from './Microfone'
 import { VerMidia } from './ui'
 import { urlFotoDrive } from './lib/drive'
 import { novoId, type Ambiente, type Fala, type Midia } from './lib/modelo'
@@ -30,6 +31,7 @@ function Gravador({ aoTerminar, desligado }: { aoTerminar: (texto: string, audio
   const [seg, setSeg] = useState(0)
   const [parcial, setParcial] = useState('')
   const [erro, setErro] = useState('')
+  const [ajuda, setAjuda] = useState(false)
   const rec = useRef<MediaRecorder | null>(null)
   const voz = useRef<Reconhecedor | null>(null)
   const pedacos = useRef<Blob[]>([])
@@ -41,7 +43,12 @@ function Gravador({ aoTerminar, desligado }: { aoTerminar: (texto: string, audio
   async function comecar() {
     setErro(''); setParcial(''); texto.current = ''; pedacos.current = []
     let stream: MediaStream
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch { setErro('Libere o microfone para o app nas configurações do celular.'); return }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch (e) {
+      const n = (e as { name?: string }).name
+      if (n === 'NotFoundError' || n === 'OverconstrainedError') setErro('Não achamos um microfone neste aparelho. Use Escrever.')
+      else setAjuda(true)
+      return
+    }
     const tipo = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find((t) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported?.(t))
     const r = new MediaRecorder(stream, tipo ? { mimeType: tipo, audioBitsPerSecond: 32000 } : undefined)
     r.ondataavailable = (e) => { if (e.data.size) pedacos.current.push(e.data) }
@@ -79,7 +86,8 @@ function Gravador({ aoTerminar, desligado }: { aoTerminar: (texto: string, audio
   return (
     <>
       {gravando && <div className="cv-gravando" role="status"><i className="cv-ponto" aria-hidden="true" /><b>Gravando · {mmss(seg)}</b><span>{parcial || 'Fale o que você está vendo…'}</span></div>}
-      {erro && <p className="falta-msg">{erro}</p>}
+      {erro && <p className="falta-msg cv-erro">{erro}</p>}
+      {ajuda && <AjudaMicrofone fechar={() => setAjuda(false)} liberado={() => void comecar()} />}
       <button type="button" className={'cv-bt cv-falar' + (gravando ? ' on' : '')} disabled={desligado} onClick={() => (gravando ? parar() : void comecar())}>
         <Icone n={gravando ? 'parar' : 'microfone'} t={18} />{gravando ? 'Parar' : 'Falar'}
       </button>

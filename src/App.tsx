@@ -1,3 +1,4 @@
+import { PedidoMicrofone } from './Microfone'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icone, Mesa } from './Mesa'
 import { EscolherRegiao, FocoBarra, type Local } from './Foco'
@@ -857,6 +858,7 @@ export default function App() {
               </div>
             </div>
           )}
+          {!DEMO && sessao && perfil?.approved && mods.inspecao && <PedidoMicrofone ativo />}
           {notasIA && aberta && (
             <div className="modal-fundo no-print" role="dialog" aria-modal="true" aria-labelledby="notas-tit">
               <div className="modal modal-notas-ia">
