@@ -1,3 +1,5 @@
+import { Ajuda } from './Ajuda'
+import { AJUDA_ATALHO } from './lib/ajuda'
 import type { CSSProperties, ReactNode } from 'react'
 import { Icone } from './Mesa'
 import { dataBR, linkMapa, type Unidade, type Vistoria } from './lib/modelo'
@@ -155,7 +157,7 @@ export function InicioInspecaoNova(p: Props) {
         {atalhos.map((a) => (
           <button type="button" key={a.t} style={{ '--c': a.cor } as CSSProperties} className={'nv-atalho' + (a.destaque ? ' destaque' : '') + (a.alerta ? ' alerta' : '')} onClick={a.ir}>
             <span className="nv-atalho-ic"><Icone n={a.ic} t={20} /></span>
-            <span className="nv-atalho-t"><b>{a.t}</b><small>{a.e}</small></span>
+            <span className="nv-atalho-t"><b>{a.t}{AJUDA_ATALHO[a.t] && <Ajuda chave={AJUDA_ATALHO[a.t]} />}</b><small>{a.e}</small></span>
             {a.n && <span className="nv-atalho-n">{a.n}</span>}
           </button>
         ))}

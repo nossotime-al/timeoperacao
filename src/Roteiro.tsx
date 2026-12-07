@@ -1,3 +1,4 @@
+import { Ajuda } from './Ajuda'
 import { useState } from 'react'
 import type { Unidade } from './lib/modelo'
 
@@ -22,7 +23,7 @@ export function Roteiro({ unidades }: { unidades: Unidade[] }) {
 
   return (
     <section className="roteiro">
-      <h2>Roteiro de hoje</h2>
+      <h2>Roteiro de hoje<Ajuda chave="roteiro" /></h2>
       <p className="dica">Ordem das escolas e horários previstos. Chegada e saída são marcadas por você, neste aparelho.</p>
       <ol className="roteiro-lista">
         {paradas.length === 0 && <li>Nenhuma escola no roteiro ainda.</li>}

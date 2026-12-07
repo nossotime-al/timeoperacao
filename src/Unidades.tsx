@@ -1,3 +1,4 @@
+import { Ajuda } from './Ajuda'
 import { useEffect, useState } from 'react'
 import { carregarUnidades, excluirUnidade, salvarUnidades } from './lib/armazenamento'
 import { traduzirErro } from './lib/firebase'
@@ -54,7 +55,7 @@ export function Unidades({ aoMudar }: { aoMudar: (us: Unidade[]) => void }) {
       {aviso && <div role="status" className="notice">{aviso}</div>}
 
       <section className="panel">
-        <h2>Adicionar escolas</h2>
+        <h2>Adicionar escolas<Ajuda chave="add-unidades" /></h2>
         <div className="grid tres-caminhos">
           <div>
             <h3>a) PDF</h3>
@@ -106,7 +107,7 @@ export function Unidades({ aoMudar }: { aoMudar: (us: Unidade[]) => void }) {
 
       <section className="panel">
         <div className="grupo-topo">
-          <h2>{verArquivadas ? 'Arquivadas' : 'Escolas cadastradas'} <small>{visiveis.length}</small></h2>
+          <h2>{verArquivadas ? 'Arquivadas' : 'Escolas cadastradas'}<Ajuda chave="unidades" /> <small>{visiveis.length}</small></h2>
           <button className="quiet" onClick={() => setVerArquivadas(!verArquivadas)}>{verArquivadas ? 'Ver ativas' : 'Ver arquivadas'}</button>
         </div>
         <input type="search" className="busca-campo" placeholder="🔎 Buscar por nome, região, endereço ou INEP" value={busca} onChange={(e) => setBusca(e.target.value)} />
