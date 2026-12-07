@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Icone } from './Mesa'
 import { AjudaMicrofone } from './Microfone'
 import { pegarFluxo, soltarAgora, soltarDepois } from './lib/microfone'
-import { VerMidia } from './ui'
+import { useUrlMidia } from './ui'
 import { urlFotoDrive } from './lib/drive'
 import { novoId, type Ambiente, type Fala, type Midia } from './lib/modelo'
 
@@ -137,10 +138,10 @@ export function ConversaAmbiente({ amb, fotos, trocar, guardarAudio, ouvir, bota
   const [escrevendo, setEscrevendo] = useState(false)
   const [rascunho, setRascunho] = useState('')
   const [tocando, setTocando] = useState('')
+  const [aberta, setAberta] = useState<number | null>(null)
   const falas = amb.falas ?? []
   const baloes = [
     ...falas.map((f) => ({ em: f.em, f, m: undefined as Midia | undefined })),
-    ...fotos.map((m) => ({ em: m.tirada_em ?? '', f: undefined as Fala | undefined, m })),
   ].sort((a, b) => a.em.localeCompare(b.em))
   const somar = (f: Fala) => trocar({ ...amb, falas: [...falas, f] })
   const mudarFala = (f: Fala) => trocar({ ...amb, falas: falas.map((x) => (x.id === f.id ? f : x)) })
@@ -154,8 +155,8 @@ export function ConversaAmbiente({ amb, fotos, trocar, guardarAudio, ouvir, bota
     <div className={'cv' + (falta ? ' falta' : '')}>
       {falta && <em className="falta-msg">Grave pelo menos 1 áudio ou tire 1 foto deste ambiente para gerar o relatório.</em>}
       <div className="cv-lista">
-        {!baloes.length && <p className="cv-vazio">Toque em <b>Falar</b> e conte como está {amb.name}. Depois tire as fotos. Se quiser, escreva também. A nota (Bom, Regular ou Péssimo) quem dá é a IA, ao gerar o relatório.</p>}
-        {baloes.map(({ f, m }) => f ? (
+        {!baloes.length && !fotos.length && <p className="cv-vazio">Toque em <b>Falar</b> e conte como está {amb.name}. Depois tire as fotos. Se quiser, escreva também. A nota (Bom, Regular ou Péssimo) quem dá é a IA, ao gerar o relatório.</p>}
+        {baloes.map(({ f }) => f ? (
           <div key={f.id} className={'cv-bal ' + f.tipo}>
             {f.tipo === 'audio' && <button type="button" className="cv-play" onClick={() => void tocar(f)} aria-label="Ouvir o áudio"><Icone n={tocando === f.id ? 'parar' : 'play'} t={16} /><span className="cv-onda" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ height: 6 + ((i * 7) % 13) }} />)}</span><small>{mmss(f.dur ?? 0)}</small></button>}
             <textarea className="cv-texto" value={f.texto} rows={Math.min(6, Math.max(1, Math.ceil(f.texto.length / 34)))}
@@ -163,13 +164,20 @@ export function ConversaAmbiente({ amb, fotos, trocar, guardarAudio, ouvir, bota
               onChange={(e) => mudarFala({ ...f, texto: e.target.value })} aria-label={f.tipo === 'audio' ? 'Texto do áudio' : 'Texto'} />
             <button type="button" className="cv-x" onClick={() => tirarFala(f)} aria-label="Apagar"><Icone n="lixo" t={14} /></button>
           </div>
-        ) : m && (
-          <div key={m.id} className="cv-bal foto">
-            <VerMidia media={m} remoto={m.drive ? urlFotoDrive(m.drive) : undefined} />
-            <button type="button" className="cv-x" onClick={() => tirarFoto(m)} aria-label="Tirar foto"><Icone n="lixo" t={14} /></button>
-          </div>
-        ))}
+        ) : null)}
       </div>
+      {fotos.length > 0 && (
+        <div className="cv-galeria" aria-label={`Fotos de ${amb.name}`}>
+          <small>{fotos.length} {fotos.length === 1 ? 'foto' : 'fotos'}</small>
+          <div className="cv-grade">
+            {fotos.map((m, i) => <FotoMini key={m.id} m={m} abrir={() => setAberta(i)} />)}
+          </div>
+        </div>
+      )}
+      {aberta != null && fotos[aberta] && (
+        <FotoGrande fotos={fotos} i={aberta} ir={setAberta} fechar={() => setAberta(null)}
+          apagar={(m) => { setAberta(null); tirarFoto(m) }} />
+      )}
       {escrevendo && (
         <div className="cv-escrever">
           <textarea autoFocus value={rascunho} onChange={(e) => setRascunho(e.target.value)} placeholder={`Detalhe ${amb.name}: o que está bom, o que está ruim…`} />
@@ -189,5 +197,45 @@ export function ConversaAmbiente({ amb, fotos, trocar, guardarAudio, ouvir, bota
         <button type="button" className="cv-bt" onClick={() => setEscrevendo(true)}><Icone n="lapis" t={18} />Escrever</button>
       </div>
     </div>
+  )
+}
+
+/** Miniatura quadrada da galeria do ambiente (sem nome de arquivo). Toque abre a foto grande. */
+function FotoMini({ m, abrir }: { m: Midia; abrir: () => void }) {
+  const { url, falha } = useUrlMidia(m, m.drive ? urlFotoDrive(m.drive) : undefined)
+  return (
+    <button type="button" className="cv-mini" onClick={abrir} aria-label="Ver a foto">
+      {url ? <img src={url} alt="" loading="lazy" /> : <span>{falha ? 'Sem foto' : '…'}</span>}
+    </button>
+  )
+}
+
+/** Foto em tela cheia: passar para os lados, apagar e fechar. */
+function FotoGrande({ fotos, i, ir, fechar, apagar }: { fotos: Midia[]; i: number; ir: (i: number) => void; fechar: () => void; apagar: (m: Midia) => void }) {
+  const m = fotos[i]
+  const { url } = useUrlMidia(m, m.drive ? urlFotoDrive(m.drive) : undefined)
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') fechar(); if (e.key === 'ArrowLeft' && i > 0) ir(i - 1); if (e.key === 'ArrowRight' && i < fotos.length - 1) ir(i + 1) }
+    window.addEventListener('keydown', tecla); return () => window.removeEventListener('keydown', tecla)
+  }, [i, fotos.length])
+  const x0 = useRef<number | null>(null)
+  return createPortal(
+    <div className="cv-tela" role="dialog" aria-modal="true" aria-label="Foto"
+      onTouchStart={(e) => { x0.current = e.touches[0].clientX }}
+      onTouchEnd={(e) => { if (x0.current == null) return; const d = e.changedTouches[0].clientX - x0.current; x0.current = null; if (d > 50 && i > 0) ir(i - 1); if (d < -50 && i < fotos.length - 1) ir(i + 1) }}>
+      <header>
+        <span>{i + 1} de {fotos.length}</span>
+        <button type="button" onClick={() => { if (confirm('Apagar esta foto?')) apagar(m) }}><Icone n="lixo" t={16} />Apagar</button>
+        <button type="button" onClick={fechar}>Fechar</button>
+      </header>
+      <div className="cv-tela-foto">{url ? <img src={url} alt="Foto do ambiente" /> : <span>Carregando…</span>}</div>
+      {fotos.length > 1 && (
+        <nav>
+          <button type="button" disabled={i === 0} onClick={() => ir(i - 1)} aria-label="Foto anterior"><Icone n="volta" t={22} /></button>
+          <button type="button" disabled={i === fotos.length - 1} onClick={() => ir(i + 1)} aria-label="Próxima foto"><Icone n="seta" t={22} /></button>
+        </nav>
+      )}
+    </div>,
+    document.body,
   )
 }

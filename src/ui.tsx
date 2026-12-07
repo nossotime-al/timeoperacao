@@ -12,7 +12,8 @@ export function Selo({ value }: { value: string }) {
 }
 
 /** Foto: primeiro deste aparelho; se não estiver aqui, do Google Drive (remoto). */
-export function VerMidia({ media, remoto }: { media: Midia; remoto?: string }) {
+/** Endereço (URL) da foto: do aparelho ou, se não estiver nele, do Drive. */
+export function useUrlMidia(media: Midia, remoto?: string) {
   const [url, setUrl] = useState('')
   const [falha, setFalha] = useState(false)
   useEffect(() => {
@@ -26,6 +27,11 @@ export function VerMidia({ media, remoto }: { media: Midia; remoto?: string }) {
     })()
     return () => { vivo = false; if (objeto) URL.revokeObjectURL(objeto) }
   }, [media.id, remoto])
+  return { url, falha }
+}
+
+export function VerMidia({ media, remoto }: { media: Midia; remoto?: string }) {
+  const { url, falha } = useUrlMidia(media, remoto)
   return (
     <figure>
       {url ? <img src={url} alt={media.caption || media.name} />
