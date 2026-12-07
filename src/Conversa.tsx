@@ -51,7 +51,7 @@ const diag = () => {
   const n = navigator as Navigator & { mediaDevices?: MediaDevices }
   const ua = navigator.userAgent.match(/(CriOS|FxiOS|EdgiOS|Version)\/[\d.]+/)?.[0] ?? ''
   const ios = navigator.userAgent.match(/OS (\d+)_/)?.[1] ?? ''
-  return `md${n.mediaDevices ? 1 : 0}gu${typeof n.mediaDevices?.getUserMedia === "function" ? 1 : 0}mr${typeof MediaRecorder !== 'undefined' ? 1 : 0}sc${window.isSecureContext ? 1 : 0}tp${window.top === window ? 1 : 0} ${ua} ios${ios}`
+  return `md${n.mediaDevices ? 1 : 0}gu${typeof n.mediaDevices?.getUserMedia === "function" ? 1 : 0}mr${typeof MediaRecorder !== 'undefined' ? 1 : 0}sc${window.isSecureContext ? 1 : 0}tp${window.top === window ? 1 : 0}sw${navigator.serviceWorker?.controller ? 1 : 0}st${matchMedia('(display-mode: standalone)').matches ? 1 : 0} ${ua} ios${ios}`
 }
 
 function gravarMR(stream: MediaStream): Gravacao {

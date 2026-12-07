@@ -8,7 +8,7 @@
 <pre id="r"></pre>
 <script>
 const r = document.getElementById('r')
-const info = () => 'md' + (navigator.mediaDevices ? 1 : 0) + ' gu' + (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function' ? 1 : 0) + ' mr' + (typeof MediaRecorder !== 'undefined' ? 1 : 0) + ' sc' + (window.isSecureContext ? 1 : 0) + ' sw' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 1 : 0) + '\n' + navigator.userAgent
+const info = () => 'md' + (navigator.mediaDevices ? 1 : 0) + ' gu' + (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function' ? 1 : 0) + ' mr' + (typeof MediaRecorder !== 'undefined' ? 1 : 0) + ' sc' + (window.isSecureContext ? 1 : 0) + ' sw' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 1 : 0) + ' st' + (matchMedia('(display-mode: standalone)').matches ? 1 : 0) + '\n' + navigator.userAgent
 r.textContent = info()
 document.getElementById('b').onclick = async () => {
   try {
