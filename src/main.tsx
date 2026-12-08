@@ -15,6 +15,7 @@ import './premium.css'
 import './operacao.css'
 import './foco.css'
 import './insp-nova.css'
+import './estilos.css'
 
 registrarAplicativo()
 aplicarTema()

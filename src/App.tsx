@@ -6,7 +6,7 @@ import { Icone, Mesa } from './Mesa'
 import { EscolherRegiao, FocoBarra, type Local } from './Foco'
 import { Inicio, varianteInicio } from './Inicio'
 import { InicioInspecaoNova } from './InspecaoNova'
-import { aoMudarTarefa, lerUltima, marcarRegiao, marcarUnidade, sairDaTarefa, type Funcao, type Ultima } from './lib/navegacao'
+import { aoMudarTarefa, lerUltima, marcarRegiao, marcarUnidade, sairDaTarefa, SITE_RESOLVE, type Funcao, type Ultima } from './lib/navegacao'
 import { Campo, Selo } from './ui'
 import logoNossoTime from './assets/nosso-time.svg'
 import logoNossoTimeBranco from './assets/nosso-time-branco.svg'
@@ -30,10 +30,10 @@ import escolasSemed from './data/escolas-semed.json'
 import { Acessos } from './Acessos'
 import { Entrada } from './Entrada'
 import { Formulario, faltasDaObservacao, faltasDoAmbiente, type Destino } from './Formulario'
-import { AparenciaLista, ehClassico, useClassico } from './Aparencia'
+import { AparenciaLista, ehClassico, useClassico, useModeloEstilo } from './Aparencia'
+import { InicioModelo } from './InicioModelos'
 import { Suporte } from './Suporte'
-import { Chamados, type PreChamado } from './Chamados'
-import { fotosDoAmbiente, pontoDaUnidade, modulosDe, telaInspecaoDe, ORGAO_ESCOLHE_TELA, type TelaInspecao, type Fala } from './lib/modelo'
+import { pontoDaUnidade, modulosDe, telaInspecaoDe, ORGAO_ESCOLHE_TELA, type TelaInspecao, type Fala } from './lib/modelo'
 import { Instalar } from './Instalar'
 import { Painel, type SecaoPainel } from './Painel'
 import { usarFixados } from './Fixados'
@@ -53,7 +53,6 @@ import { formulariosDaArea, type ModeloFormulario } from './lib/formulariosCatal
 import { registrarPush } from './lib/push'
 import { ligarPresenca } from './lib/presenca'
 import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/marcaApp'
-import { abrirComPasse } from './lib/passe'
 import { ColetarAssinatura } from './Assinatura'
 import { Roteiro } from './Roteiro'
 import { avaliarComIA, enderecoAudio, guardarAudioNaNuvem, type NotaIA } from './lib/iaVistoria'
@@ -178,14 +177,19 @@ export default function App() {
   const versao = useRef(0)
   const fila = useRef<Promise<void>>(Promise.resolve())
   const [faltas, setFaltas] = useState<string[]>([])
-  const [preChamado, setPreChamado] = useState<PreChamado | null>(null)
 
   const admin = !DEMO && perfil?.role === 'adm_operacao' && perfil.approved
   // cada pessoa só vê os módulos que tem (Inspeção / Abrir chamado / Resolver chamados); o ADM vê tudo
-  const mods = DEMO ? DEMO_MODS : modulosDe(perfil)
+  // dono 07/12: resolver chamados saiu do Time em Campo (agora no Time Resolve, timeresolve.site); o acesso guardado não muda
+  const modsReal = DEMO ? DEMO_MODS : modulosDe(perfil)
+  // dono 07/12 (depois): ABRIR chamado também saiu; Time em Campo = vistorias, formulários e relatórios
+  const mods = { ...modsReal, abrir: false, resolver: false }
+  const resolveFora = modsReal.abrir || modsReal.resolver
   const soChamados = !mods.inspecao && (mods.abrir || mods.resolver)
   // quem não faz inspeção fica só na Mesa (Abrir/Resolver) e em Chamados
   const classico = useClassico()
+  // estilo do app 1 a 4 (07/12): Início e vistoria com as telas novas
+  const modeloEstilo = useModeloEstilo()
   // Clássico (modelo anterior): quem só mexe com chamados vai direto para Chamados, como antes; nos outros, para a Mesa
   useEffect(() => {
     const destino: Tela = classico ? 'chamados' : 'mesa'
@@ -259,18 +263,7 @@ export default function App() {
   // brasão do cabeçalho (config/logo_url), com a logo do Nosso Time quando vazio
   const [suspenso, setSuspenso] = useState(false)
   const [marcaNome, setMarcaNome] = useState('')
-  // Mudar Plataforma: se a pessoa também está no Nosso Time, mostra o atalho
-  const [outraPlataforma, setOutraPlataforma] = useState('')
-  useEffect(() => {
-    if (DEMO || !sessao || !perfil?.id) { setOutraPlataforma(''); return }
-    void (async () => {
-      const m = await get(ref(db, `nossotime_orgaos/${perfil.id}`)).catch(() => null)
-      const mapa = (m?.val() ?? {}) as Record<string, Record<string, boolean>>
-      for (const [inst, orgs] of Object.entries(mapa)) for (const [org, ok] of Object.entries(orgs)) if (ok) return setOutraPlataforma(`https://nossotime.site/?inst=${inst}&org=${org}&de=op`)
-      const v = await get(ref(db, `instituicoes/prefeitura-maceio/orgaos/${ORGAO}/membros/${perfil.id}/ativo`)).catch(() => null)
-      setOutraPlataforma(v?.val() === true ? `https://nossotime.site/?inst=prefeitura-maceio&org=${ORGAO}&de=op` : '')
-    })()
-  }, [sessao, perfil?.id])
+  // dono 07/12: o atalho "Ir para o Nosso Time" saiu do menu
   useEffect(() => {
     if (sessao && !DEMO) void get(no('config')).then((s) => {
       const c = (s.val() ?? {}) as { logo_url?: string; suspenso?: boolean; nome?: string; cor?: string; marca_nome?: string; area?: string; ambientes?: string[] }
@@ -721,12 +714,11 @@ export default function App() {
               {!DEMO && sessao && perfil?.approved && alertas === 'default' && <button className="menu-item" onClick={() => { setMenuAberto(false); void ativarAvisos().then(() => setAlertas('granted')).catch((e: Error) => { setErro(e.message); setAlertas(Notification.permission) }) }}>🔔 Ativar alertas</button>}
               {focoAtivo && <button className="menu-item" onClick={() => { setMenuAberto(false); sairDaTarefa() }}>Voltar para a tela inicial</button>}
               {(DEMO || sessao) && <Instalar item />}
-              {outraPlataforma && <a className="menu-item" href={outraPlataforma} target="_blank" rel="noopener" onClick={(e) => { e.preventDefault(); void abrirComPasse(outraPlataforma) }}>⇄ Ir para o Nosso Time</a>}
               {!DEMO && sessao && <button className="menu-item" onClick={() => { setMenuAberto(false); setSuporteAberto(true) }}>💬 Suporte</button>}
               {!DEMO && sessao && perfil && <button className="menu-item" onClick={() => { setMenuAberto(false); setEditandoNome(true) }}>✏️ Editar meu nome</button>}
               {/* Aparência fechada por padrão: não atrapalha o menu (pedido do dono em 29/11) */}
               <details className="menu-aparencia">
-                <summary className="menu-item">Aparência</summary>
+                <summary className="menu-item">Estilo do app</summary>
                 <AparenciaLista aoEscolher={() => setMenuAberto(false)} />
               </details>
             </div>
@@ -953,11 +945,11 @@ export default function App() {
             sair={soUmForm && !formAberto ? undefined : () => setFormAberto(null)} /> :
           tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} /> :
           tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
-          usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 || meusForms.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} formularios={meusForms} abrirFormulario={setFormAberto} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length} vistorias={vistorias} uid={perfil?.id}
+          usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 || meusForms.length > 0 || resolveFora ? <Inicio resolveFora={resolveFora} nome={perfil?.name} funcoes={minhasFuncoes} formularios={meusForms} abrirFormulario={setFormAberto} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length} vistorias={vistorias} uid={perfil?.id}
             nomeOrgao={semCidade(nomeLocal || CFG.secretaria)} abrirUnidade={(u, v) => abrir(u, v)} /> : <p>Carregando…</p>) :
           tela === 'mesa' && focoAtivo ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={{ inspecao: false, abrir: focoAtivo === 'abrir', resolver: focoAtivo === 'res' }} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
           tela === 'mesa' ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={mods} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
-          tela === 'chamados' ? <Chamados perfil={perfil} unidades={unidades} pre={preChamado} limparPre={() => setPreChamado(null)} foco={focoAtivo === 'abrir' || focoAtivo === 'res' ? focoAtivo : undefined} local={nomeLocal || CFG.secretaria} /> :
+          tela === 'chamados' ? <AvisoResolve /> :
 
           tela === 'vistoria' && aberta && unidadeAberta ? (
             <Formulario nova={telaNova} v={aberta} u={unidadeAberta} ocupado={ocupado} bloqueada={bloqueada} pendente={pendente} mudar={mudar} faltas={faltas}
@@ -1043,17 +1035,17 @@ export default function App() {
                         <div className="row"><span className={'nivel ' + (r.situacao === 'Péssimo' ? 'critica' : 'alta')}>{r.situacao === 'Péssimo' ? '🔴' : '🟡'} {r.situacao}</span><strong>{r.name}</strong></div>
                         <p>{u.name} · {dataBR(v.inspected_on)}</p>
                         {descricaoDoAmbiente(v, r) && <p>{descricaoDoAmbiente(v, r)}</p>}
-                        {!DEMO && <button className="no-print" onClick={() => {
-                          const f = fotosDoAmbiente(v, r.id).find((m) => m.drive)
-                          setPreChamado({ unidade: u, ambiente: r.name, categoria: r.categoria_problema, situacao: r.situacao as 'Regular' | 'Péssimo', descricao: descricaoDoAmbiente(v, r), fotoUrl: f?.drive, inspecao_id: v.id })
-                          ir('chamados')
-                        }}>🛠️ Abrir chamado</button>}
+                        {!DEMO && <a className="no-print button" href={SITE_RESOLVE} target="_blank" rel="noopener">Abrir chamado no Time Resolve</a>}
                       </article>
                     ))}
                   </div>
                 </>
               )}
             </>
+          ) : modeloEstilo && classico ? (
+            <InicioModelo modelo={modeloEstilo} soInsp dentroDaInspecao={Boolean(focoAtivo)} nome={perfil?.name} funcoes={['insp']} unidades={unidades} rascunhos={meusRascunhos} vistorias={vistorias}
+              nomeOrgao={semCidade(nomeLocal || CFG.secretaria)} uid={perfil?.id} abrirUnidade={(u, v) => abrir(u, v)}
+              voltar={focoAtivo ? sairDaTarefa : undefined} irInspecao={() => ir('unidades')} />
           ) : telaNova ? (
             <InicioInspecaoNova
               eyebrow={`${semCidade(CFG.secretaria)} · ${CFG.vinculo}`}
@@ -1186,6 +1178,17 @@ export default function App() {
           )}
         </main>
       </div>
+    </div>
+  )
+}
+
+/** Dono 07/12: chamados (abrir e resolver) agora são no Time Resolve. Os dados continuam guardados. */
+function AvisoResolve() {
+  return (
+    <div className="panel ch-resolve-tela">
+      <h2>Chamados agora são no Time Resolve</h2>
+      <p>Abrir e resolver chamados passou para outro site. Os chamados de antes continuam guardados.</p>
+      <a className="primary" href={SITE_RESOLVE} target="_blank" rel="noopener">Abrir o Time Resolve</a>
     </div>
   )
 }

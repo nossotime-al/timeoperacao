@@ -1,3 +1,4 @@
+import { irParaResolve } from './lib/navegacao'
 import { Ajuda } from './Ajuda'
 import { AJUDA_ATALHO } from './lib/ajuda'
 import type { CSSProperties, ReactNode } from 'react'
@@ -61,7 +62,7 @@ export function InicioInspecaoNova(p: Props) {
     { ic: 'sirene', t: 'Ambientes péssimos', cor: '#d64545', n: String(p.imediatas), e: 'O que precisa ser resolvido primeiro', ir: () => p.abrirPainel('imediatas'), alerta: p.imediatas > 0 },
     { ic: 'mapa', t: 'Por região', cor: '#1a9c8c', n: String(new Set(rank.map((l) => l.unidade.district)).size) + '/' + p.distritos.length, e: 'Situação de cada região (RA)', ir: () => p.abrirPainel('distritos') },
     { ic: 'caixa', t: 'Sem vistoria', cor: '#7c5cd6', n: String(unidades.length - rank.length), e: 'Unidades que ainda não foram vistoriadas', ir: () => p.abrirPainel('sem') },
-    { ic: 'res', t: 'Chamados', cor: '#0b8fb8', n: '', e: 'Problemas abertos, em andamento e resolvidos', ir: () => p.ir('chamados') },
+    { ic: 'res', t: 'Chamados', cor: '#0b8fb8', n: '', e: 'Agora no Time Resolve (timeresolve.site)', ir: irParaResolve },
     { ic: 'doc', t: 'Relatórios', cor: '#2e9e5b', n: String(concluidas.length), e: 'Vistorias concluídas, para imprimir em PDF', ir: p.verRelatorios },
     ...(p.admin ? [
       { ic: 'pasta', t: 'Cadastro de escolas', cor: '#4f6b8a', n: String(unidades.length), e: 'Importar, editar e arquivar escolas', ir: () => p.ir('escolas') },

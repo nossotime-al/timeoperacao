@@ -2,12 +2,13 @@ import { Ajuda } from './Ajuda'
 import { useEffect, useState, type CSSProperties } from 'react'
 import type { Unidade, Vistoria } from './lib/modelo'
 import type { ModeloFormulario } from './lib/formulariosCatalogo'
-import { entrarNoLocal, type Funcao } from './lib/navegacao'
+import { entrarNoLocal, irParaResolve, type Funcao } from './lib/navegacao'
 import { ORGAO } from './lib/firebase'
 import './inicio.css'
 import './inicio-m23.css'
 import './faixa.css'
-import { InicioModelo, useModeloInicio, useModeloVistoria } from './InicioModelos'
+import { InicioModelo } from './InicioModelos'
+import { useModeloEstilo } from './Aparencia'
 
 /*
  * Tela inicial do Time em Campo. Três aparências, escolhidas em Aparência:
@@ -18,8 +19,8 @@ import { InicioModelo, useModeloInicio, useModeloVistoria } from './InicioModelo
 type Variante = 'm1' | 'm2' | 'm3'
 /** Cor de cada função na tela inicial (Modelo A aprovado em 30/11) */
 const COR_FUNCAO: Record<Funcao, string> = { insp: '#2f6fd6', abrir: '#e0712b', res: '#0b8fb8' }
-const NOME: Record<Funcao, string> = { insp: 'Inspeção', abrir: 'Abrir chamado', res: 'Resolver chamados' }
-const DICA: Record<Funcao, string> = { insp: 'Avaliar o local, ambiente por ambiente', abrir: 'Registrar um problema com foto', res: 'Fila por urgência e prazo' }
+const NOME: Record<Funcao, string> = { insp: 'Inspeção', abrir: 'Abrir chamado', res: 'Chamados' }
+const DICA: Record<Funcao, string> = { insp: 'Avaliar o local, ambiente por ambiente', abrir: 'Registrar um problema com foto', res: 'Abrir e resolver no Time Resolve (timeresolve.site)' }
 const IC: Record<Funcao, string> = {
   insp: 'M9 4h6v3H9z M15 5h3v15H6V5h3 M9 13l2 2 4-4',
   abrir: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z M12 8v8 M8 12h8',
@@ -64,6 +65,8 @@ type Props = {
   formularios?: ModeloFormulario[]; abrirFormulario?: (id: string) => void
   /** 07/12: para as telas novas de Início e de vistoria (A a D) */
   vistorias?: Vistoria[]; uid?: string
+  /** tinha "Resolver chamados": agora é no Time Resolve (link) */
+  resolveFora?: boolean
 }
 
 function CartoesFormularios({ p }: { p: Props }) {
@@ -81,17 +84,20 @@ function CartoesFormularios({ p }: { p: Props }) {
   )
 }
 
-export function Inicio(p: Props) {
+export function Inicio(p0: Props) {
+  // resolver: só o atalho para o Time Resolve
+  const p: Props = { ...p0, funcoes: [...p0.funcoes.filter((f) => f === 'insp'), ...(p0.resolveFora ? ['res' as Funcao] : [])] }
   const v = useVariante()
   const [tela, setTela] = useState<'inicio' | 'insp'>('inicio')
   useEffect(() => { const f = () => setTela('inicio'); addEventListener('ir-tela-inicial', f); return () => removeEventListener('ir-tela-inicial', f) }, [])
   const ativas = p.unidades.filter((u) => !u.arquivada)
   const retomar = p.rascunhos[0]
   const retomarUnidade = retomar && ativas.find((u) => u.id === retomar.unit_id)
-  const continuar = () => { if (retomarUnidade) { entrarNoLocal('insp', ORGAO, retomarUnidade.id); p.abrirUnidade(retomarUnidade, retomar) } }
-  const abrirFuncao = (f: Funcao) => (f === 'insp' ? setTela('insp') : entrarNoLocal(f, ORGAO))
-  const modeloInicio = useModeloInicio()
-  const modeloVistoria = useModeloVistoria()
+  const continuar = () => { if (retomarUnidade) { entrarNoLocal('insp', ORGAO, retomarUnidade.id); setTimeout(() => p.abrirUnidade(retomarUnidade, retomar), 60) } }
+  const abrirFuncao = (f: Funcao) => (f === 'insp' ? setTela('insp') : f === 'res' ? irParaResolve() : entrarNoLocal(f, ORGAO))
+  // estilo do app (Aparência): 1 a 4 trazem as telas novas; 5 a 8, as de antes
+  const modeloInicio = useModeloEstilo()
+  const modeloVistoria = modeloInicio
   const base = { nome: p.nome, funcoes: p.funcoes, unidades: p.unidades, rascunhos: p.rascunhos, vistorias: p.vistorias ?? p.rascunhos, nomeOrgao: p.nomeOrgao, uid: p.uid, abrirUnidade: p.abrirUnidade, formularios: p.formularios, abrirFormulario: p.abrirFormulario }
 
   // ---------- lista de escolas (Inspeção) ----------
