@@ -61,12 +61,17 @@ export function trocarTermos(t: string): string {
 }
 
 const ATRIBUTOS = ['placeholder', 'title', 'aria-label', 'alt']
+/** Aba de baixo: "Unidades de saúde"/"Prédios públicos" não cabem no celular, então usa "Unidades"/"Prédios" (SEMED segue com "Escolas").
+ *  Vale também quando a aba inteira entra na tela de uma vez (antes só valia quando o texto mudava, e aparecia "rédios público"). */
+function trocarTexto(no: Node, v: string): string {
+  const naBarra = no.parentElement?.closest('nav[aria-label="Navegação principal"]')
+  if (naBarra && area !== 'educacao' && /^\s*(Escolas|Prédios públicos|Unidades de saúde)\s*$/.test(v)) return v.replace(/Escolas|Prédios públicos|Unidades de saúde/, area === 'infraestrutura' ? 'Prédios' : 'Unidades')
+  return trocarTermos(v)
+}
 function trocarEm(raiz: Node) {
   if (raiz.nodeType === Node.TEXT_NODE) {
     const v = raiz.nodeValue ?? ''
-    // Aba de baixo: "Unidades de saúde" não cabe no celular, então usa "Unidades" (SEMED segue com "Escolas")
-    const naBarra = raiz.parentElement?.closest('nav[aria-label="Navegação principal"]')
-    const n = naBarra && area !== 'educacao' && v.trim() === 'Escolas' ? v.replace('Escolas', area === 'infraestrutura' ? 'Prédios' : 'Unidades') : trocarTermos(v)
+    const n = trocarTexto(raiz, v)
     if (n !== v) raiz.nodeValue = n
     return
   }
@@ -80,7 +85,7 @@ function trocarEm(raiz: Node) {
     if (no.nodeType === Node.TEXT_NODE) {
       if (no.parentElement?.closest('textarea,[contenteditable="true"]')) continue
       const v = no.nodeValue ?? ''
-      const n = trocarTermos(v)
+      const n = trocarTexto(no, v)
       if (n !== v) no.nodeValue = n
     } else for (const a of ATRIBUTOS) {
       const el = no as Element, v = el.getAttribute(a)

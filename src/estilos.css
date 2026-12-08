@@ -137,3 +137,13 @@
 :root[data-estilo]:is([data-estilo=N]) :is(.fb-hero,.ch-fb-hero,.rz-fb-hero) :is(.fb-resumo>span,.rz-numeros>button):where(:not(.im *, .ent *)){background:var(--card);border-color:var(--line)}
 :root:is([data-estilo=V],[data-estilo=E]) .foco-barra{background:var(--hd);color:var(--hdx)}
 :root:is([data-estilo=V],[data-estilo=E]) .foco-barra :is(b,small,span,strong,p):where(:not(.im *, .ent *)){color:var(--hdx)}
+
+/* Contraste (dono 08/12: "as cores estão sobrevalendo a escrita"): no topo colorido da inspeção, o texto
+   (secretaria, explicação, "Nova vistoria", números) fica claro em todos os estilos; as cores do estilo não mudam */
+:root[data-estilo]:not([data-estilo=""]) .insp-nova :is(.nv-topo,.nv-topo-form) :is(p,small,b,strong,h1,h2,span,em):where(:not(.im *, .ent *)){color:var(--hdx)}
+:root[data-estilo]:not([data-estilo=""]) .insp-nova .nv-topo .nv-eyebrow{opacity:.92}
+:root[data-estilo]:not([data-estilo=""]) .insp-nova .nv-topo .nv-sub{opacity:.95}
+:root[data-estilo]:not([data-estilo=""]) .insp-nova.fb .nv-topo+.nv-bloco>:is(.nv-rot,.nv-dica),:root[data-estilo]:not([data-estilo=""]) .insp-nova.fb .nv-topo+.nv-bloco>.nv-rot small{color:var(--hdx)}
+/* balão de ajuda (?): texto claro no fundo escuro em todos os estilos */
+:root[data-estilo]:not([data-estilo=""]) .aj-balao p{color:#eef3fb}
+:root[data-estilo]:not([data-estilo=""]) .aj-balao .aj-ok{background:linear-gradient(135deg,#2563eb,#4fb3f2);color:#fff;border:0}

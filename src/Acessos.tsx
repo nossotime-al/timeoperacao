@@ -3,16 +3,19 @@ import { useEffect, useState } from 'react'
 import { carregarLixeira, carregarUsuarios, mudarUsuario, restaurarDaLixeira, type NaLixeira } from './lib/armazenamento'
 import { apagarConvite, carregarConvites, conviteValido, criarConvite, redefinirSenha, revogarConvite, type Convite } from './lib/acesso'
 import { traduzirErro, ORGAO } from './lib/firebase'
+import { RESOLVE } from './lib/app'
 import { MODULOS, modulosDe, nomeModulos, papelDosModulos, PAPEIS, ORGAO_ESCOLHE_TELA, TELAS_INSPECAO, telaInspecaoDe, type Modulos, type Papel, type Perfil, type TelaInspecao } from './lib/modelo'
 
 const nomePapel = (p: Papel) => PAPEIS.find((x) => x.p === p)?.t ?? p
-const nomeConvite = (c: Convite) => (c.role === 'adm_operacao' ? nomePapel(c.role) : nomeModulos(modulosDe(c)))
+const nomeConvite = (c: Convite) => (c.role === 'adm_operacao' ? nomePapel(c.role) : RESOLVE ? nomeModulos(modulosDe(c)) : (modulosDe(c).inspecao ? 'Inspeção' : 'Sem inspeção'))
+/** Dono 08/12: o Time em Campo não tem chamado nenhum (abrir e resolver ficam só no Time Resolve). O acesso guardado da pessoa não muda. */
+const MODULOS_APP = RESOLVE ? MODULOS : MODULOS.filter((x) => x.m === 'inspecao')
 
 /** As 3 permissões em botões grandes de liga/desliga (pode marcar 1, 2 ou as 3). */
 function EscolherModulos({ valor, mudar, desligado }: { valor: Modulos; mudar: (m: Modulos) => void; desligado?: boolean }) {
   return (
     <div className="modulos-escolha" role="group" aria-label="Módulos">
-      {MODULOS.map((x) => (
+      {MODULOS_APP.map((x) => (
         <button key={x.m} type="button" disabled={desligado} aria-pressed={Boolean(valor[x.m])} className={'modulo-tg' + (valor[x.m] ? ' on' : '')}
           onClick={() => mudar({ ...valor, [x.m]: !valor[x.m] })}>
           <span>{valor[x.m] ? '☑️' : '⬜'} {x.ic} <b>{x.t}</b></span><small>{x.d}</small>
@@ -78,7 +81,7 @@ export function Acessos({ euId, logoAtual }: { euId: string; logoAtual: string }
             <option value={48}>48 horas</option><option value={72}>72 horas</option>
           </select></label>
         </div>
-        {papel === 'equipe' && <><p className="rot">O que essa pessoa vai usar? (pode marcar mais de um)</p><EscolherModulos valor={mods} mudar={setMods} /></>}
+        {papel === 'equipe' && <><p className="rot">{RESOLVE ? 'O que essa pessoa vai usar? (pode marcar mais de um)' : 'O que essa pessoa vai usar?'}</p><EscolherModulos valor={mods} mudar={setMods} /></>}
         {escolheTela && (papel === 'adm_operacao' || mods.inspecao) && <><p className="rot">Tela de inspeção que essa pessoa vai ver</p><EscolherTela valor={tela} mudar={setTela} /></>}
         <button className="primary" disabled={ocupado || (papel === 'equipe' && !Object.values(mods).some(Boolean))} onClick={() => void executar(async () => {
           const t = escolheTela && (papel === 'adm_operacao' || mods.inspecao) ? tela : undefined
