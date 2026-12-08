@@ -23,7 +23,6 @@ import {
   aoMudarSessao, sair as sairDaConta, salvarMeuNome,
 } from './lib/armazenamento'
 import { db, no, ORGAO, DEMO_MODS } from './lib/firebase'
-import { Unidades } from './Unidades'
 import { ativarAvisos, avisosSuportados, vigiarInspecoes } from './lib/pwa'
 import { carimbarComDados, localizacao } from './lib/imagem'
 import { Chegada, type DadosChegada } from './Chegada'
@@ -138,7 +137,7 @@ export default function App() {
   useEffect(() => {
     // Time Resolve (timeresolve.site): só chamados; qualquer outra tela volta para Chamados
     if (RESOLVE) { if (tela !== 'chamados' && tela !== 'acessos') { location.hash = 'chamados'; setTela('chamados') } return }
-    if (tela === 'chamados' || tela === 'painel' || tela === 'roteiro') { location.hash = 'inicio'; setTela('inicio') }
+    if (tela === 'chamados' || tela === 'painel' || tela === 'roteiro' || tela === 'escolas') { location.hash = 'inicio'; setTela('inicio') }
   }, [tela])
   const [secaoPainel, setSecaoPainel] = useState<SecaoPainel>('ranking')
   const fixados = usarFixados(perfil?.id)
@@ -832,8 +831,8 @@ export default function App() {
               // dono 08/12: Time em Campo é só coleta; Painel e Roteiro saíram da barra
               { id: 'relatorios', ic: <Icone n="doc" t={20} />, t: 'Relatórios', ir: () => { setRelatorioId(''); ir('relatorios') } },
             ] : []),
+            // dono 08/12: cadastro de escolas/prédios públicos saiu do Time em Campo
             ...(admin ? [
-              { id: 'escolas', ic: <Icone n="pasta" t={20} />, t: 'Cadastro de escolas', ir: () => ir('escolas') },
               { id: 'acessos', ic: <Icone n="pessoas" t={20} />, t: 'Acessos', ir: () => ir('acessos') },
             ] : []),
           ] : [
@@ -846,8 +845,8 @@ export default function App() {
             ...(mods.inspecao ? [
               { id: 'relatorios', ic: <Icone n="doc" t={20} />, t: 'Relatórios', ir: () => { setRelatorioId(''); ir('relatorios') } },
             ] : []),
+            // dono 08/12: cadastro de escolas/prédios públicos saiu do Time em Campo
             ...(admin ? [
-              { id: 'escolas', ic: <Icone n="pasta" t={20} />, t: 'Cadastro de escolas', ir: () => ir('escolas') },
               { id: 'acessos', ic: <Icone n="pessoas" t={20} />, t: 'Acessos', ir: () => ir('acessos') },
             ] : []),
           ]
@@ -951,7 +950,6 @@ export default function App() {
           {formAtual && tela !== 'acessos' && tela !== 'escolas' ? <FormularioTela f={formAtual} outros={meusForms} trocar={setFormAberto} perfil={perfil} unidades={unidades}
             sair={soUmForm && !formAberto ? undefined : () => setFormAberto(null)} /> :
           tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} /> :
-          tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
           usaFoco && !focoAtivo && RESOLVE ? <EntradaResolve perfil={perfil} funcoes={minhasFuncoes} nomeOrgao={semCidade(nomeLocal || CFG.secretaria)} /> :
           RESOLVE ? <Chamados perfil={perfil} unidades={unidades} pre={null} limparPre={() => undefined} foco={focoAtivo === 'abrir' || focoAtivo === 'res' ? focoAtivo : undefined} local={nomeLocal || CFG.secretaria} /> :
           usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 || meusForms.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} formularios={meusForms} abrirFormulario={setFormAberto} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length} vistorias={vistorias} uid={perfil?.id}
@@ -1134,7 +1132,6 @@ export default function App() {
                 <Atalho ic="🗺️" t="Por região" n={String(new Set(rank.map((l) => l.unidade.district)).size) + '/' + distritos.length} e="Situação de cada região (RA)" onClick={() => abrirPainel('distritos')} />
                 <Atalho ic="📭" t="Sem vistoria" n={String(unidades.length - rank.length)} e="Unidades que ainda não foram vistoriadas" onClick={() => abrirPainel('sem')} />
                 <Atalho ic="📄" t="Relatórios" n={String(concluidas.length)} e="Vistorias concluídas, para imprimir em PDF" onClick={() => { setRelatorioId(''); ir('relatorios') }} />
-                {admin && <Atalho ic="🗂️" t="Cadastro de escolas" n={String(unidades.length)} e="Importar, editar e arquivar escolas" onClick={() => ir('escolas')} />}
                 {admin && <Atalho ic="👥" t="Acessos" n="" e="Convites e perfis da equipe" onClick={() => ir('acessos')} />}
               </div>
               {porRegiao && !distrito ? (

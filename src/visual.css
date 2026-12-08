@@ -318,7 +318,8 @@ nav .so-celular{display:none}
 @media (width<=650px){
   nav .so-largo{display:none}
   nav .so-celular{display:flex}
-  nav button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* nome da aba inteiro (dono 08/12): quebra em 2 linhas em vez de cortar */
+  nav button{min-width:0;overflow:visible;white-space:normal;text-align:center;line-height:1.12;overflow-wrap:normal;word-break:normal;hyphens:none}
 }
 /* Revisão de botões: menos botões à vista e áreas de toque maiores */
 .mais-menu{position:relative}

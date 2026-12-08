@@ -63,7 +63,6 @@ export function InicioInspecaoNova(p: Props) {
     { ic: 'caixa', t: 'Sem vistoria', cor: '#7c5cd6', n: String(unidades.length - rank.length), e: 'Unidades que ainda não foram vistoriadas', ir: () => p.abrirPainel('sem') },
     { ic: 'doc', t: 'Relatórios', cor: '#2e9e5b', n: String(concluidas.length), e: 'Vistorias concluídas, para imprimir em PDF', ir: p.verRelatorios },
     ...(p.admin ? [
-      { ic: 'pasta', t: 'Cadastro de escolas', cor: '#4f6b8a', n: String(unidades.length), e: 'Importar, editar e arquivar escolas', ir: () => p.ir('escolas') },
       { ic: 'pessoas', t: 'Acessos', cor: '#5b5fc7', n: '', e: 'Convites e perfis da equipe', ir: () => p.ir('acessos') },
     ] : []),
   ]
