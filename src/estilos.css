@@ -127,3 +127,13 @@
 :root[data-estilo]:not([data-estilo=""]) .fq-link{background:none!important;color:var(--ac)!important;border:0!important}
 :root[data-estilo]:not([data-estilo=""]) .fq-bt.p:disabled{opacity:.5}
 :root[data-estilo]:not([data-estilo=""]) header button.ir-inicio{background:transparent!important;border:0!important;box-shadow:none!important}
+
+/* Time Resolve (dono 08/12): no topo colorido de Abrir/Resolver chamados o texto e os números ficam claros,
+   e a barra da tarefa (ABRIR CHAMADO · Trocar) usa a cor do estilo */
+:root[data-estilo]:not([data-estilo=""]) :is(.fb-hero,.ch-fb-hero,.rz-fb-hero) :is(h2,h2 b,p,small):where(:not(.im *, .ent *)){color:var(--hdx)}
+:root[data-estilo]:not([data-estilo=""]) :is(.fb-hero,.ch-fb-hero,.rz-fb-hero) p:where(:not(.im *, .ent *)){opacity:.88}
+:root[data-estilo]:not([data-estilo=""]) :is(.fb-hero,.ch-fb-hero,.rz-fb-hero) :is(.fb-resumo>span,.rz-numeros>button):where(:not(.im *, .ent *)){background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:var(--hdx);box-shadow:none}
+:root[data-estilo]:not([data-estilo=""]) :is(.fb-hero,.ch-fb-hero,.rz-fb-hero) :is(.fb-resumo>span,.rz-numeros>button) :is(b,small,span):where(:not(.im *, .ent *)){color:var(--hdx)}
+:root[data-estilo]:is([data-estilo=N]) :is(.fb-hero,.ch-fb-hero,.rz-fb-hero) :is(.fb-resumo>span,.rz-numeros>button):where(:not(.im *, .ent *)){background:var(--card);border-color:var(--line)}
+:root:is([data-estilo=V],[data-estilo=E]) .foco-barra{background:var(--hd);color:var(--hdx)}
+:root:is([data-estilo=V],[data-estilo=E]) .foco-barra :is(b,small,span,strong,p):where(:not(.im *, .ent *)){color:var(--hdx)}

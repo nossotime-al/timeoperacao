@@ -8,6 +8,7 @@ import { AMBIENTES_SUGERIDOS, CATEGORIAS_PROBLEMA, modulosDe, semAcento, type Pe
 import { carregarUsuarios } from './lib/armazenamento'
 import { carimbarComDados, localizacao } from './lib/imagem'
 import { DEMO, DEMO_MODS, traduzirErro } from './lib/firebase'
+import { RESOLVE } from './lib/app'
 import { definirNumeros } from './Atualizar'
 import { Resolucao } from './Resolucao'
 import { Icone } from './Mesa'
@@ -226,7 +227,7 @@ function EditarChamado({ c, fechar }: { c: Chamado; fechar: (msg?: string) => vo
   )
 }
 
-const RESOLVER_SAIU: boolean = true
+const RESOLVER_SAIU: boolean = !RESOLVE
 export function Cartao({ c, perfil, admin, equipe, aviso }: { c: Chamado; perfil: Perfil | null; admin: boolean; equipe: Perfil[]; aviso: (m: string) => void }) {
   const [modo, setModo] = useState<'' | 'resolver' | 'distribuir' | 'historico' | 'editar'>('')
   // dono 07/12: resolver saiu do Time em Campo (agora no Time Resolve); aqui os chamados só são vistos
@@ -320,8 +321,8 @@ export function Chamados({ perfil, unidades, pre, limparPre, foco, local }: { pe
 
   // quem só abre chamado vê os chamados que abriu; quem resolve (e o ADM) vê a fila toda
   const modsReal = DEMO ? DEMO_MODS : modulosDe(perfil)
-  const mods = { ...modsReal, resolver: false }
-  const avisoResolve = (modsReal.resolver || admin) && <a className="panel ch-resolve" href={SITE_RESOLVE} target="_blank" rel="noopener"><b>Resolver chamados</b><small>Agora é no Time Resolve · timeresolve.site</small></a>
+  const mods = RESOLVE ? modsReal : { ...modsReal, resolver: false }
+  const avisoResolve = !RESOLVE && (modsReal.resolver || admin) && <a className="panel ch-resolve" href={SITE_RESOLVE} target="_blank" rel="noopener"><b>Resolver chamados</b><small>Agora é no Time Resolve · timeresolve.site</small></a>
   const visiveis = useMemo(() => (lista ?? []).filter((c) => mods.resolver || c.aberto_por === perfil?.id), [lista, mods.resolver, perfil?.id])
   const r = useMemo(() => resumoChamados(visiveis), [visiveis])
   if (lista) definirNumeros([

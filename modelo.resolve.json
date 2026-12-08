@@ -1,0 +1,7 @@
+{
+  "_leia": "Time Resolve (timeresolve.site): o mesmo código do Time em Campo, só com chamados. Estes valores trocam os do modelo.config.json quando o build roda com VITE_APP=resolve.",
+  "titulo": "Time Resolve · Chamados",
+  "nome_curto": "Time Resolve",
+  "site_url": "https://timeresolve.site",
+  "pacote": "timeresolve"
+}

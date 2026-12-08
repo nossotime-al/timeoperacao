@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icone, Mesa } from './Mesa'
 import { EscolherRegiao, FocoBarra, type Local } from './Foco'
 import { Inicio, varianteInicio } from './Inicio'
+import { EntradaResolve } from './EntradaResolve'
+import { Chamados } from './Chamados'
 import { InicioInspecaoNova } from './InspecaoNova'
 import { aoMudarTarefa, lerUltima, marcarRegiao, marcarUnidade, sairDaTarefa, type Funcao, type Ultima } from './lib/navegacao'
 import { Campo, Selo } from './ui'
@@ -42,6 +44,7 @@ import { compactar, problemasDaRede, ranking, resumir } from './lib/analise'
 import { DRIVE_LIGADO, carregarArquivosRelatorio, enviarAoDrive, enviarFoto, arquivosNoDrive, enviandoAgora, jaNoDrive, salvarArquivosRelatorio, type ArquivosRelatorio } from './lib/drive'
 import { gerarPdf, type ResultadoPdf } from './lib/pdf'
 import { CFG } from './config'
+import { RESOLVE, NOME_APP, APP_COMPLETO } from './lib/app'
 import { GuiaIphone, precisaGuiaIphone } from './GuiaIphone'
 import { AvisoVersao, BotaoAtualizar, definirNumeros } from './Atualizar'
 import { AvisoOffline } from './AvisoOffline'
@@ -132,7 +135,11 @@ export default function App() {
   }
   const [tela, setTela] = useState<Tela>((location.hash.slice(1) as Tela) || (ehClassico() ? 'inicio' : 'mesa'))
   // dono 08/12: Time em Campo só coleta; Chamados, Painel e Roteiro não abrem mais aqui
-  useEffect(() => { if (tela === 'chamados' || tela === 'painel' || tela === 'roteiro') { location.hash = 'inicio'; setTela('inicio') } }, [tela])
+  useEffect(() => {
+    // Time Resolve (timeresolve.site): só chamados; qualquer outra tela volta para Chamados
+    if (RESOLVE) { if (tela !== 'chamados' && tela !== 'acessos') { location.hash = 'chamados'; setTela('chamados') } return }
+    if (tela === 'chamados' || tela === 'painel' || tela === 'roteiro') { location.hash = 'inicio'; setTela('inicio') }
+  }, [tela])
   const [secaoPainel, setSecaoPainel] = useState<SecaoPainel>('ranking')
   const fixados = usarFixados(perfil?.id)
   const [executivo, setExecutivo] = useState(false)
@@ -185,7 +192,8 @@ export default function App() {
   // dono 07/12: resolver chamados saiu do Time em Campo (agora no Time Resolve, timeresolve.site); o acesso guardado não muda
   const modsReal = DEMO ? DEMO_MODS : modulosDe(perfil)
   // dono 07/12 (depois): ABRIR chamado também saiu; Time em Campo = vistorias, formulários e relatórios
-  const mods = { ...modsReal, abrir: false, resolver: false }
+  // Time Resolve: o contrário (só abrir e resolver chamados, sem inspeção)
+  const mods = RESOLVE ? { ...modsReal, inspecao: false } : { ...modsReal, abrir: false, resolver: false }
   const soChamados = !mods.inspecao && (mods.abrir || mods.resolver)
   // quem não faz inspeção fica só na Mesa (Abrir/Resolver) e em Chamados
   const classico = useClassico()
@@ -204,7 +212,8 @@ export default function App() {
   useEffect(() => aoMudarTarefa(setFoco), [])
   const [nomeLocal, setNomeLocal] = useState('')
   useEffect(() => { if (!DEMO && sessao && perfil?.approved) return escutarModelosProprios(setFormsProprios) }, [sessao, perfil?.id, perfil?.approved])
-  const meusForms = formulariosDaArea(areaCfg, formsProprios).filter((f) => DEMO || admin || perfil?.formularios?.[f.id] === true)
+  // Time Resolve: formulários e vistorias ficam no Time em Campo
+  const meusForms = RESOLVE ? [] : formulariosDaArea(areaCfg, formsProprios).filter((f) => DEMO || admin || perfil?.formularios?.[f.id] === true)
   const minhasFuncoes = ([mods.inspecao && 'insp', mods.abrir && 'abrir', mods.resolver && 'res'].filter(Boolean)) as Funcao[]
   // todos passam pela tela inicial de cartões, inclusive o ADM (pedido do dono em 29/11)
   const usaFoco = DEMO || Boolean(perfil?.approved)
@@ -273,7 +282,7 @@ export default function App() {
       // ícone do app = brasão do cliente, só depois do login
       const marca = c.marca_nome || nomeDaMarca(c.nome || CFG.secretaria)
       setMarcaNome(marca); setNomeLocal(c.nome || '')
-      aplicarMarcaDoCliente(marca, 'Em Campo', c.logo_url, c.cor)
+      aplicarMarcaDoCliente(marca, NOME_APP, c.logo_url, c.cor)
     }).catch(() => undefined)
     if (!sessao) voltarMarcaPadrao()
   }, [sessao, perfil?.id])
@@ -691,7 +700,7 @@ export default function App() {
         <img src={(sessao && logoUrl) || logoNossoTime} alt={sessao && logoUrl ? CFG.orgao_logo_alt : 'Nosso Time'} onError={(e) => { e.currentTarget.src = logoNossoTime }} />
         {/* Modelo B (faixa azul): marca branca "nossotime. Maceió" no topo azul */}
         <span className="marca-fb" aria-hidden="true"><img src={logoNossoTimeBranco} alt="" /><b>{marcaNome || nomeDaMarca(CFG.secretaria)}</b></span>
-        <span className="titulo-app"><b>{sessao ? CFG.secretaria : 'Em Campo'}</b><small>{sessao ? `Nosso Time ${marcaNome || nomeDaMarca(CFG.secretaria)} · Em Campo` : 'Inspeção'}</small></span>
+        <span className="titulo-app"><b>{sessao ? CFG.secretaria : NOME_APP}</b><small>{sessao ? `Nosso Time ${marcaNome || nomeDaMarca(CFG.secretaria)} · ${NOME_APP}` : (RESOLVE ? 'Chamados' : 'Inspeção')}</small></span>
       </button>
       {/* botão visível de tela inicial (pedido do dono 30/11): a marca sozinha não deixa claro que volta ao início */}
       {sessao && <button type="button" className="quiet btn-tela-inicial no-print" title="Tela inicial" aria-label="Tela inicial"
@@ -703,7 +712,7 @@ export default function App() {
       <AvisoVersao />
       {!DEMO && <AvisoOffline aoEnviar={() => void recarregar()} />}
       {guiaIos && <GuiaIphone nome={'Nosso Time ' + (marcaNome || nomeDaMarca(CFG.secretaria))} fechar={() => setGuiaIos(false)} />}
-      {suporteAberto && sessao && <Suporte fechar={() => setSuporteAberto(false)} nome={perfil?.name || perfil?.email || 'Sem nome'} app="Time em Campo" orgao={CFG.secretaria} />}
+      {suporteAberto && sessao && <Suporte fechar={() => setSuporteAberto(false)} nome={perfil?.name || perfil?.email || 'Sem nome'} app={APP_COMPLETO} orgao={CFG.secretaria} />}
       <div className="menu-conta no-print">
         <button className="quiet menu-btn" aria-expanded={menuAberto} aria-label="Menu" title="Menu" onClick={() => setMenuAberto(!menuAberto)}><svg className="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
         {menuAberto && (
@@ -943,6 +952,8 @@ export default function App() {
             sair={soUmForm && !formAberto ? undefined : () => setFormAberto(null)} /> :
           tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} /> :
           tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
+          usaFoco && !focoAtivo && RESOLVE ? <EntradaResolve perfil={perfil} funcoes={minhasFuncoes} nomeOrgao={semCidade(nomeLocal || CFG.secretaria)} /> :
+          RESOLVE ? <Chamados perfil={perfil} unidades={unidades} pre={null} limparPre={() => undefined} foco={focoAtivo === 'abrir' || focoAtivo === 'res' ? focoAtivo : undefined} local={nomeLocal || CFG.secretaria} /> :
           usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 || meusForms.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} formularios={meusForms} abrirFormulario={setFormAberto} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length} vistorias={vistorias} uid={perfil?.id}
             nomeOrgao={semCidade(nomeLocal || CFG.secretaria)} abrirUnidade={(u, v) => abrir(u, v)} /> : perfil ? <div className="panel"><h2>Nada liberado ainda</h2><p>O administrador ainda não liberou vistorias nem formulários para você.</p></div> : <p>Carregando…</p>) :
           tela === 'mesa' ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={mods} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :

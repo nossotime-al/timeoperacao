@@ -1,0 +1,40 @@
+name: Publicar Time Resolve
+# Vai no repositório nossotime-al/timeresolve (.github/workflows/publicar.yml).
+# Gera o Time Resolve a partir do código do Time em Campo (repo timeoperacao, main) com VITE_APP=resolve
+# e publica no GitHub Pages deste repositório (domínio timeresolve.site).
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [publicar]
+  schedule:
+    - cron: "17 */3 * * *"   # confere a cada 3 horas se o Time em Campo mudou
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      VITE_APP: resolve
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: nossotime-al/timeoperacao, ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: python3 scripts/aplicar_config.py
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - uses: actions/configure-pages@v5
+        with: { enablement: true }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - run: sleep 15
+      - id: deploy
+        uses: actions/deploy-pages@v4
