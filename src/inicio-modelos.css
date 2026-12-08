@@ -123,3 +123,12 @@
 .im .a-chips button{width:auto}
 .im .d-bt span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .im{min-height:calc(100vh - 110px)}
+
+/* 08/12: nada de barra vazia; botões fixos acima da barra de baixo do app */
+.c-sem-vazio{display:block;margin-top:8px;font-size:11px;opacity:.6}
+@media (max-width:899px){
+  body:has(.layout > nav) .c-fab-area{bottom:calc(84px + env(safe-area-inset-bottom))}
+  body:has(.layout > nav) .im .d-bt{bottom:calc(80px + env(safe-area-inset-bottom))}
+  body:has(.layout > nav) .b-dock{bottom:calc(80px + env(safe-area-inset-bottom))}
+  body:has(.layout > nav) .im{padding-bottom:180px}
+}

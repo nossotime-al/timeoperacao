@@ -6,7 +6,7 @@ import { Icone, Mesa } from './Mesa'
 import { EscolherRegiao, FocoBarra, type Local } from './Foco'
 import { Inicio, varianteInicio } from './Inicio'
 import { InicioInspecaoNova } from './InspecaoNova'
-import { aoMudarTarefa, lerUltima, marcarRegiao, marcarUnidade, sairDaTarefa, SITE_RESOLVE, type Funcao, type Ultima } from './lib/navegacao'
+import { aoMudarTarefa, lerUltima, marcarRegiao, marcarUnidade, sairDaTarefa, type Funcao, type Ultima } from './lib/navegacao'
 import { Campo, Selo } from './ui'
 import logoNossoTime from './assets/nosso-time.svg'
 import logoNossoTimeBranco from './assets/nosso-time-branco.svg'
@@ -131,6 +131,8 @@ export default function App() {
     void carregarHistorico(desde).then((h) => { setHistorico(h); setHistoricoAte(tudo ? 'tudo' : desde!) })
   }
   const [tela, setTela] = useState<Tela>((location.hash.slice(1) as Tela) || (ehClassico() ? 'inicio' : 'mesa'))
+  // dono 08/12: Time em Campo só coleta; Chamados, Painel e Roteiro não abrem mais aqui
+  useEffect(() => { if (tela === 'chamados' || tela === 'painel' || tela === 'roteiro') { location.hash = 'inicio'; setTela('inicio') } }, [tela])
   const [secaoPainel, setSecaoPainel] = useState<SecaoPainel>('ranking')
   const fixados = usarFixados(perfil?.id)
   const [executivo, setExecutivo] = useState(false)
@@ -184,7 +186,6 @@ export default function App() {
   const modsReal = DEMO ? DEMO_MODS : modulosDe(perfil)
   // dono 07/12 (depois): ABRIR chamado também saiu; Time em Campo = vistorias, formulários e relatórios
   const mods = { ...modsReal, abrir: false, resolver: false }
-  const resolveFora = modsReal.abrir || modsReal.resolver
   const soChamados = !mods.inspecao && (mods.abrir || mods.resolver)
   // quem não faz inspeção fica só na Mesa (Abrir/Resolver) e em Chamados
   const classico = useClassico()
@@ -716,7 +717,6 @@ export default function App() {
               {(DEMO || sessao) && <Instalar item />}
               {!DEMO && sessao && <button className="menu-item" onClick={() => { setMenuAberto(false); setSuporteAberto(true) }}>💬 Suporte</button>}
               {!DEMO && sessao && perfil && <button className="menu-item" onClick={() => { setMenuAberto(false); setEditandoNome(true) }}>✏️ Editar meu nome</button>}
-              {/* Aparência fechada por padrão: não atrapalha o menu (pedido do dono em 29/11) */}
               <details className="menu-aparencia">
                 <summary className="menu-item">Estilo do app</summary>
                 <AparenciaLista aoEscolher={() => setMenuAberto(false)} />
@@ -820,8 +820,7 @@ export default function App() {
             ] : []),
             ...(mods.abrir || mods.resolver ? [{ id: 'chamados', ic: <Icone n="res" t={20} />, t: mods.resolver && !mods.abrir ? 'Resolver' : 'Chamados', ir: () => ir('chamados') }] : []),
             ...(mods.inspecao ? [
-              { id: 'painel', ic: <Icone n="grafico" t={20} />, t: 'Painel', ir: () => ir('painel') },
-              { id: 'roteiro', ic: <Icone n="escola" t={20} />, t: 'Roteiro', ir: () => ir('roteiro') },
+              // dono 08/12: Time em Campo é só coleta; Painel e Roteiro saíram da barra
               { id: 'relatorios', ic: <Icone n="doc" t={20} />, t: 'Relatórios', ir: () => { setRelatorioId(''); ir('relatorios') } },
             ] : []),
             ...(admin ? [
@@ -836,7 +835,6 @@ export default function App() {
             ] : []),
             ...(mods.abrir || mods.resolver ? [{ id: 'chamados', ic: <Icone n="res" t={20} />, t: 'Chamados', ir: () => ir('chamados') }] : []),
             ...(mods.inspecao ? [
-              { id: 'painel', ic: <Icone n="grafico" t={20} />, t: 'Painel', ir: () => ir('painel') },
               { id: 'relatorios', ic: <Icone n="doc" t={20} />, t: 'Relatórios', ir: () => { setRelatorioId(''); ir('relatorios') } },
             ] : []),
             ...(admin ? [
@@ -945,11 +943,9 @@ export default function App() {
             sair={soUmForm && !formAberto ? undefined : () => setFormAberto(null)} /> :
           tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} /> :
           tela === 'escolas' && admin ? <Unidades aoMudar={setUnidades} /> :
-          usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 || meusForms.length > 0 || resolveFora ? <Inicio resolveFora={resolveFora} nome={perfil?.name} funcoes={minhasFuncoes} formularios={meusForms} abrirFormulario={setFormAberto} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length} vistorias={vistorias} uid={perfil?.id}
-            nomeOrgao={semCidade(nomeLocal || CFG.secretaria)} abrirUnidade={(u, v) => abrir(u, v)} /> : <p>Carregando…</p>) :
-          tela === 'mesa' && focoAtivo ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={{ inspecao: false, abrir: focoAtivo === 'abrir', resolver: focoAtivo === 'res' }} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
+          usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 || meusForms.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} formularios={meusForms} abrirFormulario={setFormAberto} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length} vistorias={vistorias} uid={perfil?.id}
+            nomeOrgao={semCidade(nomeLocal || CFG.secretaria)} abrirUnidade={(u, v) => abrir(u, v)} /> : perfil ? <div className="panel"><h2>Nada liberado ainda</h2><p>O administrador ainda não liberou vistorias nem formulários para você.</p></div> : <p>Carregando…</p>) :
           tela === 'mesa' ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={mods} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
-          tela === 'chamados' ? <AvisoResolve /> :
 
           tela === 'vistoria' && aberta && unidadeAberta ? (
             <Formulario nova={telaNova} v={aberta} u={unidadeAberta} ocupado={ocupado} bloqueada={bloqueada} pendente={pendente} mudar={mudar} faltas={faltas}
@@ -1035,7 +1031,6 @@ export default function App() {
                         <div className="row"><span className={'nivel ' + (r.situacao === 'Péssimo' ? 'critica' : 'alta')}>{r.situacao === 'Péssimo' ? '🔴' : '🟡'} {r.situacao}</span><strong>{r.name}</strong></div>
                         <p>{u.name} · {dataBR(v.inspected_on)}</p>
                         {descricaoDoAmbiente(v, r) && <p>{descricaoDoAmbiente(v, r)}</p>}
-                        {!DEMO && <a className="no-print button" href={SITE_RESOLVE} target="_blank" rel="noopener">Abrir chamado no Time Resolve</a>}
                       </article>
                     ))}
                   </div>
@@ -1127,7 +1122,6 @@ export default function App() {
                 <Atalho ic="🚨" t="Ambientes péssimos" n={String(imediatas)} e="O que precisa ser resolvido primeiro" onClick={() => abrirPainel('imediatas')} alerta={imediatas > 0} />
                 <Atalho ic="🗺️" t="Por região" n={String(new Set(rank.map((l) => l.unidade.district)).size) + '/' + distritos.length} e="Situação de cada região (RA)" onClick={() => abrirPainel('distritos')} />
                 <Atalho ic="📭" t="Sem vistoria" n={String(unidades.length - rank.length)} e="Unidades que ainda não foram vistoriadas" onClick={() => abrirPainel('sem')} />
-                <Atalho ic="🛠️" t="Chamados" n="" e="Problemas abertos, em andamento e resolvidos" onClick={() => ir('chamados')} />
                 <Atalho ic="📄" t="Relatórios" n={String(concluidas.length)} e="Vistorias concluídas, para imprimir em PDF" onClick={() => { setRelatorioId(''); ir('relatorios') }} />
                 {admin && <Atalho ic="🗂️" t="Cadastro de escolas" n={String(unidades.length)} e="Importar, editar e arquivar escolas" onClick={() => ir('escolas')} />}
                 {admin && <Atalho ic="👥" t="Acessos" n="" e="Convites e perfis da equipe" onClick={() => ir('acessos')} />}
@@ -1182,13 +1176,3 @@ export default function App() {
   )
 }
 
-/** Dono 07/12: chamados (abrir e resolver) agora são no Time Resolve. Os dados continuam guardados. */
-function AvisoResolve() {
-  return (
-    <div className="panel ch-resolve-tela">
-      <h2>Chamados agora são no Time Resolve</h2>
-      <p>Abrir e resolver chamados passou para outro site. Os chamados de antes continuam guardados.</p>
-      <a className="primary" href={SITE_RESOLVE} target="_blank" rel="noopener">Abrir o Time Resolve</a>
-    </div>
-  )
-}

@@ -6,22 +6,22 @@
 .fb *{box-sizing:border-box}
 
 /* topo do app em azul quando uma tela .fb está aberta */
-.shell:has(.fb) header{background:#0a2a5c;border-bottom:0;box-shadow:none;color:#fff}
+.shell:is(:has(.fb),:has(.ent)) header{background:#0a2a5c;border-bottom:0;box-shadow:none;color:#fff}
 .marca-fb{display:none}
-.shell:has(.fb) header button.ir-inicio>img{display:none}
-.shell:has(.fb) header .marca-fb{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
-.shell:has(.fb) header .marca-fb img{width:auto;height:19px;display:block;filter:none}
-.shell:has(.fb) header .marca-fb b{font-size:16px;font-weight:600;color:#fff}
+.shell:is(:has(.fb),:has(.ent)) header button.ir-inicio>img{display:none}
+.shell:is(:has(.fb),:has(.ent)) header .marca-fb{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.shell:is(:has(.fb),:has(.ent)) header .marca-fb img{width:auto;height:19px;display:block;filter:none}
+.shell:is(:has(.fb),:has(.ent)) header .marca-fb b{font-size:16px;font-weight:600;color:#fff}
 /* barra de baixo e chave Nova|Antiga nas cores da tela */
-.shell:has(.fb) nav{background:#fff;border-top:1px solid #e1e7f0;box-shadow:0 -6px 20px -12px rgba(15,40,80,.25)}
-.shell:has(.fb) nav button{background:transparent;color:#5d6d86}
-.shell:has(.fb) nav button.active{background:transparent;color:#1f5fc4;box-shadow:inset 0 3px 0 #1f5fc4}
-.shell:has(.fb) .nv-troca button.on{background:#1f5fc4!important}
-.shell:has(.fb) header .titulo-app{border-left-color:rgba(255,255,255,.25)}
-.shell:has(.fb) header .titulo-app b{color:#fff}
-.shell:has(.fb) header .titulo-app small{color:rgba(255,255,255,.7)}
-.shell:has(.fb) header :is(.quiet,.menu-btn){background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff}
-.shell:has(.fb){background:#f3f6fb}
+.shell:is(:has(.fb),:has(.ent)) nav{background:#fff;border-top:1px solid #e1e7f0;box-shadow:0 -6px 20px -12px rgba(15,40,80,.25)}
+.shell:is(:has(.fb),:has(.ent)) nav button{background:transparent;color:#5d6d86}
+.shell:is(:has(.fb),:has(.ent)) nav button.active{background:transparent;color:#1f5fc4;box-shadow:inset 0 3px 0 #1f5fc4}
+.shell:is(:has(.fb),:has(.ent)) .nv-troca button.on{background:#1f5fc4!important}
+.shell:is(:has(.fb),:has(.ent)) header .titulo-app{border-left-color:rgba(255,255,255,.25)}
+.shell:is(:has(.fb),:has(.ent)) header .titulo-app b{color:#fff}
+.shell:is(:has(.fb),:has(.ent)) header .titulo-app small{color:rgba(255,255,255,.7)}
+.shell:is(:has(.fb),:has(.ent)) header :is(.quiet,.menu-btn){background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff}
+.shell:is(:has(.fb),:has(.ent)){background:#f3f6fb}
 
 /* ---------- tela inicial e escolha do local ---------- */
 .inicio.fb{min-height:100%;background:var(--fb-bg);color:var(--fb-tx);font-family:Inter,system-ui,sans-serif;padding-bottom:28px;-webkit-font-smoothing:antialiased;margin:-1rem -.8rem 0}
@@ -108,8 +108,8 @@ header button.btn-tela-inicial{display:inline-flex;flex-direction:column;align-i
 header button.ir-inicio{margin-right:auto}
 
 /* ---------- chamados: Abrir (só abrir) e Resolver (só resolver), 30/11 ---------- */
-.shell:has(.fb) .foco-barra{background:#0a2a5c;margin-bottom:0;padding-bottom:.4rem}
-.shell:has(.fb) .foco-barra .foco-trocar{border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.08);border-radius:11px}
+.shell:is(:has(.fb),:has(.ent)) .foco-barra{background:#0a2a5c;margin-bottom:0;padding-bottom:.4rem}
+.shell:is(:has(.fb),:has(.ent)) .foco-barra .foco-trocar{border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.08);border-radius:11px}
 .chamados.fb,.rz.fb{color:var(--fb-tx);font-family:Inter,system-ui,sans-serif}
 .fb .ch-fb-hero,.fb .rz-fb-hero{margin:0 -1rem;padding:16px 20px 74px}
 @media (min-width:651px){.fb .ch-fb-hero,.fb .rz-fb-hero{margin:0 calc(-1*clamp(1rem,3vw,2.2rem));padding-inline:clamp(1rem,3vw,2.2rem)}}
@@ -177,12 +177,12 @@ header button.ir-inicio{margin-right:auto}
 
 /* topo responsivo (pedido do dono 30/11): nada cortado em celular pequeno.
    Abaixo de 360px some o nome da cidade e fica só a marca; o botão Início vira só o ícone abaixo de 330px. */
-.shell:has(.fb) header .ir-inicio{min-width:0;flex-shrink:1}
-@media (max-width:359px){.shell:has(.fb) header .marca-fb b{display:none}}
+.shell:is(:has(.fb),:has(.ent)) header .ir-inicio{min-width:0;flex-shrink:1}
+@media (max-width:359px){.shell:is(:has(.fb),:has(.ent)) header .marca-fb b{display:none}}
 @media (max-width:329px){header button.btn-tela-inicial span{display:none}}
 @media (max-width:650px){
   .fb .ch-fb-hero,.fb .rz-fb-hero{margin-left:-.8rem;margin-right:-.8rem}
-  .shell:has(.fb) .foco-barra{margin-left:-.8rem;margin-right:-.8rem}
+  .shell:is(:has(.fb),:has(.ent)) .foco-barra{margin-left:-.8rem;margin-right:-.8rem}
 }
 
 /* Início da inspeção com cor por função (pedido do dono 30/11: mais vida, como os alertas da tela antiga) */
@@ -263,3 +263,4 @@ header button.ir-inicio{margin-right:auto}
 .meu-painel-item[draggable="true"]{cursor:grab}
 .meu-painel-item.arrastando{opacity:.5}
 .meu-painel-alca{font-size:18px;color:#8a5a12;line-height:1}
+

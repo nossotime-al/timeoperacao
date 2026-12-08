@@ -11,9 +11,9 @@ export function Prontuario({ unidade, vistorias, chamados }: { unidade: Unidade;
   return (
     <section className="prontuario">
       <h2>Prontuário · {unidade.name}<Ajuda chave="prontuario" /></h2>
-      <p className="dica">
-        {media !== null ? `Tempo médio de resposta: ${media} dia(s)` : 'Sem chamados resolvidos ainda'} · {reinc} chamado(s) com reincidência
-      </p>
+      {chamados.length > 0 && <p className="dica">
+        {media !== null ? `Tempo médio de resposta: ${media} dia(s)` : ''}{reinc ? ` · ${reinc} reincidência(s)` : ''}
+      </p>}
       <ol className="linha-tempo">
         {fatos.length === 0 && <li>Nenhum registro ainda.</li>}
         {fatos.map((f) => (
