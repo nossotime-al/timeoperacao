@@ -13,6 +13,7 @@ import { Resolucao } from './Resolucao'
 import { Icone } from './Mesa'
 import { varianteInicio } from './Inicio'
 import { BotaoRelatorio, relatorioChamados } from './RelatorioGeral'
+import { SITE_RESOLVE } from './lib/navegacao'
 
 /*
  * Tela de Chamados · Modelo B (escolhido pelo dono em 29/11): abas Abertos / Fazendo / Resolvidos,
@@ -225,9 +226,11 @@ function EditarChamado({ c, fechar }: { c: Chamado; fechar: (msg?: string) => vo
   )
 }
 
+const RESOLVER_SAIU: boolean = true
 export function Cartao({ c, perfil, admin, equipe, aviso }: { c: Chamado; perfil: Perfil | null; admin: boolean; equipe: Perfil[]; aviso: (m: string) => void }) {
   const [modo, setModo] = useState<'' | 'resolver' | 'distribuir' | 'historico' | 'editar'>('')
-  const verde = (DEMO ? DEMO_MODS.resolver : podeResolver(perfil))
+  // dono 07/12: resolver saiu do Time em Campo (agora no Time Resolve); aqui os chamados só são vistos
+  const verde = RESOLVER_SAIU ? false : (DEMO ? DEMO_MODS.resolver : podeResolver(perfil))
   const fechar = (m?: string) => { setModo(''); if (m) aviso(m) }
   const ultimaReinc = Object.values(c.reincidencias ?? {}).sort((a, b) => b.em - a.em)[0]
   return (
@@ -316,7 +319,9 @@ export function Chamados({ perfil, unidades, pre, limparPre, foco, local }: { pe
   useEffect(() => { if (pre) setNovo(true) }, [pre])
 
   // quem só abre chamado vê os chamados que abriu; quem resolve (e o ADM) vê a fila toda
-  const mods = DEMO ? DEMO_MODS : modulosDe(perfil)
+  const modsReal = DEMO ? DEMO_MODS : modulosDe(perfil)
+  const mods = { ...modsReal, resolver: false }
+  const avisoResolve = (modsReal.resolver || admin) && <a className="panel ch-resolve" href={SITE_RESOLVE} target="_blank" rel="noopener"><b>Resolver chamados</b><small>Agora é no Time Resolve · timeresolve.site</small></a>
   const visiveis = useMemo(() => (lista ?? []).filter((c) => mods.resolver || c.aberto_por === perfil?.id), [lista, mods.resolver, perfil?.id])
   const r = useMemo(() => resumoChamados(visiveis), [visiveis])
   if (lista) definirNumeros([
@@ -372,6 +377,7 @@ export function Chamados({ perfil, unidades, pre, limparPre, foco, local }: { pe
     return (
       <div className={'chamados ch-foco ch-abrir' + (faixa ? ' fb' : '')}>
         {folha}
+        {avisoResolve}
         <div className="fb-hero ch-fb-hero">
           <h2>Abrir <b>chamado</b><Ajuda chave="chamados" /></h2>
           <p>Viu um problema? Registre com foto e acompanhe aqui até ser resolvido.</p>
@@ -416,12 +422,13 @@ export function Chamados({ perfil, unidades, pre, limparPre, foco, local }: { pe
 
   return (
     <div className="chamados">
+      {avisoResolve}
       {mods.resolver && trocaVisao}
       {folha}
       <div className="ch-topo">
         <div>
           <h1>{mods.resolver && !mods.abrir ? 'Resolver chamados' : mods.resolver ? 'Chamados' : 'Meus chamados'}</h1>
-          <p className="dica">{(DEMO ? DEMO_MODS.resolver : podeResolver(perfil)) ? 'Você vê e resolve' : 'Você vê, mas não resolve'} · {r.atrasados} atrasado(s) · {r.reincidentes} reincidente(s)</p>
+          <p className="dica">Você vê os chamados (resolver é no Time Resolve) · {r.atrasados} atrasado(s) · {r.reincidentes} reincidente(s)</p>
         </div>
         <span className="row"><BotaoRelatorio gerar={(d) => relatorioChamados(visiveis, d, mods.resolver ? 'Chamados' : 'Meus chamados', perfil?.name || perfil?.email)} />
         {!novo && (mods.abrir || mods.inspecao) && <button className="primary" onClick={() => setNovo(true)}>Novo chamado</button>}</span>

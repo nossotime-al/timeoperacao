@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Situacao, Unidade, Vistoria } from './lib/modelo'
 import type { ModeloFormulario } from './lib/formulariosCatalogo'
-import { entrarNoLocal, type Funcao } from './lib/navegacao'
+import { entrarNoLocal, irParaResolve, type Funcao } from './lib/navegacao'
 import { DEMO, ORGAO } from './lib/firebase'
 import { atrasado, emAberto, ouvirChamados, type Chamado } from './lib/chamados'
 import { Ajuda } from './Ajuda'
@@ -23,19 +23,6 @@ export const MODELOS_INICIO = [
   { id: 'D', nome: 'Agenda da semana', desc: 'Noite, violeta e ciano, semana sugerida' },
 ] as const
 export type ModeloInicio = (typeof MODELOS_INICIO)[number]['id']
-
-export function lerModeloInicio(): ModeloInicio {
-  try { const m = localStorage.getItem('inicio-modelo') ?? ''; return MODELOS_INICIO.some((x) => x.id === m) ? (m as ModeloInicio) : '' } catch { return '' }
-}
-export function guardarModeloInicio(m: ModeloInicio) {
-  try { localStorage.setItem('inicio-modelo', m) } catch { /* sem armazenamento */ }
-  dispatchEvent(new Event('inicio-modelo-mudou'))
-}
-export function useModeloInicio(): ModeloInicio {
-  const [m, setM] = useState<ModeloInicio>(lerModeloInicio)
-  useEffect(() => { const f = () => setM(lerModeloInicio()); addEventListener('inicio-modelo-mudou', f); return () => removeEventListener('inicio-modelo-mudou', f) }, [])
-  return m
-}
 
 // ---------------- ícones de linha ----------------
 const I = {
@@ -92,21 +79,10 @@ export type PropsModelo = {
   irInspecao: () => void
   /** tela da vistoria (ao tocar em Inspeção): só unidades, com o botão de voltar ao Início */
   soInsp?: boolean; voltar?: () => void
+  /** já dentro da tarefa Inspeção (abas do app): abrir a unidade sem trocar de tarefa */
+  dentroDaInspecao?: boolean
 }
 
-/** Modelos da tela da vistoria (aprovados 07/12, opção separada do Início). */
-export function lerModeloVistoria(): ModeloInicio {
-  try { const m = localStorage.getItem('vistoria-modelo') ?? ''; return MODELOS_INICIO.some((x) => x.id === m) ? (m as ModeloInicio) : '' } catch { return '' }
-}
-export function guardarModeloVistoria(m: ModeloInicio) {
-  try { localStorage.setItem('vistoria-modelo', m) } catch { /* sem armazenamento */ }
-  dispatchEvent(new Event('inicio-modelo-mudou'))
-}
-export function useModeloVistoria(): ModeloInicio {
-  const [m, setM] = useState<ModeloInicio>(lerModeloVistoria)
-  useEffect(() => { const f = () => setM(lerModeloVistoria()); addEventListener('inicio-modelo-mudou', f); return () => removeEventListener('inicio-modelo-mudou', f) }, [])
-  return m
-}
 function Cab({ p, titulo, sub }: { p: PropsModelo; titulo: ReactNode; sub: ReactNode }) {
   return (
     <div className="im-cab">
@@ -155,15 +131,22 @@ function useDados(p: PropsModelo) {
 
 const pode = (p: PropsModelo, f: Funcao) => p.funcoes.includes(f) && (!p.soInsp || f === 'insp')
 const formsDe = (p: PropsModelo) => (p.soInsp ? [] : p.formularios ?? [])
-const NOME_F: Record<Funcao, string> = { insp: 'Inspeção', abrir: 'Abrir chamado', res: 'Resolver' }
+const NOME_F: Record<Funcao, string> = { insp: 'Inspeção', abrir: 'Abrir chamado', res: 'Chamados' }
 
+function entrarEAbrir(p: PropsModelo, u: Unidade, v?: Vistoria) {
+  if (p.dentroDaInspecao) { p.abrirUnidade(u, v); return }
+  entrarNoLocal('insp', ORGAO, u.id)
+  setTimeout(() => p.abrirUnidade(u, v), 60)
+}
 /** Ações que todos os modelos usam. */
 function useAcoes(p: PropsModelo) {
   return {
-    vistoriar: (u: Unidade) => { entrarNoLocal('insp', ORGAO, u.id); p.abrirUnidade(u) },
-    continuar: (u: Unidade, v: Vistoria) => { entrarNoLocal('insp', ORGAO, u.id); p.abrirUnidade(u, v) },
-    ver: (u: Unidade, v: Vistoria) => { entrarNoLocal('insp', ORGAO, u.id); p.abrirUnidade(u, v) },
-    funcao: (f: Funcao) => (f === 'insp' ? p.irInspecao() : entrarNoLocal(f, ORGAO)),
+    // já dentro da Inspeção não troca de tarefa; vindo do Início, entra na Inspeção e só depois abre a unidade
+    // (a entrada na tarefa leva à tela inicial dela; abrir depois evita voltar para a lista)
+    vistoriar: (u: Unidade) => entrarEAbrir(p, u),
+    continuar: (u: Unidade, v: Vistoria) => entrarEAbrir(p, u, v),
+    ver: (u: Unidade, v: Vistoria) => entrarEAbrir(p, u, v),
+    funcao: (f: Funcao) => (f === 'insp' ? p.irInspecao() : f === 'res' ? irParaResolve() : entrarNoLocal(f, ORGAO)),
     form: (id: string) => p.abrirFormulario?.(id),
   }
 }
@@ -211,9 +194,9 @@ function ModeloA(p: PropsModelo) {
               <span>{d.noMes.length}<small>de {d.ativas.length} no mês</small></span>
             </div>
             <div className="a-leg">
-              <span><i style={{ background: COR_SIT.boa }} />{c.boa} boas</span>
-              <span><i style={{ background: COR_SIT.regular }} />{c.regular} regulares</span>
-              <span><i style={{ background: COR_SIT.pessima }} />{c.pessima} péssimas</span>
+              <span><i style={{ background: COR_SIT.boa }} />{c.boa} {c.boa === 1 ? 'boa' : 'boas'}</span>
+              <span><i style={{ background: COR_SIT.regular }} />{c.regular} {c.regular === 1 ? 'regular' : 'regulares'}</span>
+              <span><i style={{ background: COR_SIT.pessima }} />{c.pessima} {c.pessima === 1 ? 'péssima' : 'péssimas'}</span>
               <span><i style={{ background: 'rgba(255,255,255,.3)' }} />{d.ativas.length - d.noMes.length} sem vistoria no mês</span>
             </div>
           </div>}

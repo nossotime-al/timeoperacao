@@ -514,3 +514,6 @@ header button.ir-inicio:focus-visible{outline:2px solid var(--orange);outline-of
 .rel-pares.mini figcaption { font-size:10px }
 @media (max-width:520px) { .rel-pares.mini { grid-template-columns:minmax(0,1fr) } }
 @media print { .rel-pares.mini { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+
+/* Estilo do app (07/12): amostra de cada estilo numerado */
+.amostra-estilo{width:30px;height:30px;border-radius:9px;flex:none;border:1px solid #0002}

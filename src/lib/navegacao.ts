@@ -7,6 +7,9 @@ import { ORGAO, usarOrgao } from './firebase'
  * A tela inicial (src/Inicio.tsx) chama entrarNoLocal quando a pessoa escolhe um local.
  */
 export type Funcao = 'insp' | 'abrir' | 'res'
+/** Dono 07/12: resolver chamados saiu do Time em Campo; agora é no Time Resolve (site ainda a configurar). */
+export const SITE_RESOLVE = 'https://timeresolve.site'
+export const irParaResolve = () => { window.open(SITE_RESOLVE, '_blank', 'noopener') }
 export type Ultima = { funcao: Funcao; orgao: string; unidade?: number; regiao?: string }
 
 const CHAVE = 'op-ultima'

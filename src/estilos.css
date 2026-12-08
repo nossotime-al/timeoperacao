@@ -1,0 +1,86 @@
+/* =====================================================================
+   Estilo do app 1 a 4 (dono 07/12): o app INTEIRO no mesmo estilo das telas novas.
+   html[data-estilo=A] Cockpit de campo · B Missão do dia · C Placar de campo · D Agenda da semana
+   Os estilos 5 a 8 (Clássico, Institucional, Grafite, Papel) não mudam.
+   ===================================================================== */
+:root[data-estilo=A]{--bg:#061630;--card:rgba(255,255,255,.06);--card2:#0b2148;--ink:#e8eef8;--muted:#9fb3d1;--line:rgba(255,255,255,.12);--border:rgba(255,255,255,.16);
+  --navy:#e8eef8;--blue:#3b9bff;--orange:#e8b64a;--ac:#e8b64a;--acg:linear-gradient(135deg,#f0c35c,#b98019);--acx:#1c1302;--in:rgba(255,255,255,.07);--ph:rgba(255,255,255,.05);
+  --nav-bg:#05122a;--nav-ink:#9fb3d1;--nav-active:rgba(232,182,74,.14);--fundo:radial-gradient(120% 60% at 85% 0%,#1a4a96 0,#061630 58%) fixed;--hd:#061630;--hdx:#e8eef8;--escuro:1}
+:root[data-estilo=B]{--bg:#f3f6fb;--card:#fff;--card2:#fff;--ink:#0f2236;--muted:#5b6b7d;--line:#e3e9f3;--border:#d6deeb;
+  --navy:#16337a;--blue:#2a5bd7;--orange:#ffcf5c;--ac:#2a5bd7;--acg:linear-gradient(135deg,#2a5bd7,#16337a);--acx:#fff;--in:#fff;--ph:#eef2f9;
+  --nav-bg:#fff;--nav-ink:#5b6b7d;--nav-active:#e7edf7;--fundo:#f3f6fb;--hd:linear-gradient(140deg,#16337a,#2a5bd7);--hdx:#fff;--escuro:0}
+:root[data-estilo=C]{--bg:#021a20;--card:rgba(255,255,255,.06);--card2:#06323b;--ink:#e4f6f8;--muted:#8fbfc4;--line:rgba(33,212,208,.2);--border:rgba(33,212,208,.26);
+  --navy:#e4f6f8;--blue:#21d4d0;--orange:#21d4d0;--ac:#21d4d0;--acg:linear-gradient(135deg,#21d4d0,#0e8f9c);--acx:#04232b;--in:rgba(255,255,255,.06);--ph:rgba(255,255,255,.05);
+  --nav-bg:#021418;--nav-ink:#8fbfc4;--nav-active:rgba(33,212,208,.15);--fundo:linear-gradient(180deg,#04232b,#021418) fixed;--hd:#04232b;--hdx:#e4f6f8;--escuro:1}
+:root[data-estilo=D]{--bg:#0b0b1f;--card:rgba(255,255,255,.06);--card2:#17143a;--ink:#ecebff;--muted:#b6b3d9;--line:rgba(123,108,255,.26);--border:rgba(123,108,255,.32);
+  --navy:#ecebff;--blue:#22c3ee;--orange:#7b6cff;--ac:#7b6cff;--acg:linear-gradient(135deg,#7b6cff,#22c3ee);--acx:#fff;--in:rgba(255,255,255,.06);--ph:rgba(255,255,255,.05);
+  --nav-bg:#0b0b1f;--nav-ink:#b6b3d9;--nav-active:rgba(123,108,255,.18);--fundo:radial-gradient(110% 55% at 0 0,#2b1d6e 0,#0b0b1f 55%) fixed;--hd:#0b0b1f;--hdx:#ecebff;--escuro:1}
+
+:root[data-estilo]:not([data-estilo=""]),:root[data-estilo]:not([data-estilo=""]) body{background:var(--fundo);color:var(--ink)}
+:root[data-estilo]:not([data-estilo=""]) :is(h1,h2,h3,h4,strong,b,label,.field):where(:not(.im *)){color:inherit}
+:root[data-estilo]:not([data-estilo=""]) :is(small,.dica,.unit p,.result p,.eyebrow,p):where(:not(.im *)){color:var(--muted)}
+:root[data-estilo]:not([data-estilo=""]) :is(.panel,.unit,.finding,.situacao-bloco,.galeria-item,.amb-novo,.foto-desc,.atalho,.stats>*,.kpis-painel>*,.problemas-rede article,.continuar-item,.result,.fb-card,.ch-card,article):where(:not(.im *)){
+  background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none;border-radius:18px}
+:root[data-estilo=B] :is(.panel,.unit,.finding,.situacao-bloco,.galeria-item,.amb-novo,.foto-desc,.atalho,.stats>*,.continuar-item,.result,.fb-card,article):where(:not(.im *)){box-shadow:0 8px 22px rgba(15,34,54,.08);border-color:transparent}
+:root[data-estilo]:not([data-estilo=""]) :is(button,.btn-arquivo,a.btn,a.button,label.btn,.chip-select,.btn-mapa,.resp,.menu-item):where(:not(.im *)){background:var(--card);color:var(--ink);border-color:var(--border);box-shadow:none}
+:root[data-estilo]:not([data-estilo=""]) :is(.primary,.chip.ativo,button.ativo,.resp.on,.on):where(:not(.im *)){background:var(--acg);border-color:transparent;color:var(--acx)}
+:root[data-estilo]:not([data-estilo=""]) .primary:hover:not(:disabled){background:var(--acg);filter:brightness(1.08)}
+:root[data-estilo]:not([data-estilo=""]) :is(input,select,textarea,.busca-campo):where(:not(.im *)){background:var(--in);color:var(--ink);border:1px solid var(--border);border-radius:12px}
+:root[data-estilo]:not([data-estilo=""]) :is(input,textarea):where(:not(.im *))::placeholder{color:var(--muted)}
+:root[data-estilo]:not([data-estilo=""]) select option{background:var(--card2);color:var(--ink)}
+:root[data-estilo]:not([data-estilo=""]) a{color:var(--blue)}
+:root[data-estilo]:not([data-estilo=""]) :is(.modal,.menu-painel,.aparencia-menu,.instalar-aviso>div,.rz-folha-corpo,dialog):where(:not(.im *)){background:var(--card2);color:var(--ink);border:1px solid var(--border)}
+:root[data-estilo]:not([data-estilo=""]) .aparencia-menu button.ativo{outline:2px solid var(--ac);background:var(--nav-active);color:var(--ink)}
+:root[data-estilo]:not([data-estilo=""]) .aparencia-menu :is(button,small):where(:not(.im *)){background:transparent;color:inherit}
+
+/* topo e barra de navegação */
+:root[data-estilo]:not([data-estilo=""]) header{background:var(--hd);color:var(--hdx);border-bottom:1px solid var(--line);box-shadow:none}
+:root[data-estilo]:not([data-estilo=""]) header :is(button,.quiet){background:rgba(255,255,255,.1);color:var(--hdx);border-color:rgba(255,255,255,.18)}
+:root[data-estilo]:not([data-estilo=""]) .titulo-app :is(b,small):where(:not(.im *)){color:var(--hdx)}
+:root[data-estilo]:is([data-estilo=A],[data-estilo=C],[data-estilo=D]) header .marca-fb img{filter:none}
+:root[data-estilo]:not([data-estilo=""]) nav{background:var(--nav-bg);border-color:var(--line);box-shadow:none}
+:root[data-estilo]:not([data-estilo=""]) .layout nav button{background:transparent;color:var(--nav-ink);border:0}
+:root[data-estilo]:not([data-estilo=""]) .layout nav button.active{background:var(--nav-active);color:var(--ink);box-shadow:inset 0 2px 0 var(--ac)}
+:root[data-estilo=B] nav{box-shadow:0 -4px 20px rgba(15,34,54,.08)}
+
+/* faixas antigas (hero) viram o cabeçalho do estilo */
+:root[data-estilo]:not([data-estilo=""]) .hero{background:var(--hd);color:var(--hdx);border:1px solid var(--line);box-shadow:none}
+:root[data-estilo]:not([data-estilo=""]) .hero::after{display:none}
+:root[data-estilo]:not([data-estilo=""]) .hero :is(h1,p,.eyebrow){color:var(--hdx)}
+:root[data-estilo]:not([data-estilo=""]) .hero .eyebrow{color:var(--ac)}
+:root[data-estilo=B] .hero .eyebrow{color:#ffcf5c}
+:root[data-estilo]:not([data-estilo=""]) :is(.fb-hero,.ch-fb-hero):where(:not(.im *)){background:var(--hd);color:var(--hdx)}
+:root[data-estilo]:not([data-estilo=""]) .shell:has(.fb) header{background:var(--hd)}
+
+/* avisos */
+:root[data-estilo]:is([data-estilo=A],[data-estilo=C],[data-estilo=D]) :is(.banner,.notice):where(:not(.im *)){background:rgba(232,182,74,.12);color:#f4d58e;border-color:transparent}
+:root[data-estilo]:is([data-estilo=A],[data-estilo=C],[data-estilo=D]) .error{background:rgba(240,113,103,.14);color:#ffc4be}
+/* o relatório (PDF na tela) continua em papel branco para imprimir */
+:root[data-estilo]:not([data-estilo=""]) .relatorio{background:#fff;color:#14233a}
+:root[data-estilo]:not([data-estilo=""]) .relatorio :is(small,p,b,strong,h1,h2,h3){color:#14233a}
+
+/* ===== vistoria: chegada, conversa do ambiente, gerar relatório ===== */
+:root[data-estilo]:not([data-estilo=""]) .chegada{background:var(--card2);color:var(--ink)}
+:root[data-estilo]:not([data-estilo=""]) .chegada header{background:var(--hd);color:var(--hdx)}
+:root[data-estilo]:not([data-estilo=""]) :is(.cv-barra):where(:not(.im *)){background:var(--card2);border:1px solid var(--line);color:var(--muted)}
+:root[data-estilo]:not([data-estilo=""]) :is(.cv-bt,.cv-gravando):where(:not(.im *)){background:var(--acg);color:var(--acx);border:0}
+:root[data-estilo]:not([data-estilo=""]) :is(.cv-texto,.cv-play,.cv-lista>*):where(:not(.im *)){background:var(--card);color:var(--ink);border-color:var(--line)}
+:root[data-estilo]:not([data-estilo=""]) .cv-onda{color:var(--ac)}
+:root[data-estilo=B] .cv-play{background:#2a5bd7;color:#fff}
+:root[data-estilo]:not([data-estilo=""]) :is(.amb-chip,.chip):where(:not(.im *)){background:var(--card);color:var(--ink);border-color:var(--border)}
+
+/* formulários de campo */
+:root[data-estilo]:not([data-estilo=""]) :is(.fm,.fm-card,.fm-perg,.fm-tela):where(:not(.im *)){background:transparent;color:var(--ink)}
+
+/* chegada à unidade (foto + GPS) */
+:root[data-estilo]:not([data-estilo=""]) .chegada-passo{background:var(--card);border-color:var(--line);color:var(--ink)}
+:root[data-estilo]:not([data-estilo=""]) .chegada-tirar{background:var(--ph);border-color:var(--ac);color:var(--ink)}
+:root[data-estilo]:not([data-estilo=""]) :is(.chegada-end,.chegada-gps,.chegada-passo p){color:var(--muted)}
+/* logo do cliente: plaquinha clara nos estilos escuros */
+:root[data-estilo]:is([data-estilo=A],[data-estilo=C],[data-estilo=D]) header>img{background:#fff;border-radius:10px;padding:3px 6px}
+
+/* vistoria (tela nova): cores da vistoria e barra de baixo no estilo */
+:root[data-estilo]:not([data-estilo=""]) .insp-nova{--nv-navy:var(--card2);--nv-ink:var(--ink);--nv-muted:var(--muted);--nv-line:var(--line);--nv-soft:var(--card);--nv-card:var(--card2);color:var(--ink)}
+:root[data-estilo]:not([data-estilo=""]) .barra-final{background:var(--card2);border-color:var(--line);color:var(--ink)}
+:root[data-estilo]:not([data-estilo=""]) .barra-final .barra-onde{background:var(--card);border-color:var(--line);color:var(--ink)}
+:root[data-estilo=B]:not([data-estilo=""]) .insp-nova:where(*){--nv-navy:#16337a;--nv-card:#fff;--nv-soft:#f3f6fb}
