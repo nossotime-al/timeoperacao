@@ -14,7 +14,10 @@ export const AMBIENTES_INFRA = ['Área externa', 'Cobertura e telhado', 'Parte e
 /** Dono 07/12: Assistência Social também vistoria os prédios (CRAS, CREAS, Centro POP, abrigos, Conselho Tutelar). */
 export const AMBIENTES_ASSISTENCIA = ['Área externa', 'Recepção', 'Sala de atendimento', 'Sala de grupos', 'Brinquedoteca', 'Cozinha', 'Dormitório', 'Sanitário acessível', 'Administração']
 
-export type Area = 'educacao' | 'saude' | 'infraestrutura' | 'assistencia'
+/** Dono 08/12: secretaria de "Outra área" (Turismo, Cultura...): palavras neutras ("unidade") e ambientes gerais. */
+export const AMBIENTES_OUTRA = ['Área externa', 'Recepção', 'Sala 01', 'Banheiro', 'Copa / Cozinha', 'Administração', 'Elétrica / Hidráulica / Climatização', 'Acessibilidade']
+
+export type Area = 'educacao' | 'saude' | 'infraestrutura' | 'assistencia' | 'outra'
 let area: Area = 'educacao'
 export const areaAtual = () => area
 export const ehSaude = () => area === 'saude'
@@ -53,7 +56,7 @@ const ASSIST: [RegExp, string][] = [
   [/ de ensino\b/g, ''],
   [/\bCódigo INEP\b/g, 'Código'], [/\bcódigo INEP\b/g, 'código'], [/\bINEP\b/g, 'Código'],
 ]
-const trocas = () => (area === 'saude' ? SAUDE : area === 'infraestrutura' ? INFRA : area === 'assistencia' ? ASSIST : null)
+const trocas = () => (area === 'saude' ? SAUDE : area === 'infraestrutura' ? INFRA : area === 'assistencia' || area === 'outra' ? ASSIST : null)
 export function trocarTermos(t: string): string {
   const l = trocas()
   if (!l || !t || !/escola|🏫|ensino|INEP/i.test(t)) return t
@@ -98,9 +101,9 @@ let vigia: MutationObserver | null = null
 /** Chamado quando o app lê a configuração do cliente. */
 /** Chamado quando o app lê a configuração do cliente (orgaos/{id}/config/area e, se o Time ADM editou, config/ambientes). */
 export function definirArea(nome?: string, ambientes?: string[] | Record<string, string>) {
-  const agora: Area = /sa[uú]de/i.test(nome ?? '') ? 'saude' : /infra/i.test(nome ?? '') ? 'infraestrutura' : /assist/i.test(nome ?? '') ? 'assistencia' : 'educacao'
+  const agora: Area = /sa[uú]de/i.test(nome ?? '') ? 'saude' : /infra/i.test(nome ?? '') ? 'infraestrutura' : /assist/i.test(nome ?? '') ? 'assistencia' : /outra/i.test(nome ?? '') ? 'outra' : 'educacao'
   const proprios = (Array.isArray(ambientes) ? ambientes : Object.values(ambientes ?? {})).filter((x) => typeof x === 'string' && x.trim())
-  AMBIENTES_SUGERIDOS.splice(0, AMBIENTES_SUGERIDOS.length, ...(proprios.length ? proprios : agora === 'saude' ? AMBIENTES_SAUDE : agora === 'infraestrutura' ? AMBIENTES_INFRA : agora === 'assistencia' ? AMBIENTES_ASSISTENCIA : AMBIENTES_EDUCACAO))
+  AMBIENTES_SUGERIDOS.splice(0, AMBIENTES_SUGERIDOS.length, ...(proprios.length ? proprios : agora === 'saude' ? AMBIENTES_SAUDE : agora === 'infraestrutura' ? AMBIENTES_INFRA : agora === 'assistencia' ? AMBIENTES_ASSISTENCIA : agora === 'outra' ? AMBIENTES_OUTRA : AMBIENTES_EDUCACAO))
   if (agora === area) return
   area = agora
   vigia?.disconnect(); vigia = null
