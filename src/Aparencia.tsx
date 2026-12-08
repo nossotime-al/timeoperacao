@@ -10,14 +10,14 @@ export const TEMAS = [
 ] as const
 type Tema = (typeof TEMAS)[number]['id']
 
-function lerTema(): Tema {
-  try { const t = localStorage.getItem('tema'); return TEMAS.some((x) => x.id === t) ? (t as Tema) : 'classico' } catch { return 'classico' }
-}
+// dono 08/12: "tire telas diferentes": as telas são as mesmas para todos; só a COR muda com o estilo
+// (3 estilos aprovados). Os temas antigos (Institucional, Grafite, Papel) saíram.
+function lerTema(): Tema { return 'classico' }
 export function aplicarTema(t: Tema = lerTema()) {
   document.documentElement.dataset.tema = t
-  const m = t === 'classico' ? modeloDoEstilo() : ''
-  document.documentElement.dataset.estilo = m
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'classico' ? '#103656' : t === 'grafite' ? '#111418' : t === 'papel' ? '#F7F5F0' : '#FFFFFF')
+  const x = ESTILOS.find((y) => y.n === lerEstilo()) ?? ESTILOS[0]
+  document.documentElement.dataset.estilo = x.visual
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', x.cor[0])
   dispatchEvent(new Event('tema-mudou'))
   if (!document.getElementById('fontes-premium')) {
     const l = document.createElement('link'); l.id = 'fontes-premium'; l.rel = 'stylesheet'
@@ -47,41 +47,32 @@ export function Aparencia() {
   )
 }
 
-/** Dono 07/12: UMA lista só, numerada. Cada estilo muda o app inteiro (Início, vistoria e telas internas).
- *  1 a 4 = estilos novos (aprovados 07/12); 5 = o de hoje (padrão); 6 a 8 = os que já existiam. */
+/** Dono 08/12: 3 estilos aprovados. A entrada e TODAS as telas de dentro mudam de cor juntas
+ *  (html[data-estilo] = V, E ou N; cores em src/estilos.css). As telas são as mesmas nos 3. */
 export const ESTILOS = [
-  { n: 1, nome: 'Cockpit de campo', desc: 'Marinho e dourado. Anel do mês e próxima parada sugerida', tema: 'classico', modelo: 'A', cor: ['#061630', '#e8b64a'] },
-  { n: 2, nome: 'Missão do dia', desc: 'Claro, azul royal e amarelo. O dia vira um roteiro', tema: 'classico', modelo: 'B', cor: ['#2a5bd7', '#ffcf5c'] },
-  { n: 3, nome: 'Placar de campo', desc: 'Petróleo e turquesa. Placar e cartões das unidades', tema: 'classico', modelo: 'C', cor: ['#04232b', '#21d4d0'] },
-  { n: 4, nome: 'Agenda da semana', desc: 'Noite, violeta e ciano. Semana sugerida', tema: 'classico', modelo: 'D', cor: ['#1a1240', '#7b6cff'] },
-  { n: 5, nome: 'Clássico', desc: 'O de hoje: faixa azul e lista de escolas (padrão)', tema: 'classico', modelo: '', cor: ['#103656', '#ed890d'] },
-  { n: 6, nome: 'Institucional', desc: 'Claro, azul-marinho, linhas finas, Mesa de trabalho', tema: 'institucional', modelo: '', cor: ['#ffffff', '#1b2a55'] },
-  { n: 7, nome: 'Grafite', desc: 'Escuro neutro, Mesa de trabalho', tema: 'grafite', modelo: '', cor: ['#111418', '#e8ebf0'] },
-  { n: 8, nome: 'Papel e tinta', desc: 'Marfim, títulos com serifa, Mesa de trabalho', tema: 'papel', modelo: '', cor: ['#f7f5f0', '#1f4a33'] },
+  { n: 1, nome: 'Azul e violeta', desc: 'Degradês fortes, cartões coloridos lado a lado', tema: 'classico', visual: 'V', cor: ['#3b3fe0', '#8b2fd6'] },
+  { n: 2, nome: 'Esmeralda e laranja', desc: 'Verde vivo, cartões largos e botão laranja', tema: 'classico', visual: 'E', cor: ['#059669', '#f97316'] },
+  { n: 3, nome: 'Noite e dourado', desc: 'Escuro e elegante, anel de progresso dourado (padrão)', tema: 'classico', visual: 'N', cor: ['#0b1220', '#e9c46a'] },
 ] as const
 export type Estilo = (typeof ESTILOS)[number]['n']
+const CHAVE_ESTILO = 'estilo-v2'
 
-/** Estilo guardado; quem ainda não escolheu fica no que já tinha (nada se perde). */
+/** Estilo guardado neste aparelho; padrão = 3 (Noite e dourado, o primeiro aprovado). */
 export function lerEstilo(): Estilo {
-  try {
-    const e = Number(localStorage.getItem('estilo'))
-    if (ESTILOS.some((x) => x.n === e)) return e as Estilo
-    const t = lerTema()
-    if (t !== 'classico') return t === 'institucional' ? 6 : t === 'grafite' ? 7 : 8
-    const m = localStorage.getItem('inicio-modelo') ?? ''
-    return m === 'A' ? 1 : m === 'B' ? 2 : m === 'C' ? 3 : m === 'D' ? 4 : 5
-  } catch { return 5 }
+  try { const e = Number(localStorage.getItem(CHAVE_ESTILO)); return ESTILOS.some((x) => x.n === e) ? (e as Estilo) : 3 } catch { return 3 }
 }
-/** Modelo de tela (A a D) do estilo escolhido; '' = telas de antes. */
-export const modeloDoEstilo = (e: Estilo = lerEstilo()) => ESTILOS.find((x) => x.n === e)?.modelo ?? ''
-export function useModeloEstilo() {
-  const [m, setM] = useState(() => modeloDoEstilo())
-  useEffect(() => { const f = () => setM(modeloDoEstilo()); addEventListener('tema-mudou', f); return () => removeEventListener('tema-mudou', f) }, [])
-  return m
+/** As telas A a D antigas saíram: as telas são as mesmas em todos os estilos. */
+export const modeloDoEstilo = (_e?: Estilo) => '' as '' | 'A' | 'B' | 'C' | 'D'
+export function useModeloEstilo() { return modeloDoEstilo() }
+/** Letra do visual do estilo atual (V, E ou N), segue a troca na hora. */
+export function useVisual() {
+  const [v, setV] = useState(() => document.documentElement.dataset.estilo || 'N')
+  useEffect(() => { const f = () => setV(document.documentElement.dataset.estilo || 'N'); addEventListener('tema-mudou', f); return () => removeEventListener('tema-mudou', f) }, [])
+  return v
 }
 export function usarEstilo(e: Estilo) {
   const x = ESTILOS.find((y) => y.n === e)!
-  try { localStorage.setItem('estilo', String(e)); localStorage.setItem('tema', x.tema) } catch { /* sem armazenamento */ }
+  try { localStorage.setItem(CHAVE_ESTILO, String(e)); localStorage.setItem('tema', x.tema) } catch { /* sem armazenamento */ }
   aplicarTema(x.tema)
 }
 

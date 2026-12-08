@@ -1,8 +1,7 @@
 import { Ajuda } from './Ajuda'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Unidade, Vistoria } from './lib/modelo'
-import { ouvirChamados, type Chamado } from './lib/chamados'
-import { DEMO } from './lib/firebase'
+import type { Chamado } from './lib/chamados'
 import { Prontuario } from './Prontuario'
 
 /*
@@ -20,18 +19,19 @@ const lerModelo = (): ModeloMapa => { try { const v = localStorage.getItem(CHAVE
 type Fonte = 'chamados' | 'inspecoes'
 type PorEscola = { u: Unidade; n: number; cats: Map<string, number>; lat?: number; lng?: number; vistoria?: string }
 const DIA = 86400e3
+const SEM_CHAMADOS: Chamado[] = []
 
 function cor(t: number) { return t <= 0 ? '#e5ebf1' : t < 0.25 ? '#4fe3a1' : t < 0.5 ? '#f3d27a' : t < 0.75 ? '#f59e42' : '#ef4444' }
 
 export function MapaCalor({ unidades, vistorias, distrito, abrirRelatorio }: { unidades: Unidade[]; vistorias: Vistoria[]; distrito: string; abrirRelatorio: (id: string) => void }) {
   const [modelo, setModelo] = useState<ModeloMapa>(lerModelo)
-  const [fonte, setFonte] = useState<Fonte>('chamados')
+  const [fonte, setFonte] = useState<Fonte>('inspecoes')
   const [dias, setDias] = useState<30 | 90 | 0>(90)
-  const [chamados, setChamados] = useState<Chamado[]>([])
+  const chamados: Chamado[] = SEM_CHAMADOS
   const [ver, setVer] = useState<{ titulo: string; lista: PorEscola[] } | null>(null)
   // radar de campo: o prontuário da escola abre ao lado da lista, sem sair do mapa
   const [pront, setPront] = useState<Unidade | null>(null)
-  useEffect(() => (DEMO ? undefined : ouvirChamados(setChamados)), [])
+  // dono 08/12: chamados saíram do Time em Campo (ficam no Time Resolve)
   const trocar = (m: ModeloMapa) => { setModelo(m); try { localStorage.setItem(CHAVE, m) } catch { /* */ } }
 
   const dados = useMemo(() => {
@@ -85,7 +85,6 @@ export function MapaCalor({ unidades, vistorias, distrito, abrirRelatorio }: { u
         <div className="chips" role="group" aria-label="Modelo">{MODELOS.map((m) => <button key={m.id} className={'chip' + (modelo === m.id ? ' ativo' : '')} aria-pressed={modelo === m.id} onClick={() => trocar(m.id)}>{m.t}</button>)}</div>
       </div>
       <div className="chips" role="group" aria-label="O que mostrar">
-        <button className={'chip' + (fonte === 'chamados' ? ' ativo' : '')} onClick={() => setFonte('chamados')}>🛠️ Chamados</button>
         <button className={'chip' + (fonte === 'inspecoes' ? ' ativo' : '')} onClick={() => setFonte('inspecoes')}>📝 Inspeções</button>
         {([30, 90, 0] as const).map((d) => <button key={d} className={'chip' + (dias === d ? ' ativo' : '')} onClick={() => setDias(d)}>{d ? `${d} dias` : 'Tudo'}</button>)}
       </div>

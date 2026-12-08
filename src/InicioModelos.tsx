@@ -151,6 +151,8 @@ function useAcoes(p: PropsModelo) {
   }
 }
 
+/** "3 de 7 ambientes" ou "começada" quando ainda não tem ambiente */
+const textoProg = (v: Vistoria) => { const g = progresso(v); return g.t ? `${g.f} de ${g.t} ambientes` : 'começada, sem ambientes ainda' }
 const progresso = (v: Vistoria) => { const t = v.rooms.length; const f = v.rooms.filter((r) => r.situacao || r.falas?.length).length; return { t, f } }
 const quando = (v: Vistoria) => { const d = v.updated_at || v.created_at || v.inspected_on; const x = new Date(d.length <= 10 ? d + 'T12:00:00' : d); return x.toDateString() === new Date().toDateString() ? 'hoje ' + x.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : x.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }) }
 const textoDias = (x: InfoUnidade) => (x.dias === null ? 'nunca vistoriada' : x.dias === 0 ? 'vistoriada hoje' : `${x.dias} dias sem vistoria`)
@@ -226,9 +228,9 @@ function ModeloA(p: PropsModelo) {
               const g = progresso(v)
               return (
                 <button key={v.id} type="button" className="a-li" onClick={() => a.continuar(u, v)}>
-                  <span className="a-pill">{g.f}/{g.t || '–'}</span>
-                  <span className="a-t"><b>{u.name}</b><small>{quando(v)}</small></span>
-                  <span className="a-bar"><u style={{ width: (g.t ? (g.f / g.t) * 100 : 0) + '%' }} /></span>
+                  <span className="a-pill">{g.t ? `${g.f}/${g.t}` : 'novo'}</span>
+                  <span className="a-t"><b>{u.name}</b><small>{textoProg(v)} · {quando(v)}</small></span>
+                  {g.t > 0 && <span className="a-bar"><u style={{ width: (g.f / g.t) * 100 + '%' }} /></span>}
                 </button>
               )
             }} />
@@ -310,8 +312,7 @@ function ModeloB(p: PropsModelo) {
   for (const c of d.resolvidosHoje.slice(0, 5)) paradas.push({ id: 'c' + c.id, feito: true, titulo: 'Chamado: ' + c.categoria_problema, sub: `${c.unidade_nome} · resolvido` })
   for (const v of p.rascunhos) {
     const u = d.ativas.find((x) => x.id === v.unit_id); if (!u) continue
-    const g = progresso(v)
-    paradas.push({ id: 'r' + v.id, titulo: u.name, sub: `Em andamento · ${g.f}/${g.t || '–'} ambientes`, acao: 'Continuar', fazer: () => a.continuar(u, v) })
+    paradas.push({ id: 'r' + v.id, titulo: u.name, sub: `Em andamento · ${textoProg(v)}`, acao: 'Continuar', fazer: () => a.continuar(u, v) })
   }
   const naFila = d.fila.filter((x) => r.ids.includes(x.u.id))
   if (pode(p, 'insp')) {
@@ -399,13 +400,13 @@ function ModeloC(p: PropsModelo) {
         <label className="c-busca"><Ic d={I.busca} t={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar unidade ou bairro" /></label>
         <div className="c-grid">
           {vis.map((x) => {
-            const acao = x.rascunho ? { t: `Continuar ${progresso(x.rascunho).f}/${progresso(x.rascunho).t || '–'}`, f: () => a.continuar(x.u, x.rascunho!) }
+            const acao = x.rascunho ? { t: progresso(x.rascunho).t ? `Continuar ${progresso(x.rascunho).f}/${progresso(x.rascunho).t}` : 'Continuar', f: () => a.continuar(x.u, x.rascunho!) }
               : x.noMes && x.ultima ? { t: 'Ver vistoria', f: () => a.ver(x.u, x.ultima!) } : { t: 'Vistoriar', f: () => a.vistoriar(x.u) }
             return (
               <button key={x.u.id} type="button" className="c-u" style={{ '--s': x.sit ? COR_SIT[x.sit] : 'rgba(255,255,255,.25)' } as CSSProperties} onClick={acao.f}>
-                <small>{x.rascunho ? 'rascunho' : textoDias(x)}{x.piorando ? ' · piorando' : ''}</small>
+                <small>{x.rascunho ? 'em andamento' : textoDias(x)}{x.piorando ? ' · piorando' : ''}</small>
                 <b>{x.u.name}</b>
-                <span className="c-sem" title="Últimos 4 meses">{x.semaforo.map((s, i) => <i key={i} style={s ? { background: COR_SIT[s] } : undefined} />)}</span>
+                {x.semaforo.some(Boolean) ? <span className="c-sem" title="Últimos 4 meses">{x.semaforo.map((s, i) => <i key={i} style={s ? { background: COR_SIT[s] } : undefined} />)}</span> : <span className="c-sem-vazio">sem vistoria nos últimos 4 meses</span>}
                 <span className="c-ac">{acao.t}</span>
               </button>
             )
@@ -474,7 +475,7 @@ function ModeloD(p: PropsModelo) {
     if (i === hojeIdx && !fimDeSemana) {
       for (const v of p.rascunhos.slice(0, 3)) {
         const u = d.ativas.find((x) => x.id === v.unit_id); if (!u) continue
-        ev.push({ hora: 'agora', tipo: 'EM ANDAMENTO', titulo: u.name, sub: `${progresso(v).f}/${progresso(v).t || '–'} ambientes`, cor: '#e8b64a', fazer: () => a.continuar(u, v), acao: 'Continuar' })
+        ev.push({ hora: 'agora', tipo: 'EM ANDAMENTO', titulo: u.name, sub: textoProg(v), cor: '#e8b64a', fazer: () => a.continuar(u, v), acao: 'Continuar' })
       }
     }
     const horas = ['08:00', '10:00']

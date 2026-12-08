@@ -1,60 +1,56 @@
 /* =====================================================================
-   Estilo do app 1 a 4 (dono 07/12): o app INTEIRO no mesmo estilo das telas novas.
-   html[data-estilo=A] Cockpit de campo · B Missão do dia · C Placar de campo · D Agenda da semana
-   Os estilos 5 a 8 (Clássico, Institucional, Grafite, Papel) não mudam.
+   Estilo do app (dono 08/12, 3 aprovados): o app INTEIRO na cor do estilo, a entrada e as telas de dentro.
+   html[data-estilo=V] Azul e violeta · E Esmeralda e laranja · N Noite e dourado. Cores vivas: degradê e brilho nos botões.
    ===================================================================== */
-:root[data-estilo=A]{--bg:#061630;--card:rgba(255,255,255,.06);--card2:#0b2148;--ink:#e8eef8;--muted:#9fb3d1;--line:rgba(255,255,255,.12);--border:rgba(255,255,255,.16);
-  --navy:#e8eef8;--blue:#3b9bff;--orange:#e8b64a;--ac:#e8b64a;--acg:linear-gradient(135deg,#f0c35c,#b98019);--acx:#1c1302;--in:rgba(255,255,255,.07);--ph:rgba(255,255,255,.05);
-  --nav-bg:#05122a;--nav-ink:#9fb3d1;--nav-active:rgba(232,182,74,.14);--fundo:radial-gradient(120% 60% at 85% 0%,#1a4a96 0,#061630 58%) fixed;--hd:#061630;--hdx:#e8eef8;--escuro:1}
-:root[data-estilo=B]{--bg:#f3f6fb;--card:#fff;--card2:#fff;--ink:#0f2236;--muted:#5b6b7d;--line:#e3e9f3;--border:#d6deeb;
-  --navy:#16337a;--blue:#2a5bd7;--orange:#ffcf5c;--ac:#2a5bd7;--acg:linear-gradient(135deg,#2a5bd7,#16337a);--acx:#fff;--in:#fff;--ph:#eef2f9;
-  --nav-bg:#fff;--nav-ink:#5b6b7d;--nav-active:#e7edf7;--fundo:#f3f6fb;--hd:linear-gradient(140deg,#16337a,#2a5bd7);--hdx:#fff;--escuro:0}
-:root[data-estilo=C]{--bg:#021a20;--card:rgba(255,255,255,.06);--card2:#06323b;--ink:#e4f6f8;--muted:#8fbfc4;--line:rgba(33,212,208,.2);--border:rgba(33,212,208,.26);
-  --navy:#e4f6f8;--blue:#21d4d0;--orange:#21d4d0;--ac:#21d4d0;--acg:linear-gradient(135deg,#21d4d0,#0e8f9c);--acx:#04232b;--in:rgba(255,255,255,.06);--ph:rgba(255,255,255,.05);
-  --nav-bg:#021418;--nav-ink:#8fbfc4;--nav-active:rgba(33,212,208,.15);--fundo:linear-gradient(180deg,#04232b,#021418) fixed;--hd:#04232b;--hdx:#e4f6f8;--escuro:1}
-:root[data-estilo=D]{--bg:#0b0b1f;--card:rgba(255,255,255,.06);--card2:#17143a;--ink:#ecebff;--muted:#b6b3d9;--line:rgba(123,108,255,.26);--border:rgba(123,108,255,.32);
-  --navy:#ecebff;--blue:#22c3ee;--orange:#7b6cff;--ac:#7b6cff;--acg:linear-gradient(135deg,#7b6cff,#22c3ee);--acx:#fff;--in:rgba(255,255,255,.06);--ph:rgba(255,255,255,.05);
-  --nav-bg:#0b0b1f;--nav-ink:#b6b3d9;--nav-active:rgba(123,108,255,.18);--fundo:radial-gradient(110% 55% at 0 0,#2b1d6e 0,#0b0b1f 55%) fixed;--hd:#0b0b1f;--hdx:#ecebff;--escuro:1}
+:root[data-estilo=V]{--bg:#eef2ff;--card:#fff;--card2:#fff;--ink:#101a3d;--muted:#5b6690;--line:#dfe5fb;--border:#d3daf6;
+  --navy:#3b3fe0;--blue:#3b3fe0;--orange:#f97316;--ac:#4b3de3;--acg:linear-gradient(120deg,#2563eb,#7c3aed);--acx:#fff;--in:#fff;--ph:#e7e9ff;
+  --nav-bg:#fff;--nav-ink:#5b6690;--nav-active:#ece9ff;--fundo:#eef2ff;--hd:linear-gradient(120deg,#1e3fd8,#5b2be0 60%,#8b2fd6);--hdx:#fff;--escuro:0;--sh:0 10px 22px -10px rgba(91,43,224,.6)}
+:root[data-estilo=E]{--bg:#ecfbf6;--card:#fff;--card2:#fff;--ink:#06302a;--muted:#4c7a70;--line:#cdeee3;--border:#bfe6d8;
+  --navy:#047857;--blue:#0891b2;--orange:#f97316;--ac:#059669;--acg:linear-gradient(120deg,#10b981,#0891b2);--acx:#fff;--in:#fff;--ph:#d6f5ea;
+  --nav-bg:#fff;--nav-ink:#4c7a70;--nav-active:#d6f5ea;--fundo:#ecfbf6;--hd:linear-gradient(120deg,#047857,#0d9488 55%,#06b6d4);--hdx:#fff;--escuro:0;--sh:0 10px 22px -10px rgba(8,145,178,.6)}
+:root[data-estilo=N]{--bg:#0b1220;--card:#111a2c;--card2:#111a2c;--ink:#e7ecf5;--muted:#8a97ad;--line:#1f2b44;--border:#23304a;
+  --navy:#e7ecf5;--blue:#7fb0ff;--orange:#e9c46a;--ac:#e9c46a;--acg:linear-gradient(90deg,#e9c46a,#d9a637);--acx:#1a1405;--in:#0f1828;--ph:#0f1828;
+  --nav-bg:#0f1828;--nav-ink:#8a97ad;--nav-active:rgba(233,196,106,.14);--fundo:#0b1220;--hd:#0b1220;--hdx:#e7ecf5;--escuro:1;--sh:none}
 
 :root[data-estilo]:not([data-estilo=""]),:root[data-estilo]:not([data-estilo=""]) body{background:var(--fundo);color:var(--ink)}
-:root[data-estilo]:not([data-estilo=""]) :is(h1,h2,h3,h4,strong,b,label,.field):where(:not(.im *)){color:inherit}
-:root[data-estilo]:not([data-estilo=""]) :is(small,.dica,.unit p,.result p,.eyebrow,p):where(:not(.im *)){color:var(--muted)}
-:root[data-estilo]:not([data-estilo=""]) :is(.panel,.unit,.finding,.situacao-bloco,.galeria-item,.amb-novo,.foto-desc,.atalho,.stats>*,.kpis-painel>*,.problemas-rede article,.continuar-item,.result,.fb-card,.ch-card,article):where(:not(.im *)){
+:root[data-estilo]:not([data-estilo=""]) :is(h1,h2,h3,h4,strong,b,label,.field):where(:not(.im *, .ent *)){color:inherit}
+:root[data-estilo]:not([data-estilo=""]) :is(small,.dica,.unit p,.result p,.eyebrow,p):where(:not(.im *, .ent *)){color:var(--muted)}
+:root[data-estilo]:not([data-estilo=""]) :is(.panel,.unit,.finding,.situacao-bloco,.galeria-item,.amb-novo,.foto-desc,.atalho,.stats>*,.kpis-painel>*,.problemas-rede article,.continuar-item,.result,.fb-card,.ch-card,article):where(:not(.im *, .ent *)){
   background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none;border-radius:18px}
-:root[data-estilo=B] :is(.panel,.unit,.finding,.situacao-bloco,.galeria-item,.amb-novo,.foto-desc,.atalho,.stats>*,.continuar-item,.result,.fb-card,article):where(:not(.im *)){box-shadow:0 8px 22px rgba(15,34,54,.08);border-color:transparent}
-:root[data-estilo]:not([data-estilo=""]) :is(button,.btn-arquivo,a.btn,a.button,label.btn,.chip-select,.btn-mapa,.resp,.menu-item):where(:not(.im *)){background:var(--card);color:var(--ink);border-color:var(--border);box-shadow:none}
-:root[data-estilo]:not([data-estilo=""]) :is(.primary,.chip.ativo,button.ativo,.resp.on,.on):where(:not(.im *)){background:var(--acg);border-color:transparent;color:var(--acx)}
+:root:is([data-estilo=V],[data-estilo=E]) :is(.panel,.unit,.finding,.situacao-bloco,.galeria-item,.amb-novo,.foto-desc,.atalho,.stats>*,.continuar-item,.result,.fb-card,article):where(:not(.im *, .ent *)){box-shadow:0 8px 22px rgba(15,34,54,.08);border-color:transparent}
+:root[data-estilo]:not([data-estilo=""]) :is(button,.btn-arquivo,a.btn,a.button,label.btn,.chip-select,.btn-mapa,.resp,.menu-item):where(:not(.im *, .ent *)){background:var(--card);color:var(--ink);border-color:var(--border);box-shadow:none}
+:root[data-estilo]:not([data-estilo=""]) :is(.primary,.chip.ativo,button.ativo,.resp.on,.on):where(:not(.im *, .ent *)){background:var(--acg);border-color:transparent;color:var(--acx)}
 :root[data-estilo]:not([data-estilo=""]) .primary:hover:not(:disabled){background:var(--acg);filter:brightness(1.08)}
-:root[data-estilo]:not([data-estilo=""]) :is(input,select,textarea,.busca-campo):where(:not(.im *)){background:var(--in);color:var(--ink);border:1px solid var(--border);border-radius:12px}
-:root[data-estilo]:not([data-estilo=""]) :is(input,textarea):where(:not(.im *))::placeholder{color:var(--muted)}
+:root[data-estilo]:not([data-estilo=""]) :is(input,select,textarea,.busca-campo):where(:not(.im *, .ent *)){background:var(--in);color:var(--ink);border:1px solid var(--border);border-radius:12px}
+:root[data-estilo]:not([data-estilo=""]) :is(input,textarea):where(:not(.im *, .ent *))::placeholder{color:var(--muted)}
 :root[data-estilo]:not([data-estilo=""]) select option{background:var(--card2);color:var(--ink)}
 :root[data-estilo]:not([data-estilo=""]) a{color:var(--blue)}
-:root[data-estilo]:not([data-estilo=""]) :is(.modal,.menu-painel,.aparencia-menu,.instalar-aviso>div,.rz-folha-corpo,dialog):where(:not(.im *)){background:var(--card2);color:var(--ink);border:1px solid var(--border)}
+:root[data-estilo]:not([data-estilo=""]) :is(.modal,.menu-painel,.aparencia-menu,.instalar-aviso>div,.rz-folha-corpo,dialog):where(:not(.im *, .ent *)){background:var(--card2);color:var(--ink);border:1px solid var(--border)}
 :root[data-estilo]:not([data-estilo=""]) .aparencia-menu button.ativo{outline:2px solid var(--ac);background:var(--nav-active);color:var(--ink)}
-:root[data-estilo]:not([data-estilo=""]) .aparencia-menu :is(button,small):where(:not(.im *)){background:transparent;color:inherit}
+:root[data-estilo]:not([data-estilo=""]) .aparencia-menu :is(button,small):where(:not(.im *, .ent *)){background:transparent;color:inherit}
 
 /* topo e barra de navegação */
 :root[data-estilo]:not([data-estilo=""]) header{background:var(--hd);color:var(--hdx);border-bottom:1px solid var(--line);box-shadow:none}
 :root[data-estilo]:not([data-estilo=""]) header :is(button,.quiet){background:rgba(255,255,255,.1);color:var(--hdx);border-color:rgba(255,255,255,.18)}
-:root[data-estilo]:not([data-estilo=""]) .titulo-app :is(b,small):where(:not(.im *)){color:var(--hdx)}
-:root[data-estilo]:is([data-estilo=A],[data-estilo=C],[data-estilo=D]) header .marca-fb img{filter:none}
+:root[data-estilo]:not([data-estilo=""]) .titulo-app :is(b,small):where(:not(.im *, .ent *)){color:var(--hdx)}
+:root[data-estilo]:is([data-estilo=N]) header .marca-fb img{filter:none}
 :root[data-estilo]:not([data-estilo=""]) nav{background:var(--nav-bg);border-color:var(--line);box-shadow:none}
 :root[data-estilo]:not([data-estilo=""]) .layout nav button{background:transparent;color:var(--nav-ink);border:0}
 :root[data-estilo]:not([data-estilo=""]) .layout nav button.active{background:var(--nav-active);color:var(--ink);box-shadow:inset 0 2px 0 var(--ac)}
-:root[data-estilo=B] nav{box-shadow:0 -4px 20px rgba(15,34,54,.08)}
+:root:is([data-estilo=V],[data-estilo=E]) nav{box-shadow:0 -4px 20px rgba(15,34,54,.08)}
 
 /* faixas antigas (hero) viram o cabeçalho do estilo */
 :root[data-estilo]:not([data-estilo=""]) .hero{background:var(--hd);color:var(--hdx);border:1px solid var(--line);box-shadow:none}
 :root[data-estilo]:not([data-estilo=""]) .hero::after{display:none}
 :root[data-estilo]:not([data-estilo=""]) .hero :is(h1,p,.eyebrow){color:var(--hdx)}
 :root[data-estilo]:not([data-estilo=""]) .hero .eyebrow{color:var(--ac)}
-:root[data-estilo=B] .hero .eyebrow{color:#ffcf5c}
-:root[data-estilo]:not([data-estilo=""]) :is(.fb-hero,.ch-fb-hero):where(:not(.im *)){background:var(--hd);color:var(--hdx)}
-:root[data-estilo]:not([data-estilo=""]) .shell:has(.fb) header{background:var(--hd)}
+:root:is([data-estilo=V],[data-estilo=E]) .hero .eyebrow{color:#fde68a}
+:root[data-estilo]:not([data-estilo=""]) :is(.fb-hero,.ch-fb-hero):where(:not(.im *, .ent *)){background:var(--hd);color:var(--hdx)}
+:root[data-estilo]:not([data-estilo=""]) .shell:is(:has(.fb),:has(.ent)) header{background:var(--hd)}
 
 /* avisos */
-:root[data-estilo]:is([data-estilo=A],[data-estilo=C],[data-estilo=D]) :is(.banner,.notice):where(:not(.im *)){background:rgba(232,182,74,.12);color:#f4d58e;border-color:transparent}
-:root[data-estilo]:is([data-estilo=A],[data-estilo=C],[data-estilo=D]) .error{background:rgba(240,113,103,.14);color:#ffc4be}
+:root[data-estilo]:is([data-estilo=N]) :is(.banner,.notice):where(:not(.im *, .ent *)){background:rgba(232,182,74,.12);color:#f4d58e;border-color:transparent}
+:root[data-estilo]:is([data-estilo=N]) .error{background:rgba(240,113,103,.14);color:#ffc4be}
 /* o relatório (PDF na tela) continua em papel branco para imprimir */
 :root[data-estilo]:not([data-estilo=""]) .relatorio{background:#fff;color:#14233a}
 :root[data-estilo]:not([data-estilo=""]) .relatorio :is(small,p,b,strong,h1,h2,h3){color:#14233a}
@@ -62,25 +58,72 @@
 /* ===== vistoria: chegada, conversa do ambiente, gerar relatório ===== */
 :root[data-estilo]:not([data-estilo=""]) .chegada{background:var(--card2);color:var(--ink)}
 :root[data-estilo]:not([data-estilo=""]) .chegada header{background:var(--hd);color:var(--hdx)}
-:root[data-estilo]:not([data-estilo=""]) :is(.cv-barra):where(:not(.im *)){background:var(--card2);border:1px solid var(--line);color:var(--muted)}
-:root[data-estilo]:not([data-estilo=""]) :is(.cv-bt,.cv-gravando):where(:not(.im *)){background:var(--acg);color:var(--acx);border:0}
-:root[data-estilo]:not([data-estilo=""]) :is(.cv-texto,.cv-play,.cv-lista>*):where(:not(.im *)){background:var(--card);color:var(--ink);border-color:var(--line)}
+:root[data-estilo]:not([data-estilo=""]) :is(.cv-barra):where(:not(.im *, .ent *)){background:var(--card2);border:1px solid var(--line);color:var(--muted)}
+:root[data-estilo]:not([data-estilo=""]) :is(.cv-bt,.cv-gravando):where(:not(.im *, .ent *)){background:var(--acg);color:var(--acx);border:0}
+:root[data-estilo]:not([data-estilo=""]) :is(.cv-texto,.cv-play,.cv-lista>*):where(:not(.im *, .ent *)){background:var(--card);color:var(--ink);border-color:var(--line)}
 :root[data-estilo]:not([data-estilo=""]) .cv-onda{color:var(--ac)}
-:root[data-estilo=B] .cv-play{background:#2a5bd7;color:#fff}
-:root[data-estilo]:not([data-estilo=""]) :is(.amb-chip,.chip):where(:not(.im *)){background:var(--card);color:var(--ink);border-color:var(--border)}
+
+:root[data-estilo]:not([data-estilo=""]) :is(.amb-chip,.chip):where(:not(.im *, .ent *)){background:var(--card);color:var(--ink);border-color:var(--border)}
 
 /* formulários de campo */
-:root[data-estilo]:not([data-estilo=""]) :is(.fm,.fm-card,.fm-perg,.fm-tela):where(:not(.im *)){background:transparent;color:var(--ink)}
+:root[data-estilo]:not([data-estilo=""]) :is(.fm,.fm-card,.fm-perg,.fm-tela):where(:not(.im *, .ent *)){background:transparent;color:var(--ink)}
 
 /* chegada à unidade (foto + GPS) */
 :root[data-estilo]:not([data-estilo=""]) .chegada-passo{background:var(--card);border-color:var(--line);color:var(--ink)}
 :root[data-estilo]:not([data-estilo=""]) .chegada-tirar{background:var(--ph);border-color:var(--ac);color:var(--ink)}
 :root[data-estilo]:not([data-estilo=""]) :is(.chegada-end,.chegada-gps,.chegada-passo p){color:var(--muted)}
 /* logo do cliente: plaquinha clara nos estilos escuros */
-:root[data-estilo]:is([data-estilo=A],[data-estilo=C],[data-estilo=D]) header>img{background:#fff;border-radius:10px;padding:3px 6px}
+:root[data-estilo]:is([data-estilo=N]) header>img{background:#fff;border-radius:10px;padding:3px 6px}
 
 /* vistoria (tela nova): cores da vistoria e barra de baixo no estilo */
 :root[data-estilo]:not([data-estilo=""]) .insp-nova{--nv-navy:var(--card2);--nv-ink:var(--ink);--nv-muted:var(--muted);--nv-line:var(--line);--nv-soft:var(--card);--nv-card:var(--card2);color:var(--ink)}
 :root[data-estilo]:not([data-estilo=""]) .barra-final{background:var(--card2);border-color:var(--line);color:var(--ink)}
 :root[data-estilo]:not([data-estilo=""]) .barra-final .barra-onde{background:var(--card);border-color:var(--line);color:var(--ink)}
-:root[data-estilo=B]:not([data-estilo=""]) .insp-nova:where(*){--nv-navy:#16337a;--nv-card:#fff;--nv-soft:#f3f6fb}
+:root:is([data-estilo=V],[data-estilo=E]) .insp-nova:where(*){--nv-navy:var(--ac);--nv-card:#fff;--nv-soft:var(--bg)}
+
+/* cores vivas (dono 08/12: "nada simples"): botões principais com degradê e brilho */
+:root[data-estilo]:not([data-estilo=""]) :is(.primary,.fb-bt,.cv-bt):where(:not(.im *, .ent *)){box-shadow:var(--sh);font-weight:700}
+:root[data-estilo]:not([data-estilo=""]) .layout nav button.active{background:transparent;color:var(--ac);box-shadow:inset 0 3px 0 var(--ac);font-weight:700}
+:root[data-estilo]:not([data-estilo=""]) .layout nav button.active svg{background:var(--acg);color:var(--acx);border-radius:10px;padding:3px;box-shadow:var(--sh)}
+:root:is([data-estilo=V],[data-estilo=E]) header .marca-fb img{filter:none}
+
+/* telas de dentro (faixa .fb da inspeção) na cor do estilo (dono 08/12: "a cor tem que ser a mesma") */
+:root[data-estilo]:not([data-estilo=""]) .fb{--fb-hero:var(--hd);--fb-ac:var(--ac);--fb-ac2:var(--ac);--fb-tx:var(--ink);--fb-mu:var(--muted);--fb-bd:var(--line);--fb-bg:var(--bg);--fb-sh:var(--sh)}
+:root[data-estilo]:not([data-estilo=""]) .insp-nova.fb{--nv-navy:var(--ac);--nv-soft:var(--bg);--nv-line:var(--line)}
+:root[data-estilo]:not([data-estilo=""]) :is(.nv-btn.primario,.fb-go,.fb-bt,.rz-acao){background:var(--acg)!important;color:var(--acx)!important;border:0!important;box-shadow:var(--sh)!important;font-weight:700}
+:root[data-estilo]:not([data-estilo=""]) .fb-barra i,:root[data-estilo]:not([data-estilo=""]) .insp-nova.fb .nv-barra i{background:var(--acg)}
+:root[data-estilo]:not([data-estilo=""]) .insp-nova.fb button.nv-atalho{background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important}
+:root[data-estilo]:not([data-estilo=""]) .insp-nova.fb button.nv-atalho :is(b,strong,span,h3){color:var(--ink)}
+:root[data-estilo]:not([data-estilo=""]) .inicio.fb{background:var(--bg);color:var(--ink)}
+:root[data-estilo]:not([data-estilo=""]) .fb .fb-card{background:var(--card);border-color:var(--line);color:var(--ink)}
+:root[data-estilo]:not([data-estilo=""]) .fb .fb-ic{background:var(--ph);color:var(--ac)}
+:root[data-estilo=N] .insp-nova.fb .nv-topo{background:linear-gradient(160deg,#16213a,#0b1220)}
+:root[data-estilo=N] :is(.banner,.notice){background:rgba(233,196,106,.12);color:#f4d58e}
+:root[data-estilo]:not([data-estilo=""]) .inicio.fb .fb-volta{background:transparent!important;border:0!important;color:#fff!important;box-shadow:none!important}
+:root[data-estilo]:not([data-estilo=""]) .insp-nova.fb button.nv-atalho.destaque{background:var(--acg)!important;color:var(--acx)!important;border-color:transparent!important;box-shadow:var(--sh)!important}
+:root[data-estilo]:not([data-estilo=""]) .insp-nova.fb button.nv-atalho.destaque :is(b,strong,span,small,h3,p){color:var(--acx)!important}
+:root[data-estilo]:not([data-estilo=""]) .shell:is(:has(.fb),:has(.ent)){background:var(--bg)}
+@media (min-width:651px){.inicio.ent{margin-top:0}}
+:root[data-estilo]:not([data-estilo=""]) header .menu-painel :is(button,.menu-item,summary,a){color:var(--ink);background:var(--ph);border-color:var(--line)}
+:root[data-estilo]:not([data-estilo=""]) header .menu-painel .aparencia-menu button.ativo{background:var(--nav-active);outline:2px solid var(--ac)}
+
+/* marca branca do topo em todas as telas do estilo */
+:root[data-estilo]:not([data-estilo=""]) header button.ir-inicio>img{display:none}
+:root[data-estilo]:not([data-estilo=""]) header .marca-fb{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+:root[data-estilo]:not([data-estilo=""]) header .marca-fb img{width:auto;height:19px;display:block;filter:none;background:none;padding:0}
+:root[data-estilo]:not([data-estilo=""]) header .marca-fb b{font-size:16px;font-weight:600;color:var(--hdx)}
+
+/* formulários de campo na cor do estilo */
+:root[data-estilo]:not([data-estilo=""]) .fq{background:var(--bg)}
+:root[data-estilo]:not([data-estilo=""]) .fq-topo{background:var(--hd);color:var(--hdx);border-bottom:1px solid var(--line)}
+:root[data-estilo]:not([data-estilo=""]) .fq-topo :is(b,small,strong,h2,span){color:var(--hdx)!important}
+:root[data-estilo]:not([data-estilo=""]) .fq-hoje{background:rgba(255,255,255,.18);color:var(--hdx)}
+:root[data-estilo]:not([data-estilo=""]) .fq-cart{background:var(--card);border-color:var(--line);color:var(--ink)}
+:root[data-estilo]:not([data-estilo=""]) .fq-cart>b{color:var(--ink)!important}
+:root[data-estilo]:not([data-estilo=""]) :is(.fq-tirar,.fq-bt.p,.fq-chips button.on,.fq-ops button.on){background:var(--acg)!important;color:var(--acx)!important;border-color:transparent!important;box-shadow:var(--sh)}
+:root[data-estilo]:not([data-estilo=""]) :is(.fq-chips button:not(.on),.fq-ops button:not(.on):not(.ruim),.fq-num button){background:var(--card);color:var(--ink);border-color:var(--border)}
+:root[data-estilo]:not([data-estilo=""]) .fq-barra{background:var(--card2);border-color:var(--line)}
+:root[data-estilo]:not([data-estilo=""]) .fq-bt:not(.p){background:var(--ph);color:var(--ink);border-color:var(--border)}
+:root[data-estilo]:not([data-estilo=""]) .fq-link{background:none!important;color:var(--ac)!important;border:0!important}
+:root[data-estilo]:not([data-estilo=""]) .fq-bt.p:disabled{opacity:.5}
+:root[data-estilo]:not([data-estilo=""]) header button.ir-inicio{background:transparent!important;border:0!important;box-shadow:none!important}

@@ -7,6 +7,7 @@ export const AJUDA: Record<string, string> = {
   'f-insp': 'Começa a vistoria de uma unidade. Primeiro você escolhe a unidade, depois tira a foto de chegada.',
   'f-abrir': 'Abre um pedido de conserto. Diga o que é, onde fica e tire uma foto.',
   'f-res': 'Quando o conserto estiver feito, tire a foto do depois. O relatório mostra o antes e o depois lado a lado.',
+  'f-vist': 'Vistorias de obras, serviços e fiscalizações (transporte, contratos). Só aparecem os tipos que o ADM liberou para você.',
   continuar: 'Volta para a vistoria que você deixou pela metade, do ponto em que parou. Nada se perde.',
   'nova-vistoria': 'Começa a vistoria de uma unidade. Primeiro você escolhe a unidade, depois tira a foto de chegada.',
   regiao: 'Mostra só as unidades da região escolhida, para achar mais rápido a que você vai vistoriar.',
@@ -28,11 +29,11 @@ export const AJUDA: Record<string, string> = {
   'foto-entrada': 'Como na vistoria: foto do local com GPS antes de começar a preencher.',
   unidades: 'Todas as escolas, postos ou prédios do cliente, com endereço e situação.',
   'add-unidades': 'Coloque unidades novas de três jeitos: lendo um PDF, colando uma lista ou digitando uma por uma.',
-  prontuario: 'A história da unidade: todas as vistorias, notas e chamados, do mais novo ao mais antigo.',
+  prontuario: 'A história da unidade: todas as vistorias e notas, do mais novo ao mais antigo.',
   mapa: 'Mostra no mapa onde estão as unidades em pior situação (cores mais fortes = mais problemas).',
   ranking: 'Lista as unidades da melhor para a pior nota.',
   pessimos: 'Mostra só os ambientes que receberam Péssimo, para agir primeiro neles.',
-  relatorios: 'Baixa o relatório da vistoria ou dos chamados, com fotos, carimbos e o brasão do cliente.',
+  relatorios: 'Baixa o relatório da vistoria, com fotos, carimbos e o brasão do cliente.',
   acessos: 'Para quem administra: convida pessoas e escolhe o que cada uma pode fazer.',
   brasao: 'O símbolo do cliente que sai nos relatórios. É trocado no Time ADM.',
   microfone: 'Se o app não conseguir gravar, toque aqui para ver o passo a passo de como liberar o microfone no seu aparelho.',
@@ -40,6 +41,6 @@ export const AJUDA: Record<string, string> = {
 }
 /** Atalhos da tela inicial da inspeção, pelo título. */
 export const AJUDA_ATALHO: Record<string, string> = {
-  'Nova vistoria': 'nova-vistoria', Ranking: 'ranking', 'Ambientes péssimos': 'pessimos', Chamados: 'chamados', Relatórios: 'relatorios',
+  'Nova vistoria': 'nova-vistoria', Ranking: 'ranking', 'Ambientes péssimos': 'pessimos', Relatórios: 'relatorios',
   'Cadastro de escolas': 'unidades', Acessos: 'acessos', 'Mapa de calor': 'mapa',
 }
