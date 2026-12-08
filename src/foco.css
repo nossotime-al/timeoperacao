@@ -53,3 +53,13 @@
 .menu-aparencia summary::-webkit-details-marker{display:none}
 .menu-aparencia summary::after{content:"›";float:right;transition:transform .15s}
 .menu-aparencia[open] summary::after{transform:rotate(90deg)}
+
+/* Troca de secretaria (acessos extras do Time ADM): só para quem trabalha em mais de uma */
+.sec-troca{display:flex;flex-direction:column;gap:.4rem;margin:.6rem 0 .8rem;padding:.7rem .8rem;border-radius:14px;background:var(--card,#fff);border:1px solid rgba(19,49,92,.12)}
+.sec-rot{font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.7}
+.sec-ops{display:flex;flex-wrap:wrap;gap:.45rem}
+.sec-op{display:flex;align-items:center;gap:.5rem;min-height:44px;padding:.3rem .7rem .3rem .3rem;border-radius:12px;border:1.5px solid rgba(19,49,92,.18);background:transparent;color:inherit;text-align:left;max-width:100%}
+.sec-op .foco-sig{min-width:34px;height:34px}
+.sec-op.on{border-color:#2f6fd6;background:rgba(47,111,214,.08);font-weight:700}
+.sec-t{overflow-wrap:anywhere}
+.sec-dica{opacity:.7}

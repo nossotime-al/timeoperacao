@@ -67,6 +67,16 @@ const exigirUsuario = () => { const u = auth.currentUser; if (!u) throw new Erro
 type UsuarioDb = Omit<Perfil, 'id' | 'approved' | 'name'> & { nome?: string }
 const paraPerfil = (id: string, u: UsuarioDb): Perfil => ({ ...u, id, name: u.nome, approved: u.ativo === true, escopo_tela: u.escopo_tela ?? 'inspecao' })
 
+/** Secretarias em que a pessoa trabalha no Time em Campo (a principal primeiro). Guardadas neste aparelho para abrir sem internet. */
+export type Secretaria = { orgao: string; nome: string }
+const chaveSec = (uid: string) => 'op-secretarias:' + uid
+function guardarSecretarias(uid: string, l: Secretaria[]) { try { localStorage.setItem(chaveSec(uid), JSON.stringify(l)) } catch { /* sem armazenamento */ } }
+export function minhasSecretarias(): Secretaria[] {
+  const u = auth.currentUser
+  if (!u) return []
+  try { const l = JSON.parse(localStorage.getItem(chaveSec(u.uid)) || '[]') as Secretaria[]; return Array.isArray(l) ? l : [] } catch { return [] }
+}
+
 export async function carregarPerfil(): Promise<Perfil | null> {
   const u = auth.currentUser
   if (!u) return null
@@ -74,7 +84,16 @@ export async function carregarPerfil(): Promise<Perfil | null> {
   const dono = u.email === DONO_EMAIL && u.emailVerified
   // o Time ADM (dono) abre o cliente pedido no link e fica nele
   const o = semInternet() || (dono && ORGAO_DO_LINK) ? null : await comTempo(get(ref(db, `usuarios_orgao/${u.uid}`)), 10000).catch(() => null)
-  if (o?.exists() && o.val() !== ORGAO) usarOrgao(String(o.val()))
+  if (o?.exists()) {
+    // Acessos extras (Time ADM > Acessos, dono 08/12): a pessoa pode usar formulários e vistorias de outras secretarias.
+    // A lista fica no cadastro da secretaria principal; o que ela preencher vai para a secretaria em que ela está.
+    const principal = String(o.val())
+    const outros = await comTempo(get(ref(db, `orgaos/${principal}/usuarios/${u.uid}/outros_orgaos`)), 10000)
+      .then((s) => (s.val() ?? {}) as Record<string, string>).catch(() => ({} as Record<string, string>))
+    const nomeP = await comTempo(get(ref(db, `orgaos/${principal}/config/nome`)), 8000).then((s) => String(s.val() ?? '')).catch(() => '')
+    guardarSecretarias(u.uid, [{ orgao: principal, nome: nomeP }, ...Object.entries(outros).filter(([k, n]) => k !== principal && typeof n === 'string').map(([orgao, nome]) => ({ orgao, nome }))])
+    if (ORGAO !== principal && !outros[ORGAO]) usarOrgao(principal)
+  }
   // sem internet: usa o perfil guardado neste celular
   return lerComCache('perfil:' + u.uid, async () => {
     const s = await get(no('usuarios', u.uid))
