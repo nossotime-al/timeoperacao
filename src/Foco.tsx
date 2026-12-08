@@ -2,7 +2,7 @@ import { Ajuda } from './Ajuda'
 import { useState } from 'react'
 import { Icone } from './Mesa'
 import { entrarNoLocal, sairDaTarefa, type Funcao } from './lib/navegacao'
-import { ORGAO } from './lib/firebase'
+import { ORGAO, usarOrgao } from './lib/firebase'
 import type { Unidade, Vistoria } from './lib/modelo'
 
 /*
@@ -65,6 +65,28 @@ export function FocoBarra({ funcao, local, escola, regiao, voltar, funcoes, loca
         </div>
       )}
     </>
+  )
+}
+
+/**
+ * Troca de secretaria na tela inicial (acessos extras dados no Time ADM > Acessos).
+ * Só aparece para quem trabalha em mais de uma. O que a pessoa preencher vai para a secretaria escolhida.
+ */
+export function TrocarSecretaria({ locais }: { locais: Local[] }) {
+  if (locais.length < 2) return null
+  return (
+    <div className="sec-troca no-print" role="group" aria-label="Secretaria">
+      <span className="sec-rot">Você está em</span>
+      <div className="sec-ops">
+        {locais.map((l) => (
+          <button key={l.orgao} type="button" className={'sec-op' + (l.orgao === ORGAO ? ' on' : '')} aria-pressed={l.orgao === ORGAO}
+            onClick={() => { if (l.orgao === ORGAO) return; usarOrgao(l.orgao); sairDaTarefa(); location.hash = ''; location.reload() }}>
+            <span className="foco-sig">{sigla(l.nome)}</span><span className="sec-t">{l.nome}</span>
+          </button>
+        ))}
+      </div>
+      <small className="sec-dica">O que você preencher vai para a secretaria marcada.</small>
+    </div>
   )
 }
 

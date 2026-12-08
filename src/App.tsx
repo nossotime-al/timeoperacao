@@ -3,7 +3,7 @@ import { AJUDA_ATALHO } from './lib/ajuda'
 import { PedidoMicrofone } from './Microfone'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icone, Mesa } from './Mesa'
-import { EscolherRegiao, FocoBarra, type Local } from './Foco'
+import { EscolherRegiao, FocoBarra, TrocarSecretaria, type Local } from './Foco'
 import { Inicio, varianteInicio } from './Inicio'
 import { EntradaResolve } from './EntradaResolve'
 import { Chamados } from './Chamados'
@@ -20,7 +20,7 @@ import {
 import {
   DEMO, apagarFotosLocais, excluirVistoria, carregarPerfil, carregarHistorico, carregarUnidades, carregarVistorias, gravarDemo, lerDemo,
   juntarRascunho, lerRascunhoNoServidor, limparFotosAntigas, marcarRemovidos, midiaDemo, salvarVistoria, temFotosLocais,
-  aoMudarSessao, sair as sairDaConta, salvarMeuNome,
+  aoMudarSessao, sair as sairDaConta, salvarMeuNome, minhasSecretarias,
 } from './lib/armazenamento'
 import { db, no, ORGAO, DEMO_MODS } from './lib/firebase'
 import { ativarAvisos, avisosSuportados, vigiarInspecoes } from './lib/pwa'
@@ -220,7 +220,12 @@ export default function App() {
   const soUmForm = minhasFuncoes.length === 0 && meusForms.length === 1 ? meusForms[0].id : null
   const formAtual = meusForms.find((f) => f.id === (formAberto ?? soUmForm)) ?? null
   const focoAtivo: Funcao | null = usaFoco && foco && foco.orgao === ORGAO && minhasFuncoes.includes(foco.funcao) ? foco.funcao : null
-  const locais: Local[] = [{ orgao: ORGAO, nome: nomeLocal || CFG.secretaria, detalhe: unidades.length ? `${unidades.filter((u) => !u.arquivada).length} escola(s)` : undefined }]
+  const localAqui: Local = { orgao: ORGAO, nome: nomeLocal || CFG.secretaria, detalhe: unidades.length ? `${unidades.filter((u) => !u.arquivada).length} escola(s)` : undefined }
+  // Acessos extras (Time ADM > Acessos): a pessoa troca de secretaria e o que preencher vai para a secretaria escolhida
+  const secs = perfil && !DEMO ? minhasSecretarias() : []
+  const locais: Local[] = secs.length > 1 && secs.some((x) => x.orgao === ORGAO)
+    ? secs.map((x) => (x.orgao === ORGAO ? localAqui : { orgao: x.orgao, nome: x.nome || x.orgao }))
+    : [localAqui]
   // inspeção por região (RA / distrito): lembra a região escolhida
   // Inspeção por região (RA): pronta, mas DESLIGADA. O dono pediu (29/11) que a inspeção da SEMED continue como está; a região fica para depois.
   const REGIAO_LIGADA = false
@@ -952,8 +957,8 @@ export default function App() {
           tela === 'acessos' && admin ? <Acessos euId={perfil!.id} logoAtual={logoUrl} /> :
           usaFoco && !focoAtivo && RESOLVE ? <EntradaResolve perfil={perfil} funcoes={minhasFuncoes} nomeOrgao={semCidade(nomeLocal || CFG.secretaria)} /> :
           RESOLVE ? <Chamados perfil={perfil} unidades={unidades} pre={null} limparPre={() => undefined} foco={focoAtivo === 'abrir' || focoAtivo === 'res' ? focoAtivo : undefined} local={nomeLocal || CFG.secretaria} /> :
-          usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 || meusForms.length > 0 ? <Inicio nome={perfil?.name} funcoes={minhasFuncoes} formularios={meusForms} abrirFormulario={setFormAberto} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length} vistorias={vistorias} uid={perfil?.id}
-            nomeOrgao={semCidade(nomeLocal || CFG.secretaria)} abrirUnidade={(u, v) => abrir(u, v)} /> : perfil ? <div className="panel"><h2>Nada liberado ainda</h2><p>O administrador ainda não liberou vistorias nem formulários para você.</p></div> : <p>Carregando…</p>) :
+          usaFoco && !focoAtivo ? (minhasFuncoes.length > 0 || meusForms.length > 0 ? <><TrocarSecretaria locais={locais} /><Inicio nome={perfil?.name} funcoes={minhasFuncoes} formularios={meusForms} abrirFormulario={setFormAberto} unidades={unidades} rascunhos={meusRascunhos} vistoriadas={rank.length} vistorias={vistorias} uid={perfil?.id}
+            nomeOrgao={semCidade(nomeLocal || CFG.secretaria)} abrirUnidade={(u, v) => abrir(u, v)} /></> : perfil ? <div className="panel"><TrocarSecretaria locais={locais} /><h2>Nada liberado ainda</h2><p>O administrador ainda não liberou vistorias nem formulários para você.</p></div> : <p>Carregando…</p>) :
           tela === 'mesa' ? <Mesa perfil={perfil} unidades={unidades} vistorias={vistorias} mods={mods} admin={DEMO || !!admin} abrirVisita={(u, v) => abrir(u, v)} irPara={(t) => ir(t)} /> :
 
           tela === 'vistoria' && aberta && unidadeAberta ? (
