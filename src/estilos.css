@@ -161,3 +161,8 @@
 :root[data-estilo=N] .secao-btn small{background:var(--ph);color:var(--ink)}
 :root[data-estilo=N] .secao-btn.ativo small{background:rgba(26,20,5,.16);color:var(--acx)}
 :root[data-estilo=N] .relatorio{--navy:#14233a;--orange:#9a6b12}
+/* Azul e violeta / Esmeralda e laranja (dono 10/12): o topo da vistoria e o cartão "Você está em" ficavam brancos com letra branca,
+   porque a cor de destaque deles (--nv-navy) perdia para a cor do cartão. Aqui ela volta a ser a cor do estilo. Só cor. */
+:root[data-estilo]:is([data-estilo=V],[data-estilo=E]) .insp-nova{--nv-navy:var(--ac)}
+/* "você está aqui" no ambiente escolhido: letra da mesma cor do nome, legível sobre o destaque, nos 3 estilos */
+:root[data-estilo]:not([data-estilo=""]) .chip.ativo small{color:var(--acx)}
