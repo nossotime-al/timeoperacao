@@ -91,8 +91,26 @@ export async function carregarPerfil(): Promise<Perfil | null> {
     const outros = await comTempo(get(ref(db, `orgaos/${principal}/usuarios/${u.uid}/outros_orgaos`)), 10000)
       .then((s) => (s.val() ?? {}) as Record<string, string>).catch(() => ({} as Record<string, string>))
     const nomeP = await comTempo(get(ref(db, `orgaos/${principal}/config/nome`)), 8000).then((s) => String(s.val() ?? '')).catch(() => '')
-    guardarSecretarias(u.uid, [{ orgao: principal, nome: nomeP }, ...Object.entries(outros).filter(([k, n]) => k !== principal && typeof n === 'string').map(([orgao, nome]) => ({ orgao, nome }))])
-    if (ORGAO !== principal && !outros[ORGAO]) usarOrgao(principal)
+    const extras = Object.entries(outros).filter(([k, n]) => k !== principal && typeof n === 'string').map(([orgao, nome]) => ({ orgao, nome }))
+    // A principal pode ter sido apagada ou desativada no Time ADM (dono 10/12: o acesso marcado não chegava).
+    // Aí vale a primeira das outras secretarias em que a pessoa está ativa. Nada no banco muda aqui.
+    const ativaEm = (org: string) => comTempo(get(ref(db, `orgaos/${org}/usuarios/${u.uid}/ativo`)), 8000).then((s) => s.val() === true).catch(() => null)
+    let base = principal
+    let lista: Secretaria[] = [{ orgao: principal, nome: nomeP }, ...extras]
+    if (extras.length && (await ativaEm(principal)) === false) {
+      for (const x of extras) if (await ativaEm(x.orgao)) { base = x.orgao; break }
+      if (base !== principal) lista = extras
+    }
+    // Ativa numa secretaria que não está anotada na lista (ex.: SEMED, quando outra secretaria virou a principal sem querer):
+    // ela continua valendo. Vale para a deste aparelho e para as que já estavam na lista guardada aqui.
+    const guardadas = minhasSecretarias()
+    for (const org of [ORGAO, ...guardadas.map((x) => x.orgao)]) {
+      if (lista.some((x) => x.orgao === org) || (await ativaEm(org)) !== true) continue
+      const nomeA = guardadas.find((x) => x.orgao === org)?.nome || await comTempo(get(ref(db, `orgaos/${org}/config/nome`)), 8000).then((s) => String(s.val() ?? '')).catch(() => '')
+      lista = org === ORGAO ? [{ orgao: org, nome: nomeA }, ...lista] : [...lista, { orgao: org, nome: nomeA }]
+    }
+    guardarSecretarias(u.uid, lista)
+    if (!lista.some((x) => x.orgao === ORGAO)) usarOrgao(base)
   }
   // sem internet: usa o perfil guardado neste celular
   return lerComCache('perfil:' + u.uid, async () => {
