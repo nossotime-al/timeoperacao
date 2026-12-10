@@ -147,3 +147,17 @@
 /* balão de ajuda (?): texto claro no fundo escuro em todos os estilos */
 :root[data-estilo]:not([data-estilo=""]) .aj-balao p{color:#eef3fb}
 :root[data-estilo]:not([data-estilo=""]) .aj-balao .aj-ok{background:linear-gradient(135deg,#2563eb,#4fb3f2);color:#fff;border:0}
+
+/* Cores (dono 10/12: "as cores não estão correspondendo as telas"; só cor, nenhum layout muda).
+   No Noite e dourado a variável --navy é cor de letra clara, mas algumas peças usam ela como fundo com letra branca.
+   Aqui essas peças ganham o dourado do estilo com letra escura, e o relatório (papel branco) volta ao azul-escuro. */
+:root[data-estilo=N] .onde-estou{background:var(--acg);color:var(--acx)}
+:root[data-estilo=N] .onde-estou :is(strong,b,span,small){color:var(--acx)!important}
+:root[data-estilo=N] .onde-estou .barra{background:rgba(26,20,5,.18)}
+:root[data-estilo=N] .onde-estou .barra b{background:#1a1405}
+:root[data-estilo=N] .nova-versao{background:var(--acg);color:var(--acx)}
+:root[data-estilo=N] .contador{background:var(--ac);color:var(--acx)}
+:root[data-estilo=N] .quem{background:var(--ph);color:var(--ink)}
+:root[data-estilo=N] .secao-btn small{background:var(--ph);color:var(--ink)}
+:root[data-estilo=N] .secao-btn.ativo small{background:rgba(26,20,5,.16);color:var(--acx)}
+:root[data-estilo=N] .relatorio{--navy:#14233a;--orange:#9a6b12}
