@@ -36,6 +36,8 @@ jobs:
         run: python3 scripts/aplicar_config.py
       - run: npm ci --no-audit --no-fund
       - run: npm run build
+      - name: Travas contra erros já corrigidos
+        run: node scripts/travas.mjs
       - uses: actions/configure-pages@v5
         with: { enablement: true }
       - uses: actions/upload-pages-artifact@v3
