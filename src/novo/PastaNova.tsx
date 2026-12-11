@@ -11,10 +11,12 @@ import { useChegada, type Chegada } from './useChegada'
 import { VISA, roteiroDe } from './roteiros'
 import { useEsc } from './movimento'
 import type { Usuario } from './relatorio'
+import type { ChaveAjuda } from './ajudaNova'
 import {
   Avisos, CampoFoto, Cadastrar, Chips, Deslizar, Esqueleto, statusDe, textoGps, textosDo, tomNota, useGrupos, useLista,
   type FluxoProps, type Grupos, type Lista, type Passo,
 } from './NovaVistoria'
+import { Ajuda } from './AjudaNova'
 
 /*
  * As três propostas aprovadas pelo dono em 11/12, do toque na pasta até a chegada confirmada:
@@ -199,11 +201,11 @@ export function FluxoNovo(p: PropsNovo) {
 }
 
 // ===================================================================== 1 · Aurora
-function TopoAu({ p, titulo, x }: { p: { pasta: Pasta; voltar: () => void }; titulo: string; x: 'fechar' | 'voltar' }) {
+function TopoAu({ p, titulo, x, ajuda }: { p: { pasta: Pasta; voltar: () => void }; titulo: string; x: 'fechar' | 'voltar'; ajuda?: ChaveAjuda }) {
   return (
     <header className="au-vtopo">
       <button type="button" className="au-icbt toque" aria-label={x === 'fechar' ? 'Fechar' : 'Voltar'} onClick={p.voltar}><Ic n={x} t={20} w={2} /></button>
-      <span className="nv-col nv-cresce"><small><i aria-hidden="true" style={{ background: p.pasta.cor }} />{p.pasta.sigla} · {p.pasta.nome}</small><b>{titulo}</b></span>
+      <span className="nv-col nv-cresce"><small><i aria-hidden="true" style={{ background: p.pasta.cor }} />{p.pasta.sigla} · {p.pasta.nome}</small><b>{titulo}{ajuda && <Ajuda chave={ajuda} />}</b></span>
     </header>
   )
 }
@@ -231,11 +233,11 @@ function FluxoAu(p: PropsNovo) {
   return (
     <div className="au-v">
       <div className="au-aurora au-aurora-v" aria-hidden="true" />
-      <TopoAu p={p} titulo={passo === 'local' ? tituloLocal(textosDo(modo)) : 'Nova vistoria'} x={passo === 'modo' ? 'fechar' : 'voltar'} />
+      <TopoAu p={p} titulo={passo === 'local' ? tituloLocal(textosDo(modo)) : 'Nova vistoria'} x={passo === 'modo' ? 'fechar' : 'voltar'} ajuda={passo === 'local' ? 'locais' : undefined} />
       {passo === 'modo' ? p.abas : <Etapas cls="au" passo={passo} modo={modo} local={local} sigla={pasta.sigla} />}
       <main className="au-vcorpo" key={passo}>
         {passo === 'modo' && <>
-          <h1 className="au-vh1">Que tipo de visita?</h1>
+          <h1 className="au-vh1">Que tipo de visita?<Ajuda chave="tipo-visita" /></h1>
           <div className="au-tipos" role="radiogroup" aria-label="Tipo de visita">
             {hero && (
               <button type="button" role="radio" aria-checked={modo === hero.id} className={'au-hero toque' + (modo === hero.id ? ' on' : '')} onClick={() => p.escolherModo(hero.id)}>
@@ -342,7 +344,7 @@ function FichaAu({ l, dist, p, fechar }: { l: Local; dist: number | null; p: Pro
         <button type="button" className="au-icbt au-ficha-x toque" aria-label="Fechar a ficha" onClick={fechar}><Ic n="fechar" t={18} w={2} /></button>
         <div className="au-ficha-corpo">
           <p className="au-ficha-tags"><span className="au-tag cinza">{l.tipo}</span><span className={'au-chip ' + tomNota(u?.nota)}>{statusDe(l)}</span></p>
-          <h2>{l.nome}</h2>
+          <h2>{l.nome}<Ajuda chave="ficha-local" /></h2>
           {r >= 2 && <p className="au-alerta bad"><Ic n="alerta" t={18} />Reincidente: saiu Péssimo {r} vezes em 90 dias</p>}
           {l.rascunho && <p className="au-alerta ok"><Ic n="doc" t={18} />Você tem um rascunho aqui: {l.rascunho.feitos} de {l.rascunho.total} ambientes</p>}
           <dl className="au-info">
@@ -389,7 +391,7 @@ function ChegadaAu({ l, p }: { l: Local; p: PropsNovo }) {
   const chip = !c.gps ? (c.buscando ? 'Procurando o GPS' : 'GPS desligado') : l.avulso ? `Precisão de ${Math.round(c.gps.precisao)} m` : c.fora ? `Fora do raio de ${c.limite} m` : `Dentro do raio de ${c.limite} m`
   return (
     <>
-      <h1 className="au-vh2">{l.avulso && l.nome === 'Ponto avulso' ? 'Registrar o ponto' : 'Confirme a chegada'}</h1>
+      <h1 className="au-vh2">{l.avulso && l.nome === 'Ponto avulso' ? 'Registrar o ponto' : 'Confirme a chegada'}<Ajuda chave="chegada" /></h1>
       <p className="au-lead">{nomeDoLocal(l, p.pasta.sigla)}</p>
       <section className="au-card au-gps">
         <div className="au-mapa-box">
@@ -421,11 +423,11 @@ function ChegadaAu({ l, p }: { l: Local; p: PropsNovo }) {
 }
 
 // ===================================================================== 2 · Cockpit
-function TopoCk({ p, titulo, x, gps }: { p: { pasta: Pasta; voltar: () => void }; titulo: string; x: 'fechar' | 'voltar'; gps?: number }) {
+function TopoCk({ p, titulo, x, gps, ajuda }: { p: { pasta: Pasta; voltar: () => void }; titulo: string; x: 'fechar' | 'voltar'; gps?: number; ajuda?: ChaveAjuda }) {
   return (
     <header className="ck-vtopo">
       <button type="button" className="ck-icbt toque" aria-label={x === 'fechar' ? 'Fechar' : 'Voltar'} onClick={p.voltar}><Ic n={x} t={20} w={2} /></button>
-      <span className="nv-col nv-cresce"><small className="nv-mono"><i aria-hidden="true" />{p.pasta.sigla} · {p.pasta.nome}</small><b>{titulo}</b></span>
+      <span className="nv-col nv-cresce"><small className="nv-mono"><i aria-hidden="true" />{p.pasta.sigla} · {p.pasta.nome}</small><b>{titulo}{ajuda && <Ajuda chave={ajuda} />}</b></span>
       {gps != null && <span className="ck-hud nv-mono" aria-label={`GPS com precisão de ${gps} metros`}><i className="on" />GPS <b>{gps}M</b></span>}
     </header>
   )
@@ -489,11 +491,11 @@ function FluxoCk(p: PropsNovo) {
   return (
     <div className="ck-v">
       <div className="ck-grade" aria-hidden="true" />
-      <TopoCk p={p} titulo={passo === 'modo' ? 'Nova vistoria' : passo === 'local' ? tituloLocal(textosDo(modo)) : 'Chegada'} x={passo === 'modo' ? 'fechar' : 'voltar'} gps={passo === 'chegada' ? gps : undefined} />
+      <TopoCk p={p} titulo={passo === 'modo' ? 'Nova vistoria' : passo === 'local' ? tituloLocal(textosDo(modo)) : 'Chegada'} x={passo === 'modo' ? 'fechar' : 'voltar'} gps={passo === 'chegada' ? gps : undefined} ajuda={passo === 'local' ? 'locais' : passo === 'chegada' ? 'chegada' : undefined} />
       {passo === 'modo' ? p.abas : <PassosCk n={n} />}
       <main className="ck-vcorpo" key={passo}>
         {passo === 'modo' && <>
-          <p className="ck-sec nv-mono"><span>Escolha o tipo · {total}</span><span>Atalho 1–{Math.min(9, total)}</span></p>
+          <p className="ck-sec nv-mono"><span>Escolha o tipo · {total}<Ajuda chave="tipo-visita" /></span><span>Atalho 1–{Math.min(9, total)}</span></p>
           <div className="ck-tipos" role="radiogroup" aria-label="Tipo de visita">
             {ordem.slice(0, 1 + resto.length).map(linha)}
             {gr.g.gerais.length > 0 && <button type="button" className={'ck-tipo toque' + (gr.mais ? ' aberto' : '')} aria-expanded={gr.mais} onClick={gr.alternar} aria-keyshortcuts={String(ordem.length + 1)}>
@@ -577,7 +579,7 @@ function DossieCk({ l, dist, p, fechar }: { l: Local; dist: number | null; p: Pr
       <div className="ck-grade" aria-hidden="true" />
       <header className="ck-vtopo">
         <button type="button" className="ck-icbt toque" aria-label="Fechar o dossiê" onClick={fechar}><Ic n="voltar" t={20} w={2} /></button>
-        <span className="nv-col nv-cresce"><small className="nv-mono"><i aria-hidden="true" />{p.pasta.sigla} · {p.pasta.nome}</small><b>Dossiê do local</b></span>
+        <span className="nv-col nv-cresce"><small className="nv-mono"><i aria-hidden="true" />{p.pasta.sigla} · {p.pasta.nome}</small><b>Dossiê do local<Ajuda chave="ficha-local" /></b></span>
       </header>
       <section className="ck-pn glow cant ck-dossie-pn">
         <div className="ck-dossie-mapa" aria-hidden="true">
@@ -636,11 +638,11 @@ function ChegadaCk({ l, p, gps }: { l: Local; p: PropsNovo; gps: (n: number | un
 }
 
 // ===================================================================== 3 · Marca
-function TopoMc({ p, titulo, x }: { p: PropsNovo; titulo: string; x: 'fechar' | 'voltar' }) {
+function TopoMc({ p, titulo, x, ajuda }: { p: PropsNovo; titulo: string; x: 'fechar' | 'voltar'; ajuda?: ChaveAjuda }) {
   return (
     <header className="mc-vtopo">
       <button type="button" className="mc-ib toque" aria-label={x === 'fechar' ? 'Fechar' : 'Voltar'} onClick={p.voltar}><Ic n={x} t={20} w={2} /></button>
-      <span className="nv-col nv-cresce"><small>{p.pasta.sigla} · {p.pasta.nome}</small><b>{titulo}</b></span>
+      <span className="nv-col nv-cresce"><small>{p.pasta.sigla} · {p.pasta.nome}</small><b>{titulo}{ajuda && <Ajuda chave={ajuda} />}</b></span>
       <span className="mc-av" aria-hidden="true">{iniciais(p.usuario)}</span>
     </header>
   )
@@ -668,7 +670,7 @@ function FluxoMc(p: PropsNovo) {
   return (
     <div className={'mc-v mc-v-' + passo}>
       <div className="mc-vcab">
-        <TopoMc p={p} titulo={passo === 'chegada' ? 'Chegada' : 'Nova vistoria'} x={passo === 'modo' ? 'fechar' : 'voltar'} />
+        <TopoMc p={p} titulo={passo === 'chegada' ? 'Chegada' : 'Nova vistoria'} x={passo === 'modo' ? 'fechar' : 'voltar'} ajuda={passo === 'modo' ? 'tipo-visita' : passo === 'local' ? 'locais' : 'chegada'} />
         {passo === 'modo' ? p.abas : <Etapas cls="mc" passo={passo} modo={modo} local={local} sigla={pasta.sigla} />}
         {passo === 'modo' && <Assistente>Que visita você vai fazer na <b>{pasta.sigla}</b> hoje?</Assistente>}
       </div>
@@ -857,7 +859,7 @@ export function ProntoNovo({ linha, pasta, local, modo, d, fechar, comecar, usua
       <main className="ck-v ck-pronto">
         <div className="ck-grade" aria-hidden="true" />
         <span className={'ck-hex' + (d.fora ? ' fora' : '')} aria-hidden="true"><svg viewBox="0 0 100 110"><path d="M50 4 94 29v52L50 106 6 81V29z" /></svg><Ic n={d.fora ? 'alerta' : 'ok'} t={38} w={2.4} /></span>
-        <p className="ck-lbl nv-mono">{titulo}</p>
+        <p className="ck-lbl nv-mono">{titulo}<Ajuda chave="pronto" /></p>
         <h1>{curto}</h1>
         <p className="ck-pronto-sub nv-mono">{m.nome} · {dataCurta(t.toISOString())} {hora}</p>
         <ol className="ck-pn ck-log nv-mono">
@@ -884,7 +886,7 @@ export function ProntoNovo({ linha, pasta, local, modo, d, fechar, comecar, usua
     return (
       <main className="mc-v mc-pronto">
         <span className={'mc-pronto-ic' + (d.fora ? ' fora' : '')} aria-hidden="true"><i /><i /><span><Ic n={d.fora ? 'alerta' : 'ok'} t={32} w={2.6} /></span></span>
-        <p className="mc-olho">{titulo}</p>
+        <p className="mc-olho">{titulo}<Ajuda chave="pronto" /></p>
         <h1>{d.fora ? 'Chegada com aviso.' : `Tudo certo${nomeU ? `, ${nomeU}` : ''}.`}<br />Vamos começar?</h1>
         <p className="mc-pronto-sub">{[curto, hora, distTx, `precisão ${d.precisao ?? '?'} m`].filter(Boolean).join(' · ')}</p>
         <p className="mc-pronto-gps">{gpsTx}{d.endereco ? ` · ${d.endereco}` : ''}</p>
@@ -907,7 +909,7 @@ export function ProntoNovo({ linha, pasta, local, modo, d, fechar, comecar, usua
     <main className="au-v au-pronto">
       <div className="au-aurora" aria-hidden="true" />
       <span className={'au-pronto-ic' + (d.fora ? ' fora' : '')} aria-hidden="true"><span><span><Ic n={d.fora ? 'alerta' : 'ok'} t={30} w={3} /></span></span></span>
-      <h1>{titulo}</h1>
+      <h1>{titulo}<Ajuda chave="pronto" /></h1>
       <p className="au-pronto-sub">{m.nome} · {nome}</p>
       <p className="au-pronto-chips">
         <span><Ic n="relogio" t={15} w={2} />{hora}</span>

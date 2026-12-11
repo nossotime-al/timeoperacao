@@ -10,6 +10,7 @@ import { nomeDoLocal } from './locais'
 import { Assinatura, Extracoes, Marca, Situacao_, useRelatorio, type R } from './Relatorio'
 import { dataHora, veredito, type Usuario, type Veredito } from './relatorio'
 import { roteiroDe } from './roteiros'
+import { Ajuda } from './AjudaNova'
 
 /*
  * Nota da IA e relatório da visita nas três propostas aprovadas (11/12):
@@ -101,7 +102,7 @@ function NotaAu({ k, voltar, seguir }: Nav) {
         <div><span className="au-n-sob"><Ic n="brilho" t={14} w={2.2} />Nota da IA</span><h1>{titulo}</h1></div>
       </header>
       <section className={'au-n-res ' + s} aria-label={`Resultado da visita: ${v.nome}, índice ${v.pontos} de 100`}>
-        <div className="au-n-res-l"><small>Resultado da visita</small><h2>{v.nome}</h2></div>
+        <div className="au-n-res-l"><small>Resultado da visita<Ajuda chave="nota-ia" /></small><h2>{v.nome}</h2></div>
         <div className="au-n-res-r"><b className="nv-mono">{v.pontos}<span>/100</span></b><small>índice · 0 é tudo bom</small></div>
         <Barra v={v} cls="rn-barra" />
         <Contas v={v} cls="rn-contas" />
@@ -134,7 +135,7 @@ function NotaCk({ k, voltar, seguir }: Nav) {
       <div className="ck-grade" aria-hidden="true" />
       <header className="rn-topo">
         <button type="button" className="ck-icbt toque" onClick={voltar} aria-label="Voltar à coleta"><Ic n="voltar" /></button>
-        <div><span className="ck-hud nv-mono"><Ic n="brilho" t={13} w={2.2} />AVALIAÇÃO DA IA</span><h1>{titulo}</h1></div>
+        <div><span className="ck-hud nv-mono"><Ic n="brilho" t={13} w={2.2} />AVALIAÇÃO DA IA<Ajuda chave="nota-ia" /></span><h1>{titulo}</h1></div>
       </header>
       <section className={'ck-n-painel ' + s} aria-label={`Classificação ${v.nome}, índice ${v.pontos} de 100`}>
         <div className="ck-n-painel-cab">
@@ -194,7 +195,7 @@ function NotaMc({ k, voltar, seguir }: Nav) {
         <div><span className="mc-n-sob"><Ic n="brilho" t={13} w={2.4} />Nota da IA</span><h1>{titulo}</h1></div>
       </header>
       <section className={'mc-n-res ' + s} aria-label={`Esta visita ficou ${v.nome}, índice ${v.pontos} de 100`}>
-        <div><small>Esta visita ficou</small><h2>{v.nome}</h2></div>
+        <div><small>Esta visita ficou<Ajuda chave="nota-ia" /></small><h2>{v.nome}</h2></div>
         <Anel pontos={v.pontos} cls="mc-n-anel" />
       </section>
       <Contas v={v} cls="rn-contas mc-n-contas" />
@@ -251,7 +252,7 @@ function RelAu({ k, r, voltar }: PR) {
     <main className="au-r rn">
       <header className="rn-topo">
         <button type="button" className="au-icbt toque" onClick={voltar} aria-label="Voltar à nota da IA"><Ic n="voltar" /></button>
-        <div><span className="au-n-sob">Relatório da visita</span><h1 className="nv-mono">nº {r.numero}</h1></div>
+        <div><span className="au-n-sob">Relatório da visita<Ajuda chave="relatorio" /></span><h1 className="nv-mono">nº {r.numero}</h1></div>
       </header>
       <section className={'au-r-doc ' + s} aria-label="O documento">
         <div className="au-r-doc-cab">
@@ -271,7 +272,7 @@ function RelAu({ k, r, voltar }: PR) {
         {aberto >= 0 && r.sumario[aberto] && <p className="au-r-sum-tx" role="status"><b>{aberto + 1}. {r.sumario[aberto].t}</b> {r.sumario[aberto].s}</p>}
       </section>
       <section className="rn-ass au-r-ass" aria-label="Assinatura do responsável pelo local">
-        <div className="rn-ass-cab"><h2>Assinatura do responsável</h2><span>opcional</span></div>
+        <div className="rn-ass-cab"><h2>Assinatura do responsável<Ajuda chave="assinatura" /></h2><span>opcional</span></div>
         <Assinatura k={k} linha={1} />
       </section>
       <Marca r={r} />
@@ -305,7 +306,7 @@ function RelCk({ k, r, voltar }: PR) {
       <div className="ck-grade" aria-hidden="true" />
       <header className="rn-topo">
         <button type="button" className="ck-icbt toque" onClick={voltar} aria-label="Voltar à nota da IA"><Ic n="voltar" /></button>
-        <div><span className="ck-hud nv-mono">RELATÓRIO</span><h1 className="nv-mono">{r.numero}</h1></div>
+        <div><span className="ck-hud nv-mono">RELATÓRIO<Ajuda chave="relatorio" /></span><h1 className="nv-mono">{r.numero}</h1></div>
         <span className={'ck-r-st nv-mono' + (feito ? ' ok' : '')} role="status">{feito ? <><Ic n="ok" t={13} w={2.6} />BAIXADO</> : r.d.concluida ? 'CONCLUÍDA' : 'PRONTO'}</span>
       </header>
       <dl className="ck-r-grade">{grade.map(([t, v, c]) => <div key={t} className={c ?? ''}><dt className="nv-mono">{t}</dt><dd className="nv-mono">{v}</dd></div>)}</dl>
@@ -325,7 +326,7 @@ function RelCk({ k, r, voltar }: PR) {
         })}
       </ol>
       <section className="rn-ass ck-r-ass" aria-label="Assinatura do responsável pelo local">
-        <div className="rn-ass-cab"><h2 className="nv-mono">ASSINATURA</h2><span className="nv-mono">OPCIONAL</span></div>
+        <div className="rn-ass-cab"><h2 className="nv-mono">ASSINATURA<Ajuda chave="assinatura" /></h2><span className="nv-mono">OPCIONAL</span></div>
         <Assinatura k={k} linha={2} />
       </section>
       <Marca r={r} />
@@ -352,7 +353,7 @@ function RelMc({ k, r, voltar }: PR) {
       <div className="mc-n-heroi alto" aria-hidden="true" />
       <header className="rn-topo mc-n-topo">
         <button type="button" className="mc-ib toque" onClick={voltar} aria-label="Voltar à nota da IA"><Ic n="voltar" /></button>
-        <div><span className="mc-n-sob">{r.estado.t === 'feito' ? 'Relatório baixado' : 'Relatório pronto'}</span><h1 className="nv-mono">{r.numero}</h1></div>
+        <div><span className="mc-n-sob">{r.estado.t === 'feito' ? 'Relatório baixado' : 'Relatório pronto'}<Ajuda chave="relatorio" /></span><h1 className="nv-mono">{r.numero}</h1></div>
       </header>
       <figure className={'mc-r-folha ' + s} aria-label="Prévia do documento">
         <div className="mc-r-folha-cab"><span aria-hidden="true"><Ic n="doc" t={15} /></span>Relatório de vistoria</div>
@@ -378,7 +379,7 @@ function RelMc({ k, r, voltar }: PR) {
       <div className="mc-r-par"><span className="mc-r-av" aria-hidden="true"><Ic n="brilho" t={14} /></span><p>{r.texto}</p></div>
       {(assinar || ass) && (
         <section id="mc-r-ass" className="rn-ass mc-r-ass" aria-label="Assinatura do responsável pelo local">
-          <div className="rn-ass-cab"><h2>Assinatura do responsável</h2><span>opcional</span></div>
+          <div className="rn-ass-cab"><h2>Assinatura do responsável<Ajuda chave="assinatura" /></h2><span>opcional</span></div>
           <Assinatura k={k} linha={3} fechar={ass ? undefined : () => setAssinar(false)} />
         </section>
       )}

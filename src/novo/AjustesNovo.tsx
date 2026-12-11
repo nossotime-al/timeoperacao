@@ -9,6 +9,8 @@ import { LINHAS, tocar, type Linha } from './linha'
 import { useEsc } from './movimento'
 import type { Operacao } from './operacao'
 import { clsDa } from './PastaNova'
+import { Ajuda } from './AjudaNova'
+import type { ChaveAjuda } from './ajudaNova'
 
 /*
  * Etapa 6 · Ajustes (aba Mais), proposta nas três linhas aprovadas (Aurora, Cockpit, Marca).
@@ -144,11 +146,11 @@ export function FolhaN({ linha, rotulo, fechar, larga, children }: { linha: Linh
   )
 }
 /** Cabeçalho das folhas: ícone, título, linha de apoio e fechar. */
-export function CabFolha({ linha, ic, sobre, t, fechar }: { linha: Linha; ic: NomeIcone; sobre?: string; t: string; fechar: () => void }) {
+export function CabFolha({ linha, ic, sobre, t, fechar, ajuda }: { linha: Linha; ic: NomeIcone; sobre?: string; t: string; fechar: () => void; ajuda?: ChaveAjuda }) {
   return (
     <div className="ajn-fcab">
       <span className="ajn-fic" aria-hidden="true"><Ic n={ic} t={21} /></span>
-      <div className="nv-cresce">{sobre && <small className={linha === 2 ? 'nv-mono' : ''}>{sobre}</small>}<h2>{t}</h2></div>
+      <div className="nv-cresce">{sobre && <small className={linha === 2 ? 'nv-mono' : ''}>{sobre}</small>}<h2>{t}{ajuda && <Ajuda chave={ajuda} />}</h2></div>
       <button type="button" className="ajn-x toque" aria-label="Fechar" onClick={fechar}><Ic n="fechar" t={18} /></button>
     </div>
   )
@@ -199,7 +201,7 @@ function AjAu({ k }: { k: K }) {
       <div className="au-aurora" aria-hidden="true" />
       <header className="au-ctopo">
         <button type="button" className="au-icbt toque" onClick={k.voltar} aria-label="Voltar ao Início"><Ic n="voltar" /></button>
-        <div className="au-ctit"><span>Mais</span><h1>Ajustes</h1></div>
+        <div className="au-ctit"><span>Mais</span><h1>Ajustes<Ajuda chave="trabalho" /></h1></div>
       </header>
       <button type="button" className="au-glass ajn-au-perfil toque" onClick={() => k.abrir({ t: 'nome' })} aria-label={`Seu nome: ${k.usuario.nome}. Editar`}>
         <span className="ajn-av" aria-hidden="true"><b>{iniciaisDe(k.usuario.nome) || <Ic n="perfil" t={24} />}</b></span>
@@ -245,7 +247,7 @@ function AjAu({ k }: { k: K }) {
         )}
       </div>
 
-      <span className="au-eyebrow ajn-au-eye">Aparência deste celular</span>
+      <span className="au-eyebrow ajn-au-eye">Aparência deste celular<Ajuda chave="aparencia" /></span>
       <Aparencia k={k} />
       <button type="button" className={'au-item au-sair ajn-sair toque' + (k.saindo ? ' armado' : '')} onClick={k.botaoSair} aria-live="polite">
         <span className="au-sair-ic"><Ic n="sair" t={20} w={2} /></span>
@@ -270,7 +272,7 @@ function AjCk({ k }: { k: K }) {
       <div className="ck-grade" aria-hidden="true" />
       <header className="ck-ctopo">
         <button type="button" className="ck-icbt toque" onClick={k.voltar} aria-label="Voltar ao Início"><Ic n="voltar" /></button>
-        <div className="ck-ctit"><p className="ck-hud">SISTEMA · AJUSTES</p><h1>Ajustes</h1></div>
+        <div className="ck-ctit"><p className="ck-hud">SISTEMA · AJUSTES</p><h1>Ajustes<Ajuda chave="trabalho" /></h1></div>
       </header>
       <button type="button" className="ck-pn glow ajn-ck-id toque" onClick={() => k.abrir({ t: 'nome' })} aria-label={`Seu nome: ${k.usuario.nome}. Editar`}>
         <span className="ajn-ck-av nv-mono" aria-hidden="true">{iniciaisDe(k.usuario.nome) || '··'}</span>
@@ -304,7 +306,7 @@ function AjCk({ k }: { k: K }) {
           </ol>
         )}
       </section>
-      <h2 className="ck-lbl ajn-ck-h">APARÊNCIA · ESTE CELULAR</h2>
+      <h2 className="ck-lbl ajn-ck-h">APARÊNCIA · ESTE CELULAR<Ajuda chave="aparencia" /></h2>
       <Aparencia k={k} />
       <h2 className="ck-lbl ajn-ck-h">MÓDULOS</h2>
       <div className="ajn-ck-mods">
@@ -333,7 +335,7 @@ function AjMc({ k }: { k: K }) {
       <div className="mc-chero" aria-hidden="true" />
       <header className="mc-ctopo">
         <button type="button" className="mc-ib toque" onClick={k.voltar} aria-label="Voltar ao Início"><Ic n="voltar" /></button>
-        <div className="mc-ctit"><span>Mais</span><h1>Ajustes</h1></div>
+        <div className="mc-ctit"><span>Mais</span><h1>Ajustes<Ajuda chave="trabalho" /></h1></div>
         <span className={'mc-pill vid ajn-mc-on' + (k.online ? '' : ' fora')}><i aria-hidden="true" />{k.online ? 'Online' : 'Sem internet'}</span>
       </header>
       <div className="ajn-mc-eu">
@@ -362,7 +364,7 @@ function AjMc({ k }: { k: K }) {
         ))}
       </div>
 
-      <b className="mc-mais-t ajn-mc-h">Aparência deste celular</b>
+      <b className="mc-mais-t ajn-mc-h">Aparência deste celular<Ajuda chave="aparencia" /></b>
       <Aparencia k={k} />
       <button type="button" className={'mc-bt cl mc-sair ajn-sair toque' + (k.saindo ? ' armado' : '')} onClick={k.botaoSair} aria-live="polite">
         <Ic n="sair" t={19} w={2.2} />{k.saindo ? 'Toque de novo para sair' : 'Sair da conta'}<Pavio on={k.saindo} />

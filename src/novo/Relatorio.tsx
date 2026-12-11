@@ -6,6 +6,7 @@ import { Ic } from './icones'
 import { tocar, type Linha } from './linha'
 import { nomeDoLocal } from './locais'
 import { blocoDe, codigoDe, dataHora, dataHoraSeg, numeroDo, parecer, resumoTexto, veredito, type Usuario } from './relatorio'
+import { Ajuda } from './AjudaNova'
 
 /*
  * Etapa 4 do rascunho (dono 11/12): o relatório da visita.
@@ -112,7 +113,7 @@ export function Extracoes({ r, mono }: { r: R; mono?: boolean }) {
   if (!lista.length) return null
   return (
     <section className="nv-r-ext" aria-label="Quem já baixou este relatório">
-      <p className="nv-c-rot">Quem já baixou · {lista.length}</p>
+      <p className="nv-c-rot">Quem já baixou · {lista.length}<Ajuda chave="quem-baixou" /></p>
       <ol>
         {lista.slice(0, 6).map((x) => (
           <li key={x.em}>

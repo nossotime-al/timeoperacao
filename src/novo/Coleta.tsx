@@ -16,6 +16,7 @@ import { clsDa } from './PastaNova'
 import type { Usuario } from './relatorio'
 import { useColeta, type Coleta as C } from './useColeta'
 import { mmss, useGravador, type Gravador } from './useGravador'
+import { Ajuda } from './AjudaNova'
 
 /*
  * Etapa 3 do rascunho (dono 11/12): a coleta por ambiente, depois da chegada.
@@ -315,7 +316,7 @@ export function Ficha({ k }: { k: K }) {
   if (!c.ficha) return null
   return (
     <section className="nv-c-ficha" aria-labelledby="nv-ficha-t">
-      <header><h2 id="nv-ficha-t">{c.ficha.titulo}</h2></header>
+      <header><h2 id="nv-ficha-t">{c.ficha.titulo}<Ajuda chave="ficha-tecnica" /></h2></header>
       {c.ficha.campos.map((f) => {
         const v = c.d.ficha[f.id]
         if (f.tipo === 'escala') {

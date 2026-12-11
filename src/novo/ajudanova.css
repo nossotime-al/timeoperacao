@@ -1,0 +1,118 @@
+/* O "?" das explicações (dono 11/12), na pele de cada linha. Prefixo nv-aj (o app antigo já usa .aj-*). */
+
+/* ------------------------------------------------ o "?" */
+.nv-aj {
+  --aj-acc: #3D6BFF; --aj-ink: #fff;
+  position: relative; display: inline-grid; place-items: center; flex: none;
+  width: 20px; height: 20px; margin-left: 7px; vertical-align: -3px;
+  border-radius: 50%; color: inherit; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+  transition: transform .38s var(--mola, cubic-bezier(.34,1.56,.64,1)), background-color .2s, color .2s, box-shadow .25s;
+}
+/* área de toque de 44 px sem mudar o desenho */
+/* blindagem: regras de "span" dos títulos (ex.: .au-ctit span) não podem esconder o "?" */
+span.nv-aj.nv-aj { display: inline-grid; overflow: visible; padding: 0; background: transparent; border: 0; white-space: normal; text-overflow: clip; letter-spacing: normal; text-transform: none; color: inherit; flex: none }
+.nv-aj::before { content: ''; position: absolute; inset: -12px; border-radius: 50% }
+/* o anel: segue a cor do texto em volta, então serve em fundo claro e escuro */
+.nv-aj::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid currentColor; opacity: .38; transition: opacity .2s, border-color .2s }
+.nv-aj svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; opacity: .62; transition: opacity .2s }
+.nv-aj svg circle { fill: currentColor; stroke: none }
+@media (hover: hover) {
+  .nv-aj:hover::after { opacity: .8 }
+  .nv-aj:hover svg { opacity: 1 }
+}
+.nv-aj:active { transform: scale(.86); transition-duration: .07s }
+.nv-aj:focus { outline: none }
+.nv-aj:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--aj-acc) 45%, transparent) }
+span.nv-aj.nv-aj.on { background: var(--aj-acc); color: var(--aj-ink); box-shadow: 0 4px 14px -4px color-mix(in srgb, var(--aj-acc) 70%, transparent) }
+.nv-aj.on::after { opacity: 0 }
+.nv-aj.on svg { opacity: 1 }
+/* em títulos grandes, o "?" fica no meio da linha e não muda a altura dela */
+h1 > .nv-aj, h2 > .nv-aj, h1 > .nv-aj-cola > .nv-aj { vertical-align: middle; margin-top: -3px }
+.au-kpi-n > .nv-aj { vertical-align: top; margin: 6px 0 0 6px; letter-spacing: 0 }
+/* cabeçalhos de seção (texto fixo): o "?" não desce sozinho para outra linha */
+:is(.au-pcab, .au-sec, .mc-pt, .rn-ass-cab) > h2:has(> .nv-aj) { white-space: nowrap }
+/* o "?" vai colado na última palavra do título: se a linha quebrar, os dois descem juntos */
+span.nv-aj-cola { white-space: nowrap }
+
+html[data-linha="2"] .nv-aj { --aj-acc: #8fb8ff; --aj-ink: #061630; border-radius: 6px }
+html[data-linha="2"] .nv-aj::before, html[data-linha="2"] .nv-aj::after { border-radius: 6px }
+html[data-linha="3"] .nv-aj { --aj-acc: #FFC857; --aj-ink: #103656 }
+
+/* ------------------------------------------------ o balão */
+.nv-aj-balao {
+  --aj-bg: rgba(255,255,255,.9); --aj-tx: #0A1530; --aj-mut: #5A6683; --aj-bd: rgba(10,21,48,.08); --aj-acc: #3D6BFF;
+  position: fixed; z-index: 2000; box-sizing: border-box;
+  width: min(312px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; overscroll-behavior: contain;
+  padding: 16px 16px 14px; border-radius: 18px;
+  background: var(--aj-bg); color: var(--aj-tx); border: 1px solid var(--aj-bd);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7);
+  box-shadow: 0 1px 2px rgba(10,21,48,.06), 0 24px 56px -18px rgba(10,21,48,.34);
+  font: 500 14.5px/1.48 Inter, system-ui, -apple-system, sans-serif; text-align: left; letter-spacing: 0; text-transform: none;
+  animation: nv-aj-in .34s var(--mola, cubic-bezier(.34,1.56,.64,1)) both;
+}
+.nv-aj-balao.lista { width: min(340px, calc(100vw - 24px)) }
+.nv-aj-balao.baixo { transform-origin: var(--seta) 0 }
+.nv-aj-balao.cima { transform-origin: var(--seta) 100% }
+.nv-aj-balao.dir { transform-origin: 0 var(--seta) }
+.nv-aj-balao.esq { transform-origin: 100% var(--seta) }
+@keyframes nv-aj-in { from { opacity: 0; transform: scale(.86) } to { opacity: 1; transform: none } }
+
+/* a ponta, apontando para o "?" */
+.nv-aj-balao::before {
+  content: ''; position: absolute; width: 12px; height: 12px; background: inherit; border: inherit;
+  -webkit-backdrop-filter: none; backdrop-filter: none; transform: rotate(45deg);
+}
+.nv-aj-balao.baixo::before { top: -7px; left: calc(var(--seta) - 6px); border-right: 0; border-bottom: 0 }
+.nv-aj-balao.cima::before { bottom: -7px; left: calc(var(--seta) - 6px); border-left: 0; border-top: 0 }
+.nv-aj-balao.dir::before { left: -7px; top: calc(var(--seta) - 6px); border-right: 0; border-top: 0 }
+.nv-aj-balao.esq::before { right: -7px; top: calc(var(--seta) - 6px); border-left: 0; border-bottom: 0 }
+
+.nv-aj-t { display: block; margin: 0 0 4px; font-size: 15.5px; font-weight: 750; letter-spacing: -.01em; color: var(--aj-tx) }
+.nv-aj-balao p { margin: 0; color: var(--aj-tx); opacity: .86 }
+.nv-aj-itens { margin: 12px 0 0; padding: 0; display: grid; gap: 9px }
+.nv-aj-itens > div { display: grid; gap: 1px; padding-left: 12px; border-left: 2px solid color-mix(in srgb, var(--aj-acc) 55%, transparent) }
+.nv-aj-itens dt { font-weight: 750; font-size: 13.5px; color: var(--aj-tx) }
+.nv-aj-itens dd { margin: 0; font-size: 13.5px; line-height: 1.42; color: var(--aj-mut) }
+
+.nv-aj-ok {
+  display: block; margin: 14px 0 0 auto; min-height: 40px; padding: 0 20px; border: 0; border-radius: 99px; cursor: pointer;
+  font: 700 14px Inter, system-ui, sans-serif; color: #fff; background: linear-gradient(135deg, #3D6BFF, #1FC2EC);
+  box-shadow: 0 8px 18px -8px rgba(61,107,255,.7);
+  transition: transform .38s var(--mola, cubic-bezier(.34,1.56,.64,1)), filter .2s, box-shadow .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) { .nv-aj-ok:hover { filter: brightness(1.06) } }
+.nv-aj-ok:active { transform: scale(.95); transition-duration: .07s }
+.nv-aj-ok:focus { outline: none }
+.nv-aj-ok:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--aj-acc) 40%, transparent) }
+
+/* 2 Cockpit: painel escuro, título de HUD em mono, contorno ciano */
+html[data-linha="2"] .nv-aj-balao {
+  --aj-bg: rgba(11,31,63,.94); --aj-tx: #f5f8ff; --aj-mut: #8ea3c4; --aj-bd: rgba(143,184,255,.28); --aj-acc: #8fb8ff;
+  border-radius: 12px; box-shadow: 0 0 0 1px rgba(143,184,255,.06), 0 24px 60px -16px rgba(0,0,0,.7), 0 0 34px -12px rgba(143,184,255,.35);
+}
+html[data-linha="2"] .nv-aj-t { font: 600 11px var(--mono, ui-monospace, monospace); letter-spacing: .14em; text-transform: uppercase; color: #8fb8ff; margin-bottom: 7px }
+html[data-linha="2"] .nv-aj-itens dt { font-family: var(--mono, ui-monospace, monospace); font-size: 12px; font-weight: 600; letter-spacing: .04em }
+html[data-linha="2"] .nv-aj-ok {
+  border-radius: 8px; color: #8fb8ff; background: rgba(143,184,255,.1); box-shadow: inset 0 0 0 1px rgba(143,184,255,.45);
+  font: 600 12.5px var(--mono, ui-monospace, monospace); letter-spacing: .1em; text-transform: uppercase;
+}
+
+/* 3 Marca: a cor do cliente com o dourado */
+html[data-linha="3"] .nv-aj-balao {
+  --aj-bg: rgba(16,54,86,.96); --aj-tx: #fff; --aj-mut: rgba(255,255,255,.72); --aj-bd: rgba(255,200,87,.3); --aj-acc: #FFC857;
+  border-radius: 20px; box-shadow: 0 26px 60px -18px rgba(6,24,40,.6);
+}
+html[data-linha="3"] .nv-aj-balao:not(.lista) .nv-aj-t::after { content: ''; display: block; width: 26px; height: 3px; margin-top: 7px; border-radius: 3px; background: #FFC857 }
+html[data-linha="3"] .nv-aj-ok { color: #103656; background: #FFC857; box-shadow: 0 8px 20px -8px rgba(255,200,87,.8) }
+
+@media (prefers-reduced-motion: reduce) {
+  .nv-aj, .nv-aj-ok { transition: none }
+  .nv-aj-balao { animation: nv-aj-calmo .15s ease-out both }
+  @keyframes nv-aj-calmo { from { opacity: 0 } }
+}
+@media (forced-colors: active) {
+  .nv-aj::after { opacity: 1 }
+  .nv-aj-balao { border: 1px solid CanvasText }
+}
