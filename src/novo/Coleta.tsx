@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import type { DadosChegada } from '../Chegada'
 import { textoDistancia } from '../lib/geo'
 import type { Situacao } from '../lib/modelo'
-import { PARCEIRAS, RESPOSTAS, contar, prontoAmb, type AmbienteC, type Arquivo, type Registro } from './coleta'
+import { RESPOSTAS, contar, prontoAmb, type AmbienteC, type Registro } from './coleta'
 import { Ic, type NomeIcone } from './icones'
 import { tocar, type Linha } from './linha'
 import { modoDe, nomeDoLocal, type Local, type ModoId } from './locais'
@@ -13,6 +13,8 @@ import type { Pasta } from './operacao'
 import { ApoiosLista, FolhaApoio } from './Apoio'
 import { Fabrica } from './Fabrica'
 import { Relatorio } from './Relatorio'
+import { ColetaAu, ColetaCk, ColetaMc } from './ColetaNova'
+import { clsDa } from './PastaNova'
 import type { Usuario } from './relatorio'
 import { useColeta, type Coleta as C } from './useColeta'
 import { mmss, useGravador, type Gravador } from './useGravador'
@@ -85,18 +87,19 @@ export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho, usuar
     avisar(`${a.nome} saiu da visita`, () => { tocar(); c.devolver(saiu.a, saiu.i); setAviso(null) })
   }
   const k: K = { c, pasta, local, m, g, folha, abrir, sair, avaliar, aviso: avisar, apagar }
+  useEffect(() => { scrollTo({ top: 0 }) }, [])
   const estilo = { '--m': m.cor } as CSSProperties
   // as folhas abrem fora desta árvore (no body): a cor do tipo de visita vai junto
   useEffect(() => { const h = document.documentElement; h.style.setProperty('--m', m.cor); return () => { h.style.removeProperty('--m') } }, [m.cor])
 
   return (
-    <div className={`nv-c nv-c${linha}`} style={estilo}>
+    <div className={`nv-c nv-c${linha}` + (vista === 'coleta' && !c.montando ? ' nv-cn ' + clsDa(linha) : '')} style={estilo}>
       {vista === 'relatorio' && c.notasEmDia
         ? <Relatorio linha={linha} k={k} usuario={usuario} voltar={() => comTransicao(() => { setVista('nota'); scrollTo({ top: 0 }) })} />
         : vista !== 'coleta'
         ? <Nota linha={linha} k={k} voltar={() => comTransicao(() => setVista('coleta'))} seguir={() => { tocar(); comTransicao(() => { setVista('relatorio'); scrollTo({ top: 0 }) }) }} />
         : c.montando ? <Fabrica linha={linha} k={k} />
-        : linha === 2 ? <Coleta2 k={k} /> : linha === 3 ? <Coleta3 k={k} /> : <Coleta1 k={k} />}
+        : linha === 2 ? <ColetaCk k={k} /> : linha === 3 ? <ColetaMc k={k} /> : <ColetaAu k={k} />}
       {folha?.t === 'escrever' && <FolhaEscrever k={k} amb={folha.amb} fechar={() => setFolha(null)} />}
       {folha?.t === 'apoio' && <FolhaApoio k={k} fechar={() => setFolha(null)} />}
       {folha?.t === 'foto' && <FotoTela k={k} amb={folha.amb} i={folha.i} ir={(i) => setFolha({ ...folha, i })} fechar={() => setFolha(null)} />}
@@ -113,32 +116,32 @@ export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho, usuar
 }
 
 // ---------------------------------------------------------------- peças comuns
-const SIT: Record<Situacao, string> = { Bom: 'bom', Regular: 'regular', 'Péssimo': 'pessimo' }
-const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
+export const SIT: Record<Situacao, string> = { Bom: 'bom', Regular: 'regular', 'Péssimo': 'pessimo' }
+export const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+export const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 /** O mínimo para fechar um bloco, conforme as ferramentas ligadas: "1 áudio ou 1 foto", "1 foto", "1 registro". */
-function minimo(c: C) {
+export function minimo(c: C) {
   const f = c.ferramentas
   const p = [f.has('fala') && '1 áudio', f.has('foto') && '1 foto'].filter(Boolean)
   return p.length ? p.join(' ou ') : '1 registro'
 }
 /** "Fale, fotografe ou escreva" com só o que está ligado. */
-function verbos(c: C) {
+export function verbos(c: C) {
   const f = c.ferramentas
   const v = [f.has('fala') && 'fale', f.has('foto') && 'fotografe', f.has('texto') && 'escreva', f.has('anexo') && 'anexe'].filter(Boolean) as string[]
   const t = v.length > 1 ? v.slice(0, -1).join(', ') + ' ou ' + v.at(-1) : v[0] ?? 'registre'
   return t[0].toUpperCase() + t.slice(1)
 }
 /** "ambientes" → "ambiente", "frentes da obra" → "frente da obra" */
-const umBloco = (blocos: string) => blocos.replace(/s\b/g, '')
-function resumoAmb(a: AmbienteC) {
+export const umBloco = (blocos: string) => blocos.replace(/s\b/g, '')
+export function resumoAmb(a: AmbienteC) {
   const q = contar(a)
   const partes = [q.fotos && plural(q.fotos, 'foto', 'fotos'), q.audios && plural(q.audios, 'áudio', 'áudios'), q.textos && plural(q.textos, 'texto', 'textos'), q.docs && plural(q.docs, 'anexo', 'anexos')].filter(Boolean)
   return partes.length ? partes.join(' · ') : 'Nada ainda'
 }
 
 /** Botão de arquivo: câmera de trás (com carimbo) ou anexo da galeria (foto ou PDF). */
-function Arquivos({ k, amb, camera, classe, rotulo, children }: { k: K; amb: string; camera?: boolean; classe: string; rotulo: string; children: ReactNode }) {
+export function Arquivos({ k, amb, camera, classe, rotulo, children }: { k: K; amb: string; camera?: boolean; classe: string; rotulo: string; children: ReactNode }) {
   return (
     <label className={classe + ' toque'} aria-label={rotulo}>
       {children}
@@ -149,7 +152,7 @@ function Arquivos({ k, amb, camera, classe, rotulo, children }: { k: K; amb: str
 }
 
 /** Áudio gravado: tocar e pausar, ondas, duração e, depois da nota, o texto que a IA escreveu. */
-function Tocador({ r, url, compacto }: { r: Registro; url?: string; compacto?: boolean }) {
+export function Tocador({ r, url, compacto }: { r: Registro; url?: string; compacto?: boolean }) {
   const [tocando, setTocando] = useState(false)
   const [p, setP] = useState(0)
   const audio = useRef<HTMLAudioElement | null>(null)
@@ -178,11 +181,11 @@ function Tocador({ r, url, compacto }: { r: Registro; url?: string; compacto?: b
 }
 
 /** Nível da voz ao vivo. */
-function Nivel({ niveis, classe = 'nv-c-nivel' }: { niveis: number[]; classe?: string }) {
+export function Nivel({ niveis, classe = 'nv-c-nivel' }: { niveis: number[]; classe?: string }) {
   return <span className={classe} aria-hidden="true">{niveis.map((v, i) => <i key={i} style={{ transform: `scaleY(${0.12 + v * 0.88})` }} />)}</span>
 }
 
-function Registros({ k, a, classe }: { k: K; a: AmbienteC; classe: string }) {
+export function Registros({ k, a, classe }: { k: K; a: AmbienteC; classe: string }) {
   const apagar = (r: Registro) => { if (confirm(r.tipo === 'audio' ? 'Apagar este áudio?' : 'Apagar este texto?')) { tocar(); k.c.apagarRegistro(a.id, r.id) } }
   if (!a.registros.length) return null
   return (
@@ -203,7 +206,7 @@ function Registros({ k, a, classe }: { k: K; a: AmbienteC; classe: string }) {
   )
 }
 
-function Miniaturas({ k, a, classe, max }: { k: K; a: AmbienteC; classe: string; max?: number }) {
+export function Miniaturas({ k, a, classe, max }: { k: K; a: AmbienteC; classe: string; max?: number }) {
   const fotos = a.arquivos.filter((x) => !x.doc)
   const docs = a.arquivos.filter((x) => x.doc)
   if (!a.arquivos.length) return null
@@ -232,12 +235,12 @@ function Miniaturas({ k, a, classe, max }: { k: K; a: AmbienteC; classe: string;
   )
 }
 
-function Salvo({ c }: { c: C }) {
+export function Salvo({ c }: { c: C }) {
   const t = c.salvoAqui === 'salvando' ? 'Salvando' : c.salvoAqui === 'sem-espaco' ? 'Sem espaço no aparelho' : `Salvo ${hora(c.d.salva)}`
   return <span className={'nv-c-salvo ' + c.salvoAqui} role="status"><i aria-hidden="true" />{t}</span>
 }
 
-function Previa({ k, a }: { k: K; a: AmbienteC }) {
+export function Previa({ k, a }: { k: K; a: AmbienteC }) {
   if (!k.c.previa) return null
   return (
     <div className="nv-v-previa">
@@ -248,7 +251,7 @@ function Previa({ k, a }: { k: K; a: AmbienteC }) {
   )
 }
 
-function Adicionar({ k, classe }: { k: K; classe: string }) {
+export function Adicionar({ k, classe }: { k: K; classe: string }) {
   const [nome, setNome] = useState('')
   const [aberto, setAberto] = useState(false)
   const pronto = nome.trim().length > 1
@@ -263,7 +266,7 @@ function Adicionar({ k, classe }: { k: K; classe: string }) {
 }
 
 /** Apoio de outra secretaria: sempre à mão na tela de coleta, com o número de pedidos já feitos. */
-function BotaoApoio({ k, classe, t = 20, children }: { k: K; classe: string; t?: number; children?: ReactNode }) {
+export function BotaoApoio({ k, classe, t = 20, children }: { k: K; classe: string; t?: number; children?: ReactNode }) {
   const n = k.c.d.apoios.length
   return (
     <button type="button" className={classe + ' toque'} onClick={() => k.abrir({ t: 'apoio' })} aria-haspopup="dialog"
@@ -275,7 +278,7 @@ function BotaoApoio({ k, classe, t = 20, children }: { k: K; classe: string; t?:
 }
 
 /** Conferência (Sim / Não / Não se aplica), ficha técnica do tipo de visita e pedidos de apoio. */
-function Conferencia({ k, classe }: { k: K; classe: string }) {
+export function Conferencia({ k, classe }: { k: K; classe: string }) {
   const { c } = k
   const total = c.perguntas.length
   return (
@@ -309,7 +312,7 @@ function Conferencia({ k, classe }: { k: K; classe: string }) {
   )
 }
 
-function Ficha({ k }: { k: K }) {
+export function Ficha({ k }: { k: K }) {
   const { c } = k
   if (!c.ficha) return null
   return (
@@ -344,7 +347,7 @@ function Ficha({ k }: { k: K }) {
   )
 }
 
-function BotaoAvaliar({ k, classe }: { k: K; classe: string }) {
+export function BotaoAvaliar({ k, classe }: { k: K; classe: string }) {
   const { c } = k
   const falta = c.faltam.length
   return (
@@ -360,315 +363,8 @@ function BotaoAvaliar({ k, classe }: { k: K; classe: string }) {
   )
 }
 
-// ---------------------------------------------------------------- linha 1 · Claro: roteiro em lista
-function Coleta1({ k }: { k: K }) {
-  const { c, m, g } = k
-  const f = c.ferramentas
-  const [aba, setAba] = useState<'amb' | 'conf'>('amb')
-  const a = c.atual
-  return (
-    <>
-      <header className="nv-c1-topo">
-        <button type="button" className="nv-v-redondo toque" onClick={k.sair} aria-label="Sair. O rascunho fica salvo neste aparelho"><Ic n="voltar" /></button>
-        <div className="nv-c1-tit">
-          <p><span className="nv-v-ponto" />{m.nome}</p>
-          <h1>{nomeDoLocal(k.local, k.pasta.sigla)}</h1>
-        </div>
-        <Salvo c={c} />
-      </header>
-      <div className="nv-c1-progresso" aria-label={`${c.prontos} de ${c.d.ambientes.length} ${m.blocos} prontos`}>
-        {c.d.ambientes.map((x, i) => <i key={x.id} className={(prontoAmb(x) ? 'ok' : '') + (i === c.d.ativo ? ' agora' : '')} />)}
-      </div>
-      <div className="nv-c1-abas" role="tablist" aria-label="Partes da coleta">
-        <button type="button" role="tab" aria-selected={aba === 'amb'} className="toque" onClick={() => { tocar(); setAba('amb') }}>
-          {m.blocos[0].toUpperCase() + m.blocos.slice(1)} <span className="nv-mono">{c.prontos}/{c.d.ambientes.length}</span>
-        </button>
-        <button type="button" role="tab" aria-selected={aba === 'conf'} className="toque" onClick={() => { tocar(); setAba('conf') }}>
-          Conferência <span className="nv-mono">{c.respondidas}/{c.perguntas.length}</span>
-        </button>
-      </div>
-      <div className={'nv-c1-corpo aba-' + aba}>
-        <section className="nv-c1-lista" aria-label={m.blocos}>
-          {c.d.ambientes.map((x, i) => <Cartao1 key={x.id} k={k} a={x} i={i} aberto={i === c.d.ativo} />)}
-          <Adicionar k={k} classe="nv-c1-add" />
-          <BotaoAvaliar k={k} classe="nv-c1-avaliar" />
-        </section>
-        <Conferencia k={k} classe="nv-c1-conf" />
-      </div>
-      {a && aba === 'amb' && (
-        <div className={'nv-c1-doca' + (g.gravando ? ' gravando' : '')}>
-          <p className="nv-c1-doca-alvo" aria-live="polite">
-            {g.gravando ? <><Nivel niveis={g.niveis} /><b className="nv-mono">{mmss(g.seg)}</b> Gravando em {a.nome}</> : <>Em <b>{a.nome}</b></>}
-          </p>
-          <div className="nv-c1-doca-bts">
-            {f.has('foto') && <Arquivos k={k} amb={a.id} camera classe="nv-c1-bt" rotulo={'Tirar foto em ' + a.nome}><Ic n="camera" t={22} /><span>Foto</span></Arquivos>}
-            {f.has('fala') && (
-              <button type="button" className="nv-c1-bt falar toque" {...g.botao} aria-label={g.gravando ? 'Parar a gravação' : 'Falar sobre ' + a.nome}>
-                <span className="nv-c1-mic"><Ic n={g.gravando ? 'parar' : 'microfone'} t={24} w={2} /></span><span>{g.gravando ? 'Parar' : 'Falar'}</span>
-              </button>
-            )}
-            {f.has('texto') && <button type="button" className="nv-c1-bt toque" onClick={() => k.abrir({ t: 'escrever', amb: a.id })}><Ic n="lapis" t={22} /><span>Escrever</span></button>}
-            {f.has('anexo') && <Arquivos k={k} amb={a.id} classe="nv-c1-bt" rotulo={'Anexar foto ou PDF em ' + a.nome}><Ic n="clipe" t={22} /><span>Anexar</span></Arquivos>}
-            <BotaoApoio k={k} classe="nv-c1-bt apoio" t={22} />
-          </div>
-        </div>
-      )}
-    </>
-  )
-}
-
-function Cartao1({ k, a, i, aberto }: { k: K; a: AmbienteC; i: number; aberto: boolean }) {
-  const { c } = k
-  const pronto = prontoAmb(a)
-  return (
-    <article className={'nv-c1-amb' + (aberto ? ' aberto' : '') + (pronto ? ' ok' : '')}>
-      <button type="button" className="nv-c1-amb-cab toque" aria-expanded={aberto} onClick={() => { tocar(); comTransicao(() => c.irPara(i)) }}>
-        <span className="nv-c1-amb-n nv-mono">{pronto ? <Ic n="ok" t={14} w={2.6} /> : String(i + 1).padStart(2, '0')}</span>
-        <span className="nv-c1-amb-t"><b>{a.nome}</b><small>{a.ia ? `${a.ia.situacao} pela IA` : resumoAmb(a)}</small></span>
-        {a.ia && <span className={'nv-c-sit ' + SIT[a.ia.situacao]}>{a.ia.situacao}</span>}
-        <span className="nv-c1-amb-seta"><Ic n="baixo" t={18} /></span>
-      </button>
-      {aberto && (
-        <div className="nv-c1-amb-corpo">
-          {!a.registros.length && !a.arquivos.length && <p className="nv-c1-vazio">{verbos(c)} o que você vê em {a.nome}. Para fechar, basta {minimo(c)}.</p>}
-          <Miniaturas k={k} a={a} classe="nv-c1-fotos" />
-          <Registros k={k} a={a} classe="nv-c1-regs" />
-          {c.preparando > 0 && <p className="nv-c-prep"><span className="nv-gira nv-gira-p" />Pondo o carimbo na foto…</p>}
-          <Previa k={k} a={a} />
-          <div className="nv-c1-amb-pe">
-            <button type="button" className="nv-c1-tirar toque" onClick={() => k.apagar(a)} disabled={c.d.ambientes.length < 2}
-              aria-label={`Apagar ${a.nome} desta visita`}><Ic n="lixo" t={18} />Apagar</button>
-            <button type="button" className="nv-v-prim toque" disabled={!pronto} onClick={() => { tocar(); comTransicao(() => c.concluir()) }}>
-              {pronto ? <><Ic n="ok" t={18} w={2.4} />Concluir {a.nome}</> : `Falta ${minimo(c)}`}
-            </button>
-          </div>
-        </div>
-      )}
-    </article>
-  )
-}
-
-// ---------------------------------------------------------------- linha 2 · Escuro: cockpit
-function Coleta2({ k }: { k: K }) {
-  const { c, m, g } = k
-  const f = c.ferramentas
-  const a = c.atual
-  const trilho = useRef<HTMLDivElement>(null)
-  useEffect(() => { trilho.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }, [c.d.ativo])
-  const total = c.d.ambientes.length
-  const pct = total ? Math.round((c.prontos / total) * 100) : 0
-  const q = a ? contar(a) : null
-  const fotos = a ? a.arquivos.filter((x) => !x.doc) : []
-  return (
-    <>
-      <header className="nv-c2-topo">
-        <button type="button" className="nv-v-redondo toque" onClick={k.sair} aria-label="Sair. O rascunho fica salvo neste aparelho"><Ic n="voltar" /></button>
-        <div className="nv-c2-tit">
-          <p className="nv-mono">{k.pasta.sigla} · {m.curto.toUpperCase()}</p>
-          <h1>{nomeDoLocal(k.local, k.pasta.sigla)}</h1>
-        </div>
-        <span className="nv-c2-anel" style={{ '--p': pct / 100 } as CSSProperties} role="img" aria-label={`${pct}% pronto`}>
-          <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" /><circle cx="22" cy="22" r="19" pathLength="100" strokeDasharray={`${pct} 100`} /></svg>
-          <b className="nv-mono">{pct}</b>
-        </span>
-      </header>
-      <nav className="nv-c2-trilho" ref={trilho} aria-label={m.blocos}>
-        {c.d.ambientes.map((x, i) => (
-          <button type="button" key={x.id} className={'nv-c2-pos toque' + (prontoAmb(x) ? ' ok' : '')} aria-current={i === c.d.ativo ? 'step' : undefined}
-            onClick={() => { tocar(); if (g.gravando) void g.parar(); comTransicao(() => c.irPara(i)) }}>
-            <span className="nv-mono">{String(i + 1).padStart(2, '0')}</span><b>{x.nome}</b><i aria-hidden="true" />
-          </button>
-        ))}
-        <Adicionar k={k} classe="nv-c2-add" />
-      </nav>
-      <div className="nv-c2-grade">
-        {a && q && (
-          <main className="nv-c2-painel">
-            <div className="nv-c2-cab">
-              <span className="nv-mono">{String(c.d.ativo + 1).padStart(2, '0')}/{String(total).padStart(2, '0')}</span>
-              <h2>{a.nome}</h2>
-              {a.ia && <span className={'nv-c-sit ' + SIT[a.ia.situacao]}>{a.ia.situacao}</span>}
-              <button type="button" className="nv-c2-apagar toque" onClick={() => k.apagar(a)} disabled={total < 2} aria-label={`Apagar ${a.nome} desta visita`}>
-                <Ic n="lixo" t={16} /><span>Apagar</span>
-              </button>
-            </div>
-            <dl className="nv-c2-cont nv-mono">
-              <div><dt>Fotos</dt><dd>{String(q.fotos).padStart(2, '0')}</dd></div>
-              <div><dt>Áudios</dt><dd>{String(q.audios).padStart(2, '0')}</dd></div>
-              <div><dt>Textos</dt><dd>{String(q.textos).padStart(2, '0')}</dd></div>
-              <div><dt>Anexos</dt><dd>{String(q.docs).padStart(2, '0')}</dd></div>
-            </dl>
-            {fotos.length ? <Miniaturas k={k} a={a} classe={'nv-c2-mosaico n' + Math.min(fotos.length, 5)} max={5} /> : (
-              <div className="nv-c2-visor" aria-hidden="true"><i /><i /><i /><i /><span>Sem foto ainda</span></div>
-            )}
-            {a.arquivos.some((x) => x.doc) && fotos.length === 0 && <Miniaturas k={k} a={{ ...a, arquivos: a.arquivos.filter((x) => x.doc) }} classe="nv-c2-mosaico" />}
-            <Registros k={k} a={a} classe="nv-c2-log" />
-            {c.preparando > 0 && <p className="nv-c-prep"><span className="nv-gira nv-gira-p" />Pondo o carimbo na foto…</p>}
-            <Previa k={k} a={a} />
-          </main>
-        )}
-        <aside className={'nv-c2-lado' + (k.folha?.t === 'conf' ? ' aberto' : '')} aria-label="Conformidade">
-          <div className="nv-c2-lado-cab">
-            <b>Conformidade</b>
-            <button type="button" className="nv-v-redondo toque" aria-label="Fechar a conformidade" onClick={() => k.abrir(null)}><Ic n="fechar" t={18} /></button>
-          </div>
-          <Conferencia k={k} classe="nv-c2-conf" />
-        </aside>
-      </div>
-      {a && (
-        <div className={'nv-c2-controle' + (g.gravando ? ' gravando' : '')}>
-          {c.podeAvaliar && !g.gravando ? (
-            <button type="button" className="nv-c2-avaliar toque" onClick={k.avaliar}><Ic n="brilho" t={18} />{c.notasEmDia ? 'Ver a nota da IA' : 'Avaliar com a IA'}<span className="nv-mono">{total} {m.blocos.split(' ')[0]}</span></button>
-          ) : (
-            <p className="nv-c2-dica" aria-live="polite">
-              {g.gravando ? <><b className="nv-mono">REC {mmss(g.seg)}</b> solte ou toque para parar</> : (c.ferramentas.has('fala') ? 'Toque para falar ou segure enquanto fala' : `${verbos(c)} em ${a.nome}`) + (c.faltam.length ? ` · faltam ${c.faltam.length}` : '')}
-            </p>
-          )}
-          <div className="nv-c2-bts">
-            {f.has('anexo') && <Arquivos k={k} amb={a.id} classe="nv-c2-bt" rotulo={'Anexar foto ou PDF em ' + a.nome}><Ic n="clipe" t={20} /></Arquivos>}
-            {f.has('foto') && <Arquivos k={k} amb={a.id} camera classe={f.has('fala') ? 'nv-c2-bt' : 'nv-c2-mic'} rotulo={'Tirar foto em ' + a.nome}><Ic n="camera" t={f.has('fala') ? 22 : 30} /></Arquivos>}
-            {f.has('fala') && (
-              <button type="button" className="nv-c2-mic toque" {...g.botao} aria-label={g.gravando ? 'Parar a gravação' : 'Falar sobre ' + a.nome}
-                style={{ '--nv': g.niveis.at(-1) ?? 0 } as CSSProperties}>
-                <Ic n={g.gravando ? 'parar' : 'microfone'} t={30} w={2} />
-              </button>
-            )}
-            {f.has('texto') && <button type="button" className={(f.has('fala') || f.has('foto') ? 'nv-c2-bt' : 'nv-c2-mic') + ' toque'} onClick={() => k.abrir({ t: 'escrever', amb: a.id })} aria-label={'Escrever sobre ' + a.nome}><Ic n="lapis" t={f.has('fala') || f.has('foto') ? 20 : 28} /></button>}
-            <button type="button" className={'nv-c2-bt toque' + (prontoAmb(a) ? ' ok' : '')} disabled={!prontoAmb(a)}
-              onClick={() => { tocar(); comTransicao(() => c.concluir()) }} aria-label={prontoAmb(a) ? `Concluir ${a.nome} e ir para o próximo` : `Falta ${minimo(c)} para concluir`}>
-              <Ic n="ok" t={22} w={2.4} />
-            </button>
-          </div>
-          <div className="nv-c2-extra">
-            <button type="button" className="nv-c2-conf-bt toque" onClick={() => k.abrir({ t: 'conf' })}>
-              <Ic n="conferencia" t={18} />Conformidade <span className="nv-mono">{c.respondidas}/{c.perguntas.length}</span>
-            </button>
-            <BotaoApoio k={k} classe="nv-c2-conf-bt apoio" t={18} />
-          </div>
-          {g.gravando && <Nivel niveis={g.niveis} classe="nv-c2-nivel" />}
-        </div>
-      )}
-    </>
-  )
-}
-
-// ---------------------------------------------------------------- linha 3 · Cor do cliente: conversa guiada
-type Item3 = { em: string; r?: Registro; f?: Arquivo; i?: number }
-function Coleta3({ k }: { k: K }) {
-  const { c, m, g } = k
-  const f = c.ferramentas
-  const [tela, setTela] = useState<'amb' | 'conf'>('amb')
-  const [texto, setTexto] = useState('')
-  const [quem, setQuem] = useState('')
-  const fim = useRef<HTMLDivElement>(null)
-  const a = c.atual
-  const n = a ? a.registros.length + a.arquivos.length : 0
-  useEffect(() => { fim.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [n, c.d.ativo, tela, c.preparando])
-  if (!a) return null
-  const fotos = a.arquivos.filter((x) => !x.doc)
-  const itens: Item3[] = [
-    ...a.registros.map((r) => ({ em: r.em, r })),
-    ...a.arquivos.map((f) => ({ em: f.em, f, i: f.doc ? undefined : fotos.indexOf(f) })),
-  ].sort((x, y) => x.em.localeCompare(y.em))
-  const proximo = c.d.ambientes.findIndex((x, i) => i !== c.d.ativo && !prontoAmb(x))
-  const enviar = () => { if (!texto.trim()) return; tocar(); c.escrever(a.id, texto, quem); setTexto(''); setQuem('') }
-  const irAmb = (i: number) => { tocar(); if (g.gravando) void g.parar(); comTransicao(() => { setTela('amb'); c.irPara(i) }) }
-  const pergunta: Partial<Record<ModoId, string>> = {
-    vistoria: `Como está ${a.nome}?`, fiscalizacao: `Como está a frente ${a.nome}?`,
-    auditoria: `O que você conferiu em ${a.nome}?`, urgencia: `O que você vê em ${a.nome}?`,
-    sanitaria: `O que você encontrou em ${a.nome}?`, livre: `O que você viu em ${a.nome}?`,
-  }
-  return (
-    <>
-      <header className="nv-c3-topo">
-        <div className="nv-c3-topo-l1">
-          <button type="button" className="nv-c3-redondo toque" onClick={k.sair} aria-label="Sair. O rascunho fica salvo neste aparelho"><Ic n="voltar" /></button>
-          <div className="nv-c3-tit"><b>{nomeDoLocal(k.local, k.pasta.sigla)}</b><small>{m.nome}</small></div>
-          <BotaoApoio k={k} classe="nv-c3-apoio" t={18} />
-          <Salvo c={c} />
-        </div>
-        <button type="button" className="nv-c3-seletor toque" onClick={() => k.abrir({ t: 'ambientes' })} aria-haspopup="dialog">
-          <span className="nv-c3-pontos" aria-hidden="true">{c.d.ambientes.map((x, i) => <i key={x.id} className={(prontoAmb(x) ? 'ok' : '') + (tela === 'amb' && i === c.d.ativo ? ' agora' : '')} />)}</span>
-          <span className="nv-c3-seletor-t">{tela === 'conf' ? <b>Conferência e nota</b> : <><small>{c.d.ativo + 1} de {c.d.ambientes.length}</small><b>{a.nome}</b></>}</span>
-          <Ic n="baixo" t={18} />
-        </button>
-      </header>
-      <main className="nv-c3-conversa" aria-live="polite">
-        {tela === 'amb' ? (
-          <>
-            <Bolha3 respostas={n === 0 && c.d.ambientes.length > 1 ? [{ t: `Não tem ${a.nome} aqui, apagar`, f: () => k.apagar(a) }] : undefined}>
-              {pergunta[c.d.modo] ?? `O que você viu em ${a.nome}?`} {verbos(c)}. Para fechar, basta {minimo(c)}.
-            </Bolha3>
-            {itens.map((x) => x.r ? (
-              <div key={x.r.id} className={'nv-c3-eu ' + x.r.tipo}>
-                {x.r.tipo === 'audio' ? <Tocador r={x.r} url={c.url(x.r.id)} compacto /> : <p>{x.r.quem && <b>{x.r.quem}: </b>}{x.r.texto}</p>}
-                {x.r.tipo === 'audio' && x.r.texto && <p className="nv-c3-transc">{x.r.texto}</p>}
-                <span className="nv-c3-meta nv-mono">{hora(x.r.em)}
-                  <button type="button" className="toque" aria-label={x.r.tipo === 'audio' ? 'Apagar áudio' : 'Apagar texto'} onClick={() => { if (confirm('Apagar?')) c.apagarRegistro(a.id, x.r!.id) }}><Ic n="lixo" t={14} /></button>
-                </span>
-              </div>
-            ) : x.f && (
-              <div key={x.f.id} className={'nv-c3-eu ' + (x.f.doc ? 'doc' : 'foto')}>
-                {x.f.doc
-                  ? <a className="nv-c3-doc" href={c.url(x.f.id)} target="_blank" rel="noopener noreferrer"><Ic n="docpdf" t={22} />{x.f.nome}</a>
-                  : <button type="button" className="nv-c3-foto toque" onClick={() => k.abrir({ t: 'foto', amb: a.id, i: x.i ?? 0 })} aria-label="Ver a foto em tela cheia">{c.url(x.f.id) ? <img src={c.url(x.f.id)} alt="" /> : <span className="nv-esq" />}</button>}
-                <span className="nv-c3-meta nv-mono">{hora(x.f.em)}{x.f.galeria ? ' · galeria' : ''}
-                  <button type="button" className="toque" aria-label="Tirar" onClick={() => { if (confirm('Tirar este arquivo?')) c.apagarArquivo(a.id, x.f!.id) }}><Ic n="lixo" t={14} /></button>
-                </span>
-              </div>
-            ))}
-            {c.preparando > 0 && <div className="nv-c3-eu foto"><span className="nv-c3-prep"><span className="nv-gira nv-gira-p" />Pondo o carimbo…</span></div>}
-            {a.ia && <Bolha3 nota={a.ia.situacao}>A IA deu <b>{a.ia.situacao}</b>: {a.ia.descricao}</Bolha3>}
-            {prontoAmb(a) && (
-              <Bolha3 respostas={[
-                ...(proximo >= 0 ? [{ t: `Ir para ${c.d.ambientes[proximo].nome}`, f: () => { c.concluir(); irAmb(proximo) } }] : []),
-                ...(proximo < 0 ? [{ t: 'Conferência e nota', f: () => { tocar(); c.concluir(); comTransicao(() => setTela('conf')) } }] : []),
-              ]}>Pronto, {a.nome} já tem o que a IA precisa. Pode mandar mais, se quiser.</Bolha3>
-            )}
-            <Previa k={k} a={a} />
-          </>
-        ) : (
-          <Conf3 k={k} irAmb={irAmb} />
-        )}
-        <div ref={fim} />
-      </main>
-      {tela === 'amb' ? (
-        <footer className={'nv-c3-compor' + (g.gravando ? ' gravando' : '')}>
-          {texto.trim() && !g.gravando && (
-            <div className="nv-c3-quem" role="group" aria-label="Quem relatou (opcional)">
-              <span>Quem disse?</span>
-              {c.quem.map((q) => <button type="button" key={q} aria-pressed={quem === q} className="toque" onClick={() => setQuem(quem === q ? '' : q)}>{q}</button>)}
-            </div>
-          )}
-          {g.gravando ? (
-            <div className="nv-c3-gravando">
-              <button type="button" className="nv-c3-ic toque" aria-label="Descartar a gravação" onClick={() => { tocar(); void g.parar(true) }}><Ic n="lixo" t={20} /></button>
-              <span className="nv-c3-rec"><i aria-hidden="true" /><b className="nv-mono">{mmss(g.seg)}</b><Nivel niveis={g.niveis} /></span>
-              <button type="button" className="nv-c3-enviar toque" aria-label="Parar e pôr na conversa" onClick={() => { tocar(); void g.parar() }}><Ic n="enviar" t={20} w={2.4} /></button>
-            </div>
-          ) : (
-            <div className="nv-c3-linha">
-              {f.has('foto') && <Arquivos k={k} amb={a.id} camera classe="nv-c3-ic" rotulo={'Tirar foto em ' + a.nome}><Ic n="camera" t={22} /></Arquivos>}
-              {f.has('anexo') && <Arquivos k={k} amb={a.id} classe="nv-c3-ic" rotulo={'Anexar foto ou PDF em ' + a.nome}><Ic n="clipe" t={20} /></Arquivos>}
-              {f.has('texto')
-                ? <textarea rows={1} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={`Escreva sobre ${a.nome}`} aria-label={'Escrever sobre ' + a.nome}
-                    onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar() } }} />
-                : <span className="nv-c3-sem-texto">{verbos(c)} em {a.nome}</span>}
-              {texto.trim()
-                ? <button type="button" className="nv-c3-enviar toque" onClick={enviar} aria-label="Pôr na conversa"><Ic n="enviar" t={20} w={2.4} /></button>
-                : f.has('fala') && <button type="button" className="nv-c3-enviar mic toque" {...g.botao} aria-label={'Falar sobre ' + a.nome}><Ic n="microfone" t={22} w={2} /></button>}
-            </div>
-          )}
-        </footer>
-      ) : (
-        <footer className="nv-c3-compor fim"><BotaoAvaliar k={k} classe="nv-c3-avaliar" /></footer>
-      )}
-      {k.folha?.t === 'ambientes' && <Ambientes3 k={k} tela={tela} irAmb={irAmb} irConf={() => { tocar(); k.abrir(null); comTransicao(() => setTela('conf')) }} />}
-    </>
-  )
-}
-
-function Bolha3({ children, respostas, nota }: { children: ReactNode; respostas?: { t: string; f: () => void }[]; nota?: Situacao }) {
+// ---------------------------------------------------------------- peças da linha 3 usadas na nota
+export function Bolha3({ children, respostas, nota }: { children: ReactNode; respostas?: { t: string; f: () => void }[]; nota?: Situacao }) {
   return (
     <div className={'nv-c3-app' + (nota ? ' nota ' + SIT[nota] : '')}>
       <span className="nv-c3-av" aria-hidden="true"><Ic n="brilho" t={14} /></span>
@@ -681,35 +377,7 @@ function Bolha3({ children, respostas, nota }: { children: ReactNode; respostas?
 }
 
 /** Conferência como conversa: cada pergunta é uma bolha com respostas rápidas. */
-function Conf3({ k, irAmb }: { k: K; irAmb: (i: number) => void }) {
-  const { c } = k
-  return (
-    <>
-      {c.faltam.length > 0 && (
-        <Bolha3 respostas={c.faltam.slice(0, 3).map((x) => ({ t: x.nome, f: () => irAmb(c.d.ambientes.indexOf(x)) }))}>
-          Ainda falta {minimo(c)} em {c.faltam.length === 1 ? c.faltam[0].nome : `${c.faltam.length} ${k.m.blocos}`}.
-        </Bolha3>
-      )}
-      <Bolha3>Antes da nota, {c.perguntas.length === 1 ? 'uma conferência rápida' : `${c.perguntas.length} conferências rápidas`}.</Bolha3>
-      {c.perguntas.map((p) => (
-        <div key={p.id} className="nv-c3-perg">
-          <Bolha3>{p.t}</Bolha3>
-          <div className="nv-c3-resp" role="radiogroup" aria-label={p.t}>
-            {RESPOSTAS.map((r) => (
-              <button type="button" key={r} role="radio" aria-checked={c.d.conferencia[p.id] === r} className={'toque r-' + (r === 'Sim' ? 'sim' : r === 'Não' ? 'nao' : 'na')} onClick={() => { tocar(); c.responder(p.id, r) }}>{r}</button>
-            ))}
-          </div>
-        </div>
-      ))}
-      {c.ficha && <div className="nv-c3-cartao"><Ficha k={k} /></div>}
-      <Bolha3 respostas={[{ t: c.d.apoios.length ? 'Pedir outro apoio' : 'Pedir apoio', f: () => k.abrir({ t: 'apoio' }) }]}>
-        {c.d.apoios.length ? `Apoio pedido: ${c.d.apoios.map((a) => a.para).join(', ')}. Vai junto no relatório.` : 'Precisa de outra secretaria aqui? O pedido vai junto no relatório.'}
-      </Bolha3>
-    </>
-  )
-}
-
-function Ambientes3({ k, tela, irAmb, irConf }: { k: K; tela: 'amb' | 'conf'; irAmb: (i: number) => void; irConf: () => void }) {
+export function Ambientes3({ k, tela, irAmb, irConf }: { k: K; tela: 'amb' | 'conf'; irAmb: (i: number) => void; irConf: () => void }) {
   const { c } = k
   const fechar = () => k.abrir(null)
   useEsc(fechar)
@@ -744,7 +412,7 @@ function Ambientes3({ k, tela, irAmb, irConf }: { k: K; tela: 'amb' | 'conf'; ir
 }
 
 // ---------------------------------------------------------------- folhas comuns
-function FolhaEscrever({ k, amb, fechar }: { k: K; amb: string; fechar: () => void }) {
+export function FolhaEscrever({ k, amb, fechar }: { k: K; amb: string; fechar: () => void }) {
   const a = k.c.d.ambientes.find((x) => x.id === amb)
   const [texto, setTexto] = useState('')
   const [quem, setQuem] = useState('')
