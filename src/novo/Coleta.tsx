@@ -9,6 +9,8 @@ import { tocar, type Linha } from './linha'
 import { modoDe, type Local, type ModoId } from './locais'
 import { comTransicao, useEsc } from './movimento'
 import type { Pasta } from './operacao'
+import { ApoiosLista, FolhaApoio } from './Apoio'
+import { Fabrica } from './Fabrica'
 import { useColeta, type Coleta as C } from './useColeta'
 import { mmss, useGravador, type Gravador } from './useGravador'
 
@@ -35,7 +37,7 @@ type Props = {
   gancho: MutableRefObject<(() => boolean) | null>
 }
 
-type K = {
+export type K = {
   c: C; pasta: Pasta; local: Local; m: ReturnType<typeof modoDe>; g: Gravador
   folha: Folha; abrir: (f: Folha) => void; sair: () => void; avaliar: () => void; aviso: (t: string, desfazer?: () => void) => void
   /** apaga o ambiente na hora, sem pergunta; o aviso traz "Desfazer" por alguns segundos */
@@ -44,7 +46,9 @@ type K = {
 
 export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho }: Props) {
   const c = useColeta({ pasta, local, modo, chegada })
-  const m = modoDe(c.d.modo)
+  const m0 = modoDe(c.d.modo)
+  // na vistoria em branco, o nome que o vistoriador deu vale em todas as telas
+  const m = c.d.montagem?.titulo ? { ...m0, nome: c.d.montagem.titulo, curto: c.d.montagem.titulo } : m0
   const [folha, setFolha] = useState<Folha>(null)
   const [vista, setVista] = useState<'coleta' | 'nota'>('coleta')
   const [aviso, setAviso] = useState<{ t: string; desfazer?: () => void } | null>(null)
@@ -83,6 +87,7 @@ export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho }: Pro
     <div className={`nv-c nv-c${linha}`} style={estilo}>
       {vista === 'nota'
         ? <Nota linha={linha} k={k} voltar={() => comTransicao(() => setVista('coleta'))} />
+        : c.montando ? <Fabrica linha={linha} k={k} />
         : linha === 2 ? <Coleta2 k={k} /> : linha === 3 ? <Coleta3 k={k} /> : <Coleta1 k={k} />}
       {folha?.t === 'escrever' && <FolhaEscrever k={k} amb={folha.amb} fechar={() => setFolha(null)} />}
       {folha?.t === 'apoio' && <FolhaApoio k={k} fechar={() => setFolha(null)} />}
@@ -103,6 +108,19 @@ export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho }: Pro
 const SIT: Record<Situacao, string> = { Bom: 'bom', Regular: 'regular', 'Péssimo': 'pessimo' }
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
+/** O mínimo para fechar um bloco, conforme as ferramentas ligadas: "1 áudio ou 1 foto", "1 foto", "1 registro". */
+function minimo(c: C) {
+  const f = c.ferramentas
+  const p = [f.has('fala') && '1 áudio', f.has('foto') && '1 foto'].filter(Boolean)
+  return p.length ? p.join(' ou ') : '1 registro'
+}
+/** "Fale, fotografe ou escreva" com só o que está ligado. */
+function verbos(c: C) {
+  const f = c.ferramentas
+  const v = [f.has('fala') && 'fale', f.has('foto') && 'fotografe', f.has('texto') && 'escreva', f.has('anexo') && 'anexe'].filter(Boolean) as string[]
+  const t = v.length > 1 ? v.slice(0, -1).join(', ') + ' ou ' + v.at(-1) : v[0] ?? 'registre'
+  return t[0].toUpperCase() + t.slice(1)
+}
 /** "ambientes" → "ambiente", "frentes da obra" → "frente da obra" */
 const umBloco = (blocos: string) => blocos.replace(/s\b/g, '')
 function resumoAmb(a: AmbienteC) {
@@ -216,8 +234,8 @@ function Previa({ k, a }: { k: K; a: AmbienteC }) {
   return (
     <div className="nv-v-previa">
       <span>Só na prévia</span>
-      <button type="button" className="toque" onClick={() => { tocar(); k.c.falaDeExemplo(a.id) }}>Fala de exemplo</button>
-      <button type="button" className="toque" onClick={() => { tocar(); void k.c.fotoDeExemplo(a.id) }}>Foto de exemplo</button>
+      {k.c.ferramentas.has('fala') && <button type="button" className="toque" onClick={() => { tocar(); k.c.falaDeExemplo(a.id) }}>Fala de exemplo</button>}
+      {(k.c.ferramentas.has('foto') || k.c.ferramentas.has('anexo')) && <button type="button" className="toque" onClick={() => { tocar(); void k.c.fotoDeExemplo(a.id) }}>Foto de exemplo</button>}
     </div>
   )
 }
@@ -275,15 +293,9 @@ function Conferencia({ k, classe }: { k: K; classe: string }) {
       <Ficha k={k} />
       <section className="nv-c-apoio" aria-labelledby="nv-apoio-t">
         <header><h2 id="nv-apoio-t">Apoio de outra secretaria</h2>{c.d.apoios.length > 0 && <span className="nv-mono">{c.d.apoios.length}</span>}</header>
-        {c.d.apoios.map((a) => (
-          <div key={a.id} className="nv-c-apoio-item">
-            <Ic n="apoio" t={18} />
-            <span><b>{a.para}</b><small>{[a.onde, a.texto || 'Sem descrição'].filter(Boolean).join(' · ')}</small></span>
-            <button type="button" className="nv-c-x toque" aria-label={'Tirar o pedido para ' + a.para} onClick={() => { tocar(); c.tirarApoio(a.id) }}><Ic n="fechar" t={16} /></button>
-          </div>
-        ))}
-        <button type="button" className="nv-c-apoio-bt toque" onClick={() => k.abrir({ t: 'apoio' })}><Ic n="mais" t={18} />Pedir apoio</button>
-        <p className="nv-c-nota">O pedido vai junto no relatório. Daqui nada é enviado.</p>
+        <ApoiosLista k={k} />
+        <button type="button" className="nv-c-apoio-bt toque" onClick={() => k.abrir({ t: 'apoio' })}><Ic n="mais" t={18} />{c.d.apoios.length ? 'Novo pedido' : 'Acionar outra secretaria'}</button>
+        <p className="nv-c-nota">Cada pedido vai com o relatório para o painel da secretaria e você acompanha o andamento aqui.</p>
       </section>
     </div>
   )
@@ -333,7 +345,7 @@ function BotaoAvaliar({ k, classe }: { k: K; classe: string }) {
         <Ic n="brilho" t={20} />{c.notasEmDia ? 'Ver a nota da IA' : 'Avaliar com a IA'}
       </button>
       <p className="nv-c-nota">
-        {falta ? `Falta 1 áudio ou 1 foto em ${falta === 1 ? `${c.faltam[0].nome}` : `${falta} ${k.m.blocos}`}.`
+        {falta ? `Falta ${minimo(c)} em ${falta === 1 ? `${c.faltam[0].nome}` : `${falta} ${k.m.blocos}`}.`
           : c.preparando ? 'Preparando as fotos…' : 'A IA ouve, lê e olha as fotos de cada ambiente e dá a nota. A nota dela é a que vale.'}
       </p>
     </div>
@@ -343,6 +355,7 @@ function BotaoAvaliar({ k, classe }: { k: K; classe: string }) {
 // ---------------------------------------------------------------- linha 1 · Claro: roteiro em lista
 function Coleta1({ k }: { k: K }) {
   const { c, m, g } = k
+  const f = c.ferramentas
   const [aba, setAba] = useState<'amb' | 'conf'>('amb')
   const a = c.atual
   return (
@@ -380,12 +393,14 @@ function Coleta1({ k }: { k: K }) {
             {g.gravando ? <><Nivel niveis={g.niveis} /><b className="nv-mono">{mmss(g.seg)}</b> Gravando em {a.nome}</> : <>Em <b>{a.nome}</b></>}
           </p>
           <div className="nv-c1-doca-bts">
-            <Arquivos k={k} amb={a.id} camera classe="nv-c1-bt" rotulo={'Tirar foto em ' + a.nome}><Ic n="camera" t={22} /><span>Foto</span></Arquivos>
-            <button type="button" className="nv-c1-bt falar toque" {...g.botao} aria-label={g.gravando ? 'Parar a gravação' : 'Falar sobre ' + a.nome}>
-              <span className="nv-c1-mic"><Ic n={g.gravando ? 'parar' : 'microfone'} t={24} w={2} /></span><span>{g.gravando ? 'Parar' : 'Falar'}</span>
-            </button>
-            <button type="button" className="nv-c1-bt toque" onClick={() => k.abrir({ t: 'escrever', amb: a.id })}><Ic n="lapis" t={22} /><span>Escrever</span></button>
-            <Arquivos k={k} amb={a.id} classe="nv-c1-bt" rotulo={'Anexar foto ou PDF em ' + a.nome}><Ic n="clipe" t={22} /><span>Anexar</span></Arquivos>
+            {f.has('foto') && <Arquivos k={k} amb={a.id} camera classe="nv-c1-bt" rotulo={'Tirar foto em ' + a.nome}><Ic n="camera" t={22} /><span>Foto</span></Arquivos>}
+            {f.has('fala') && (
+              <button type="button" className="nv-c1-bt falar toque" {...g.botao} aria-label={g.gravando ? 'Parar a gravação' : 'Falar sobre ' + a.nome}>
+                <span className="nv-c1-mic"><Ic n={g.gravando ? 'parar' : 'microfone'} t={24} w={2} /></span><span>{g.gravando ? 'Parar' : 'Falar'}</span>
+              </button>
+            )}
+            {f.has('texto') && <button type="button" className="nv-c1-bt toque" onClick={() => k.abrir({ t: 'escrever', amb: a.id })}><Ic n="lapis" t={22} /><span>Escrever</span></button>}
+            {f.has('anexo') && <Arquivos k={k} amb={a.id} classe="nv-c1-bt" rotulo={'Anexar foto ou PDF em ' + a.nome}><Ic n="clipe" t={22} /><span>Anexar</span></Arquivos>}
             <BotaoApoio k={k} classe="nv-c1-bt apoio" t={22} />
           </div>
         </div>
@@ -407,7 +422,7 @@ function Cartao1({ k, a, i, aberto }: { k: K; a: AmbienteC; i: number; aberto: b
       </button>
       {aberto && (
         <div className="nv-c1-amb-corpo">
-          {!a.registros.length && !a.arquivos.length && <p className="nv-c1-vazio">Fale, fotografe ou escreva o que você vê em {a.nome}. Para fechar, basta 1 áudio ou 1 foto.</p>}
+          {!a.registros.length && !a.arquivos.length && <p className="nv-c1-vazio">{verbos(c)} o que você vê em {a.nome}. Para fechar, basta {minimo(c)}.</p>}
           <Miniaturas k={k} a={a} classe="nv-c1-fotos" />
           <Registros k={k} a={a} classe="nv-c1-regs" />
           {c.preparando > 0 && <p className="nv-c-prep"><span className="nv-gira nv-gira-p" />Pondo o carimbo na foto…</p>}
@@ -416,7 +431,7 @@ function Cartao1({ k, a, i, aberto }: { k: K; a: AmbienteC; i: number; aberto: b
             <button type="button" className="nv-c1-tirar toque" onClick={() => k.apagar(a)} disabled={c.d.ambientes.length < 2}
               aria-label={`Apagar ${a.nome} desta visita`}><Ic n="lixo" t={18} />Apagar</button>
             <button type="button" className="nv-v-prim toque" disabled={!pronto} onClick={() => { tocar(); comTransicao(() => c.concluir()) }}>
-              {pronto ? <><Ic n="ok" t={18} w={2.4} />Concluir {a.nome}</> : 'Falta 1 áudio ou 1 foto'}
+              {pronto ? <><Ic n="ok" t={18} w={2.4} />Concluir {a.nome}</> : `Falta ${minimo(c)}`}
             </button>
           </div>
         </div>
@@ -428,6 +443,7 @@ function Cartao1({ k, a, i, aberto }: { k: K; a: AmbienteC; i: number; aberto: b
 // ---------------------------------------------------------------- linha 2 · Escuro: cockpit
 function Coleta2({ k }: { k: K }) {
   const { c, m, g } = k
+  const f = c.ferramentas
   const a = c.atual
   const trilho = useRef<HTMLDivElement>(null)
   useEffect(() => { trilho.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }, [c.d.ativo])
@@ -497,19 +513,21 @@ function Coleta2({ k }: { k: K }) {
             <button type="button" className="nv-c2-avaliar toque" onClick={k.avaliar}><Ic n="brilho" t={18} />{c.notasEmDia ? 'Ver a nota da IA' : 'Avaliar com a IA'}<span className="nv-mono">{total} {m.blocos.split(' ')[0]}</span></button>
           ) : (
             <p className="nv-c2-dica" aria-live="polite">
-              {g.gravando ? <><b className="nv-mono">REC {mmss(g.seg)}</b> solte ou toque para parar</> : c.faltam.length ? `Toque para falar ou segure enquanto fala · faltam ${c.faltam.length}` : 'Toque para falar ou segure enquanto fala'}
+              {g.gravando ? <><b className="nv-mono">REC {mmss(g.seg)}</b> solte ou toque para parar</> : (c.ferramentas.has('fala') ? 'Toque para falar ou segure enquanto fala' : `${verbos(c)} em ${a.nome}`) + (c.faltam.length ? ` · faltam ${c.faltam.length}` : '')}
             </p>
           )}
           <div className="nv-c2-bts">
-            <Arquivos k={k} amb={a.id} classe="nv-c2-bt" rotulo={'Anexar foto ou PDF em ' + a.nome}><Ic n="clipe" t={20} /></Arquivos>
-            <Arquivos k={k} amb={a.id} camera classe="nv-c2-bt" rotulo={'Tirar foto em ' + a.nome}><Ic n="camera" t={22} /></Arquivos>
-            <button type="button" className="nv-c2-mic toque" {...g.botao} aria-label={g.gravando ? 'Parar a gravação' : 'Falar sobre ' + a.nome}
-              style={{ '--nv': g.niveis.at(-1) ?? 0 } as CSSProperties}>
-              <Ic n={g.gravando ? 'parar' : 'microfone'} t={30} w={2} />
-            </button>
-            <button type="button" className="nv-c2-bt toque" onClick={() => k.abrir({ t: 'escrever', amb: a.id })} aria-label={'Escrever sobre ' + a.nome}><Ic n="lapis" t={20} /></button>
+            {f.has('anexo') && <Arquivos k={k} amb={a.id} classe="nv-c2-bt" rotulo={'Anexar foto ou PDF em ' + a.nome}><Ic n="clipe" t={20} /></Arquivos>}
+            {f.has('foto') && <Arquivos k={k} amb={a.id} camera classe={f.has('fala') ? 'nv-c2-bt' : 'nv-c2-mic'} rotulo={'Tirar foto em ' + a.nome}><Ic n="camera" t={f.has('fala') ? 22 : 30} /></Arquivos>}
+            {f.has('fala') && (
+              <button type="button" className="nv-c2-mic toque" {...g.botao} aria-label={g.gravando ? 'Parar a gravação' : 'Falar sobre ' + a.nome}
+                style={{ '--nv': g.niveis.at(-1) ?? 0 } as CSSProperties}>
+                <Ic n={g.gravando ? 'parar' : 'microfone'} t={30} w={2} />
+              </button>
+            )}
+            {f.has('texto') && <button type="button" className={(f.has('fala') || f.has('foto') ? 'nv-c2-bt' : 'nv-c2-mic') + ' toque'} onClick={() => k.abrir({ t: 'escrever', amb: a.id })} aria-label={'Escrever sobre ' + a.nome}><Ic n="lapis" t={f.has('fala') || f.has('foto') ? 20 : 28} /></button>}
             <button type="button" className={'nv-c2-bt toque' + (prontoAmb(a) ? ' ok' : '')} disabled={!prontoAmb(a)}
-              onClick={() => { tocar(); comTransicao(() => c.concluir()) }} aria-label={prontoAmb(a) ? `Concluir ${a.nome} e ir para o próximo` : 'Falta 1 áudio ou 1 foto para concluir'}>
+              onClick={() => { tocar(); comTransicao(() => c.concluir()) }} aria-label={prontoAmb(a) ? `Concluir ${a.nome} e ir para o próximo` : `Falta ${minimo(c)} para concluir`}>
               <Ic n="ok" t={22} w={2.4} />
             </button>
           </div>
@@ -530,6 +548,7 @@ function Coleta2({ k }: { k: K }) {
 type Item3 = { em: string; r?: Registro; f?: Arquivo; i?: number }
 function Coleta3({ k }: { k: K }) {
   const { c, m, g } = k
+  const f = c.ferramentas
   const [tela, setTela] = useState<'amb' | 'conf'>('amb')
   const [texto, setTexto] = useState('')
   const [quem, setQuem] = useState('')
@@ -549,6 +568,7 @@ function Coleta3({ k }: { k: K }) {
   const pergunta: Record<ModoId, string> = {
     vistoria: `Como está ${a.nome}?`, fiscalizacao: `Como está a frente ${a.nome}?`,
     auditoria: `O que você conferiu em ${a.nome}?`, urgencia: `O que você vê em ${a.nome}?`,
+    sanitaria: `O que você encontrou em ${a.nome}?`, livre: `O que você viu em ${a.nome}?`,
   }
   return (
     <>
@@ -569,7 +589,7 @@ function Coleta3({ k }: { k: K }) {
         {tela === 'amb' ? (
           <>
             <Bolha3 respostas={n === 0 && c.d.ambientes.length > 1 ? [{ t: `Não tem ${a.nome} aqui, apagar`, f: () => k.apagar(a) }] : undefined}>
-              {pergunta[c.d.modo]} Fale, fotografe ou escreva. Para fechar, basta 1 áudio ou 1 foto.
+              {pergunta[c.d.modo]} {verbos(c)}. Para fechar, basta {minimo(c)}.
             </Bolha3>
             {itens.map((x) => x.r ? (
               <div key={x.r.id} className={'nv-c3-eu ' + x.r.tipo}>
@@ -620,13 +640,15 @@ function Coleta3({ k }: { k: K }) {
             </div>
           ) : (
             <div className="nv-c3-linha">
-              <Arquivos k={k} amb={a.id} camera classe="nv-c3-ic" rotulo={'Tirar foto em ' + a.nome}><Ic n="camera" t={22} /></Arquivos>
-              <Arquivos k={k} amb={a.id} classe="nv-c3-ic" rotulo={'Anexar foto ou PDF em ' + a.nome}><Ic n="clipe" t={20} /></Arquivos>
-              <textarea rows={1} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={`Escreva sobre ${a.nome}`} aria-label={'Escrever sobre ' + a.nome}
-                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar() } }} />
+              {f.has('foto') && <Arquivos k={k} amb={a.id} camera classe="nv-c3-ic" rotulo={'Tirar foto em ' + a.nome}><Ic n="camera" t={22} /></Arquivos>}
+              {f.has('anexo') && <Arquivos k={k} amb={a.id} classe="nv-c3-ic" rotulo={'Anexar foto ou PDF em ' + a.nome}><Ic n="clipe" t={20} /></Arquivos>}
+              {f.has('texto')
+                ? <textarea rows={1} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={`Escreva sobre ${a.nome}`} aria-label={'Escrever sobre ' + a.nome}
+                    onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar() } }} />
+                : <span className="nv-c3-sem-texto">{verbos(c)} em {a.nome}</span>}
               {texto.trim()
                 ? <button type="button" className="nv-c3-enviar toque" onClick={enviar} aria-label="Pôr na conversa"><Ic n="enviar" t={20} w={2.4} /></button>
-                : <button type="button" className="nv-c3-enviar mic toque" {...g.botao} aria-label={'Falar sobre ' + a.nome}><Ic n="microfone" t={22} w={2} /></button>}
+                : f.has('fala') && <button type="button" className="nv-c3-enviar mic toque" {...g.botao} aria-label={'Falar sobre ' + a.nome}><Ic n="microfone" t={22} w={2} /></button>}
             </div>
           )}
         </footer>
@@ -657,7 +679,7 @@ function Conf3({ k, irAmb }: { k: K; irAmb: (i: number) => void }) {
     <>
       {c.faltam.length > 0 && (
         <Bolha3 respostas={c.faltam.slice(0, 3).map((x) => ({ t: x.nome, f: () => irAmb(c.d.ambientes.indexOf(x)) }))}>
-          Ainda falta 1 áudio ou 1 foto em {c.faltam.length === 1 ? c.faltam[0].nome : `${c.faltam.length} ${k.m.blocos}`}.
+          Ainda falta {minimo(c)} em {c.faltam.length === 1 ? c.faltam[0].nome : `${c.faltam.length} ${k.m.blocos}`}.
         </Bolha3>
       )}
       <Bolha3>Antes da nota, {c.perguntas.length === 1 ? 'uma conferência rápida' : `${c.perguntas.length} conferências rápidas`}.</Bolha3>
@@ -734,60 +756,6 @@ function FolhaEscrever({ k, amb, fechar }: { k: K; amb: string; fechar: () => vo
         <div className="nv-c-folha-bts">
           <button type="button" className="nv-v-sec toque" onClick={fechar}>Cancelar</button>
           <button type="submit" className="nv-v-prim toque" disabled={!texto.trim()}>Pôr em {a.nome}</button>
-        </div>
-      </form>
-    </div>,
-    document.body,
-  )
-}
-
-function FolhaApoio({ k, fechar }: { k: K; fechar: () => void }) {
-  const [para, setPara] = useState('')
-  const [texto, setTexto] = useState('')
-  const aqui = k.c.atual?.nome ?? ''
-  const [onde, setOnde] = useState(aqui)
-  useEsc(fechar)
-  const opcoes = PARCEIRAS.filter((p) => p.sigla !== k.pasta.sigla)
-  const feitos = k.c.d.apoios
-  return createPortal(
-    <div className="nv-folha-fundo nv-c-fundo" onClick={fechar}>
-      <form className="nv-c-folha" role="dialog" aria-modal="true" aria-label="Pedir apoio de outra secretaria" onClick={(e) => e.stopPropagation()}
-        onSubmit={(e) => { e.preventDefault(); if (!para) return; tocar(); k.c.pedirApoio(para, texto, onde); fechar(); k.aviso(`Pedido de apoio para ${para} registrado`) }}>
-        <span className="nv-c-pega" aria-hidden="true" />
-        <h2>Apoio de outra secretaria</h2>
-        {feitos.length > 0 && (
-          <ul className="nv-c-feitos" aria-label="Pedidos já feitos nesta visita">
-            {feitos.map((a) => (
-              <li key={a.id}>
-                <Ic n="apoio" t={18} />
-                <span><b>{a.para}</b><small>{[a.onde, a.texto || 'Sem descrição', hora(a.em)].filter(Boolean).join(' · ')}</small></span>
-                <button type="button" className="nv-c-x toque" aria-label={'Tirar o pedido para ' + a.para} onClick={() => { tocar(); k.c.tirarApoio(a.id) }}><Ic n="fechar" t={16} /></button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="nv-c-rot">{feitos.length ? 'Novo pedido para' : 'Para quem'}</p>
-        <div className="nv-c-parceiras" role="radiogroup" aria-label="Para quem">
-          {opcoes.map((p) => (
-            <button type="button" key={p.sigla} role="radio" aria-checked={para === p.sigla} className="toque" onClick={() => { tocar(); setPara(p.sigla) }}>
-              <b>{p.sigla}</b><small>{p.faz}</small>
-            </button>
-          ))}
-        </div>
-        {aqui && (
-          <>
-            <p className="nv-c-rot">Onde</p>
-            <div className="nv-c-chips" role="radiogroup" aria-label="Onde precisa do apoio">
-              <button type="button" role="radio" aria-checked={onde === aqui} className="toque" onClick={() => { tocar(); setOnde(aqui) }}>{aqui}</button>
-              <button type="button" role="radio" aria-checked={onde === ''} className="toque" onClick={() => { tocar(); setOnde('') }}>A visita toda</button>
-            </div>
-          </>
-        )}
-        <textarea value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="O que precisa ser feito (ex.: poda da árvore sobre a fiação)" rows={3} aria-label="O que precisa ser feito" />
-        <p className="nv-c-nota">Fica registrado na visita e sai no relatório. Daqui nada é enviado.</p>
-        <div className="nv-c-folha-bts">
-          <button type="button" className="nv-v-sec toque" onClick={fechar}>Cancelar</button>
-          <button type="submit" className="nv-v-prim toque" disabled={!para}>Registrar o pedido</button>
         </div>
       </form>
     </div>,
@@ -887,12 +855,17 @@ function Nota({ linha, k, voltar }: { linha: Linha; k: K; voltar: () => void }) 
           </div>
         )}
       <ul className="nv-c-n-lista">{ambs.map(cartao)}</ul>
-      {(chegada || c.respondidas > 0 || c.d.apoios.length > 0) && (
+      {(chegada || c.respondidas > 0) && (
         <dl className="nv-c-n-extra">
           {chegada && <div><dt>Chegada</dt><dd>{hora(chegada.em)}{chegada.distancia_m != null ? ` · ${textoDistancia(chegada.distancia_m)}${chegada.fora ? ', fora do local' : ''}` : ''}</dd></div>}
           {c.perguntas.length > 0 && <div><dt>Conferência</dt><dd>{c.perguntas.map((p) => c.d.conferencia[p.id] ?? 'sem resposta').join(' · ')}</dd></div>}
-          {c.d.apoios.length > 0 && <div><dt>Apoio</dt><dd>{c.d.apoios.map((a) => a.para).join(', ')}</dd></div>}
         </dl>
+      )}
+      {c.d.apoios.length > 0 && (
+        <section className="nv-c-n-apoio" aria-label="Pedidos de apoio que vão no relatório">
+          <p className="nv-c-rot">Apoio de outras secretarias · vai no relatório</p>
+          <ApoiosLista k={k} compacto rotulo="Pedidos de apoio que vão no relatório" />
+        </section>
       )}
       <p className="nv-c-nota">A nota da IA é a que vale no relatório. Se você mandar mais coisa num ambiente, a nota dele é refeita. {c.previa ? 'Na prévia a nota é simulada.' : ''}</p>
       <div className="nv-c-n-bts">

@@ -472,3 +472,186 @@
 .nv-c3-lista .nv-c3-lixo:disabled { opacity: .3 }
 .nv-c3-add.apoio { margin-top: 8px; border-style: solid; color: var(--ink) }
 @media (max-width: 380px) { .nv-c3-apoio > span:last-child { display: none } .nv-c3-apoio { padding: 0 10px } }
+
+/* doca da linha 1 com menos botões (vistoria em branco com ferramentas desligadas) */
+.nv-c1-doca-bts { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr }
+.nv-c3-sem-texto { flex: 1; min-height: 44px; display: flex; align-items: center; padding: 0 14px; border-radius: 22px; background: color-mix(in srgb, var(--cli) 6%, var(--surf)); color: var(--mut); font-size: 14px }
+
+/* ================================================================ Vistoria em branco: a fábrica */
+.nv-fb { display: flex; flex-direction: column; gap: 16px }
+.nv-fb-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
+.nv-fb-lista li { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 4px 6px 4px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surf); animation: nv-c-chega .28s var(--mola) both }
+.nv-fb-lista li > .nv-mono { font-size: 11px; color: var(--mut); width: 18px }
+.nv-fb-lista li > b { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.nv-fb-lista li > button { width: 40px; height: 40px; border: 0; border-radius: 12px; background: transparent; color: var(--mut); display: grid; place-items: center }
+.nv-fb-lista li > button:first-of-type:not(:last-of-type) svg { transform: rotate(180deg) }
+.nv-fb-lista li > button:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink) }
+.nv-fb-por { display: flex; gap: 8px }
+.nv-fb-por input { flex: 1; min-width: 0; min-height: 50px; padding: 0 16px; border: 1px dashed color-mix(in srgb, var(--m) 50%, var(--line)); border-radius: 14px; background: transparent; color: var(--ink); font-size: 15px }
+.nv-fb-por input:focus { outline: 0; border-style: solid; border-color: var(--m); box-shadow: 0 0 0 4px color-mix(in srgb, var(--m) 16%, transparent) }
+.nv-fb-por button { flex: none; width: 50px; border: 0; border-radius: 14px; background: var(--m); color: #fff; display: grid; place-items: center; transition: transform .2s var(--mola), opacity .2s }
+.nv-fb-por button:disabled { opacity: .28 }
+.nv-fb-por button:not(:disabled):active { transform: scale(.9) }
+.nv-fb-sug { display: flex; flex-wrap: wrap; gap: 6px }
+.nv-fb-sug button { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 12px 0 9px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--mut); font-size: 13px; font-weight: 600 }
+.nv-fb-sug button:hover { color: var(--ink); border-color: var(--m) }
+.nv-fb-ferr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.nv-fb-ferr button { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 112px; padding: 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--surf); color: var(--mut); text-align: left; transition: border-color .2s, background .2s, color .2s }
+.nv-fb-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 6%, transparent); transition: background .25s, color .25s }
+.nv-fb-t { display: flex; flex-direction: column; gap: 2px }
+.nv-fb-t b { font-size: 14px; color: var(--ink) }
+.nv-fb-t small { font-size: 12px; line-height: 1.35 }
+.nv-fb-chave { position: absolute; top: 14px; right: 12px; width: 34px; height: 20px; border-radius: 999px; background: var(--line); transition: background .25s }
+.nv-fb-chave i { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .3s var(--mola) }
+.nv-fb-ferr button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--m) 55%, var(--line)); background: color-mix(in srgb, var(--m) 6%, var(--surf)) }
+.nv-fb-ferr button[aria-pressed="true"] .nv-fb-ic { background: var(--m); color: #fff }
+.nv-fb-ferr button[aria-pressed="true"] .nv-fb-chave { background: var(--m) }
+.nv-fb-ferr button[aria-pressed="true"] .nv-fb-chave i { transform: translateX(14px) }
+.nv-fb-perg { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
+.nv-fb-perg li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 10px 6px 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--m) 6%, var(--surf)); animation: nv-c-chega .28s var(--mola) both }
+.nv-fb-perg li span { font-size: 14px; font-weight: 600 }
+.nv-fb-perg li small { grid-row: 2; font-size: 12px; color: var(--mut) }
+.nv-fb-perg li button { grid-row: 1 / 3; grid-column: 2; width: 40px; height: 40px; border: 0; background: transparent; color: var(--mut); border-radius: 12px; display: grid; place-items: center; align-self: center }
+
+/* 1 Claro: ficha em quatro partes numeradas */
+.nv-fb1 { padding-bottom: 20px }
+.nv-fb1-topo { position: sticky; top: 0; z-index: 12; display: flex; align-items: center; gap: 12px; margin: 0 -16px !important; max-width: none !important; padding: calc(env(safe-area-inset-top) + 12px) max(16px, calc(50% - 344px)) 12px; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: saturate(1.6) blur(16px); -webkit-backdrop-filter: saturate(1.6) blur(16px) }
+.nv-fb1-topo p { margin: 0; font-size: 12px; font-weight: 650; color: var(--m); display: flex; align-items: center; gap: 6px; letter-spacing: .02em }
+.nv-fb1-topo h1 { margin: 0; font-size: 18px; line-height: 1.2 }
+.nv-fb1-lead { margin: 0; font-size: 15px; line-height: 1.5; color: var(--mut) }
+.nv-fb1-parte { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 22px; background: var(--surf); border: 1px solid var(--line); animation: nv-entra .35s var(--suave) both }
+.nv-fb1-parte:nth-of-type(2) { animation-delay: .05s } .nv-fb1-parte:nth-of-type(3) { animation-delay: .1s } .nv-fb1-parte:nth-of-type(4) { animation-delay: .15s }
+.nv-fb1-parte header { display: flex; align-items: center; gap: 10px }
+.nv-fb1-parte header > .nv-mono { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--m); color: #fff; font-size: 12px; font-weight: 700 }
+.nv-fb1-parte h2 { flex: 1; margin: 0; font-size: 16px }
+.nv-fb1-conta { font-size: 12px; color: var(--mut) }
+.nv-fb1-op { font-size: 12px; color: var(--mut) }
+.nv-fb1-nome { min-height: 52px; padding: 0 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); font-size: 17px; font-weight: 600 }
+.nv-fb1-nome:focus { outline: 0; border-color: var(--m); box-shadow: 0 0 0 4px color-mix(in srgb, var(--m) 16%, transparent) }
+.nv-fb1-pe { position: fixed; z-index: 14; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); max-width: 560px !important; margin: 0 auto !important; padding: 8px; border-radius: 22px; background: color-mix(in srgb, var(--surf) 92%, transparent); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px); border: 1px solid var(--line); box-shadow: 0 18px 44px -14px rgba(16,24,40,.28) }
+.nv-fb1-pe .nv-v-prim:not(:disabled) { background: var(--m); box-shadow: 0 10px 22px -12px var(--m) }
+
+/* 2 Escuro: bancada de módulos com placar ao vivo */
+.nv-fb2 { padding-bottom: calc(env(safe-area-inset-bottom) + 150px) }
+.nv-fb2-placar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 auto; padding: 0 16px; width: 100%; max-width: 1080px; box-sizing: border-box }
+.nv-fb2-placar div { padding: 12px; border-radius: 16px; background: var(--c2-vidro); border: 1px solid var(--c2-borda) }
+.nv-fb2-placar dt { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--mut) }
+.nv-fb2-placar dd { margin: 2px 0 0; font-size: 28px; font-weight: 700; color: var(--acc); font-variant-numeric: tabular-nums }
+.nv-fb2-grade { display: grid; gap: 12px; padding: 0 16px; max-width: 1080px; margin: 0 auto; width: 100%; box-sizing: border-box }
+.nv-fb2-bloco { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 22px; background: var(--c2-vidro); border: 1px solid var(--c2-borda) }
+.nv-fb2-bloco h2 { margin: 0; font-size: 11px; letter-spacing: .14em; color: var(--mut) }
+.nv-fb2-sub { margin-top: 8px !important }
+.nv-fb2-nome { min-height: 50px; padding: 0 14px; border: 1px solid var(--c2-borda); border-radius: 14px; background: transparent; color: var(--ink); font-size: 17px; font-weight: 650 }
+.nv-fb2-nome:focus { outline: 0; border-color: var(--acc) }
+.nv-fb2 .nv-fb-lista li, .nv-fb2 .nv-fb-ferr button { background: transparent; border-color: var(--c2-borda) }
+.nv-fb2 .nv-fb-ferr button[aria-pressed="true"] { background: color-mix(in srgb, var(--acc) 10%, transparent); border-color: color-mix(in srgb, var(--acc) 50%, transparent); box-shadow: 0 0 24px -10px var(--acc) }
+.nv-fb2 .nv-fb-ferr button[aria-pressed="true"] .nv-fb-ic, .nv-fb2 .nv-fb-ferr button[aria-pressed="true"] .nv-fb-chave { background: var(--acc); color: #061630 }
+.nv-fb2 .nv-fb-por input { border-color: var(--c2-borda) }
+.nv-fb2 .nv-fb-por input:focus { border-color: var(--acc); box-shadow: none }
+.nv-fb2 .nv-fb-por button { background: var(--acc); color: #061630 }
+.nv-fb2 .nv-fb-sug button { border-color: var(--c2-borda) }
+.nv-fb2 .nv-fb-perg li { background: var(--c2-vidro) }
+.nv-fb2 .nv-c2-controle { padding-left: 16px !important; padding-right: 16px !important }
+.nv-fb2-ir { min-height: 54px; padding: 0 26px; font-size: 15px }
+.nv-fb2-ir:disabled { background: var(--c2-vidro); color: var(--mut); box-shadow: none; border: 1px solid var(--c2-borda) }
+@media (min-width: 760px) { .nv-fb2-grade { grid-template-columns: 1.1fr 1fr; align-items: start } }
+
+/* 3 Cor do cliente: conversa guiada, um passo de cada vez */
+.nv-fb3 { gap: 0 }
+.nv-fb3-passos { display: flex; gap: 6px; max-width: 720px; margin: 12px auto 0 }
+.nv-fb3-passos i { flex: 1; height: 4px; border-radius: 999px; background: rgba(255,255,255,.22); transition: background .4s var(--suave) }
+.nv-fb3-passos i.on { background: #fff }
+.nv-fb3-resp { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 20px; background: var(--surf); box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 12px 30px -20px var(--cli); animation: nv-entra .3s var(--suave) both }
+.nv-fb3-resp > input { min-height: 52px; padding: 0 16px; border: 1px solid var(--line); border-radius: 14px; font-size: 16px; color: var(--ink); background: #f6f8fb }
+.nv-fb3-resp > input:focus { outline: 0; border-color: var(--cli); box-shadow: 0 0 0 4px color-mix(in srgb, var(--cli) 14%, transparent) }
+.nv-fb3 { --m: var(--cli) }
+.nv-fb3-eu { text-align: right; border: 0; background: none; padding: 0; cursor: pointer }
+.nv-fb3-lista li { background: var(--cli); color: #fff; border: 0 }
+.nv-fb3-lista li > .nv-mono, .nv-fb3-lista li > button { color: rgba(255,255,255,.75) }
+.nv-fb3-mudar { align-self: flex-end; margin-top: -4px }
+.nv-fb3-ferr { grid-template-columns: 1fr 1fr }
+.nv-fb3 .nv-c3-compor .nv-v-prim:not(:disabled) { background: var(--cli); box-shadow: 0 12px 28px -12px var(--cli) }
+.nv-fb3 .nv-c3-conversa { padding-bottom: 120px }
+
+/* ================================================================ Apoio de outra secretaria (acima do "Acionar Parceira") */
+.nv-ap { gap: 14px }
+.nv-ap-topo { display: flex; align-items: center; gap: 12px }
+.nv-ap-topo > div { flex: 1; min-width: 0 }
+.nv-ap-topo h2 { margin: 0; font-size: 19px }
+.nv-ap-topo small { color: var(--mut); font-size: 13px }
+.nv-ap-sig { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--m) 12%, var(--surf)); color: var(--m) }
+.nv-ap-sig.grande { width: 44px; height: 44px; border-radius: 14px; background: var(--m); color: #fff; box-shadow: 0 10px 22px -12px var(--m) }
+.nv-ap-parte { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.nv-ap-parte legend { padding: 0; margin-bottom: 8px }
+.nv-ap-parceiras button { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 10px }
+.nv-ap-parceiras button small { flex-basis: 100%; font-size: 12px; color: var(--mut) }
+.nv-ap-parceiras button[aria-checked="true"] .nv-ap-sig { background: var(--m); color: #fff }
+.nv-ap-pris { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent) }
+.nv-ap-pris button { min-height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--mut); font-weight: 650; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background .2s, color .2s, box-shadow .2s }
+.nv-ap-pris i { width: 8px; height: 8px; border-radius: 50%; background: #98a2b3 }
+.nv-ap-pris .alta i { background: #f79009 } .nv-ap-pris .urgente i { background: #f04438 }
+.nv-ap-pris button[aria-checked="true"] { background: var(--surf); color: var(--ink); box-shadow: 0 1px 3px rgba(16,24,40,.12) }
+.nv-ap-pris .urgente[aria-checked="true"] { background: #f04438; color: #fff } .nv-ap-pris .urgente[aria-checked="true"] i { background: #fff; animation: nv-c-pisca 1.2s infinite }
+.nv-ap-dica { font-size: 12.5px; color: var(--mut) }
+.nv-ap-dica.erro { color: var(--bad) }
+.nv-ap textarea, .nv-ap-parte > input { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; resize: none }
+.nv-ap-parte > input { min-height: 48px }
+.nv-ap-trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+.nv-ap-bloco { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 16px; border: 1px solid var(--line); transition: border-color .25s, background .25s }
+.nv-ap-bloco.on { border-color: color-mix(in srgb, var(--m) 50%, var(--line)); background: color-mix(in srgb, var(--m) 6%, var(--surf)) }
+.nv-ap-bloco-t { display: flex; align-items: center; gap: 6px; color: var(--mut) }
+.nv-ap-bloco-t b { font-size: 13px; color: var(--ink) }
+.nv-ap-bloco-t small { margin-left: auto; font-size: 11px }
+.nv-ap-bloco.on .nv-ap-bloco-t svg { color: var(--m) }
+.nv-ap-mini { min-height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); font-size: 13px; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none }
+.nv-ap-mini.grava { background: #f04438; color: #fff }
+.nv-ap-ondas { display: inline-flex; align-items: center; gap: 2px; height: 14px }
+.nv-ap-ondas i { width: 2px; height: 14px; border-radius: 2px; background: #fff; transition: transform 90ms linear }
+.nv-ap-linha2 { display: flex; align-items: center; gap: 4px }
+.nv-ap-fotos { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none }
+.nv-ap-fotos button { position: relative; flex: none; width: 64px; height: 64px; padding: 0; border: 2px solid transparent; border-radius: 12px; overflow: hidden; background: var(--line) }
+.nv-ap-fotos img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s var(--mola), opacity .2s; opacity: .72 }
+.nv-ap-fotos i { position: absolute; right: 4px; top: 4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.35); color: transparent; transition: background .2s, color .2s }
+.nv-ap-fotos button[aria-pressed="true"] { border-color: var(--m) }
+.nv-ap-fotos button[aria-pressed="true"] img { opacity: 1; transform: scale(.94) }
+.nv-ap-fotos button[aria-pressed="true"] i { background: var(--m); color: #fff }
+.nv-ap-marcar { align-self: flex-start; min-height: 40px; padding: 0 12px; border: 1px dashed var(--line); border-radius: 12px; background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px }
+.nv-ap-marcar[aria-expanded="true"] svg:last-child { transform: rotate(180deg) }
+.nv-ap-novo { min-height: 46px; border: 1px dashed color-mix(in srgb, var(--m) 50%, var(--line)); border-radius: 14px; background: transparent; color: var(--m); font-weight: 650; display: inline-flex; align-items: center; justify-content: center; gap: 8px }
+.nv-ap-ir.urgente:not(:disabled) { background: #f04438; box-shadow: 0 10px 24px -10px #f04438 }
+.nv-ap-ir.alta:not(:disabled) { background: #dc6803 }
+
+.nv-ap-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px }
+.nv-ap-cartao { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 12px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--surf); overflow: hidden; animation: nv-c-chega .3s var(--mola) both }
+.nv-ap-cartao::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #98a2b3 }
+.nv-ap-cartao.p-alta::before { background: #f79009 } .nv-ap-cartao.p-urgente::before { background: #f04438 }
+.nv-ap-cartao.feito::before { background: #12b76a }
+.nv-ap-cab { display: flex; align-items: center; gap: 10px }
+.nv-ap-tit { flex: 1; min-width: 0; display: flex; flex-direction: column }
+.nv-ap-tit b { font-size: 14.5px }
+.nv-ap-tit small { font-size: 12.5px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.nv-ap-pri { flex: none; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700 }
+.nv-ap-pri.alta { background: #fef0c7; color: #b54708 } .nv-ap-pri.urgente { background: #fee4e2; color: #b42318 }
+.nv-ap-texto { margin: 0; font-size: 14px; line-height: 1.45 }
+.nv-ap-provas { display: flex; flex-wrap: wrap; gap: 6px }
+.nv-ap-prova { min-height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; text-decoration: none }
+.nv-ap-prova[aria-pressed="true"] { background: var(--m); color: #fff }
+.nv-ap-linha { --n: 1; position: relative; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr) }
+.nv-ap-linha::before, .nv-ap-linha::after { content: ''; position: absolute; top: 5px; left: 6px; height: 2px; border-radius: 2px; background: var(--line) }
+.nv-ap-linha::before { right: calc(33.3% - 6px) }
+.nv-ap-linha::after { width: calc((var(--n) - 1) * 33.3%); background: #12b76a; transition: width .6s var(--suave) }
+.nv-ap-linha li { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--mut) }
+.nv-ap-linha li i { width: 12px; height: 12px; border-radius: 50%; background: var(--surf); border: 2px solid var(--line); box-sizing: border-box; transition: background .3s, border-color .3s }
+.nv-ap-linha li.on { color: var(--ink); font-weight: 600 }
+.nv-ap-linha li.on i { background: #12b76a; border-color: #12b76a }
+.nv-ap-linha li small { font-size: 11px; color: var(--mut); font-weight: 400 }
+.nv-ap-acoes { display: flex; gap: 6px; border-top: 1px solid var(--line); padding-top: 8px }
+.nv-ap-acoes button { min-height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font-size: 13px; font-weight: 650; display: inline-flex; align-items: center; gap: 6px }
+.nv-ap-acoes button:first-child { color: #067647 }
+.nv-ap-acoes button:last-child { margin-left: auto; color: var(--mut) }
+.nv-c-n-apoio { display: flex; flex-direction: column; gap: 8px }
+.nv-c2 .nv-ap-cartao, .nv-c2 .nv-ap-bloco { background: var(--c2-vidro); border-color: var(--c2-borda) }
+.nv-c2 .nv-ap-pri.alta { background: rgba(247,144,9,.16); color: #fdb022 } .nv-c2 .nv-ap-pri.urgente { background: rgba(240,68,56,.18); color: #fda29b }
+.nv-c2 .nv-ap-acoes button:first-child { color: #34d399 }
+.nv-c3 .nv-ap { --m: var(--cli) }
+@media (prefers-reduced-motion: reduce) { .nv-fb *, .nv-ap *, .nv-ap-cartao { animation: none !important; transition: none !important } }

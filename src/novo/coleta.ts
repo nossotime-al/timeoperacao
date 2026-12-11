@@ -25,13 +25,45 @@ export type Arquivo = {
   galeria?: boolean; endereco?: string | null; doc?: boolean
 }
 export type NotaIA = { situacao: Situacao; descricao: string; categoria?: string; certeza: number }
-export type AmbienteC = { id: string; nome: string; registros: Registro[]; arquivos: Arquivo[]; feito?: boolean; ia?: NotaIA; extra?: boolean }
-export type Apoio = { id: string; para: string; texto: string; em: string; onde?: string }
+/** qualquer: na vistoria em branco sem foto e sem fala, o assunto fecha com qualquer registro (texto ou anexo) */
+export type AmbienteC = { id: string; nome: string; registros: Registro[]; arquivos: Arquivo[]; feito?: boolean; ia?: NotaIA; extra?: boolean; qualquer?: boolean }
+/** As ferramentas que a vistoria em branco liga: câmera com carimbo, fala, texto e anexos. */
+export type Ferramenta = 'foto' | 'fala' | 'texto' | 'anexo'
+export const FERRAMENTAS: { id: Ferramenta; nome: string; desc: string }[] = [
+  { id: 'foto', nome: 'Câmera', desc: 'Foto com data, hora, endereço e GPS' },
+  { id: 'fala', nome: 'Fala', desc: 'Grava a voz; a IA escreve e avalia' },
+  { id: 'texto', nome: 'Texto', desc: 'Escreve e diz quem relatou' },
+  { id: 'anexo', nome: 'Anexos', desc: 'Foto da galeria ou PDF' },
+]
+export const TODAS: Ferramenta[] = ['foto', 'fala', 'texto', 'anexo']
+/** O que o vistoriador montou na hora (vistoria em branco). */
+export type Montagem = { titulo: string; ferramentas: Ferramenta[]; perguntas: Pergunta[]; pronta: boolean }
+/** Prioridade do pedido de apoio: urgente sobe para o topo do painel de quem recebe. */
+export type Prioridade = 'normal' | 'alta' | 'urgente'
+export const PRIORIDADES: { id: Prioridade; nome: string; desc: string }[] = [
+  { id: 'normal', nome: 'Normal', desc: 'Entra na fila da secretaria' },
+  { id: 'alta', nome: 'Alta', desc: 'Atender nesta semana' },
+  { id: 'urgente', nome: 'Urgente', desc: 'Risco agora; vai ao topo do painel' },
+]
+/**
+ * Pedido de apoio a outra secretaria (escopo: "Acionar Parceira"; melhorias T4 e T6).
+ * Acima do escopo: tipo de demanda pronto, prioridade, prova junto (fotos com carimbo, áudio e ponto no mapa),
+ * pessoa marcada e o acompanhamento (registrado, recebido, resolvido) dentro da própria vistoria e no relatório.
+ */
+export type Apoio = {
+  id: string; para: string; texto: string; em: string; onde?: string
+  tipo?: string; prioridade?: Prioridade; pessoa?: string
+  fotos?: string[]; audio?: { id: string; dur: number }; ponto?: { lat: number; lng: number; origem: 'aparelho' | 'chegada' | 'cadastro' }
+  recebido?: string; resolvido?: string; resolvidoPor?: string
+}
+export type NovoApoio = Omit<Apoio, 'id' | 'em' | 'recebido' | 'resolvido' | 'resolvidoPor'>
+export type EstadoApoio = 'Registrado' | 'Recebido' | 'Resolvido'
+export const estadoApoio = (a: Apoio): EstadoApoio => (a.resolvido ? 'Resolvido' : a.recebido ? 'Recebido' : 'Registrado')
 export type ChegadaResumo = { em: string; lat: number; lng: number; fora?: boolean; distancia_m?: number }
 export type ColetaDados = {
   versao: 1; orgao: string; localId: string; localNome: string; modo: ModoId; iniciada: string; salva: string
   ambientes: AmbienteC[]; ativo: number; conferencia: Record<string, Resposta>; ficha: Record<string, string | number>
-  apoios: Apoio[]; chegada?: ChegadaResumo; iaEm?: string; iaModelo?: string
+  apoios: Apoio[]; chegada?: ChegadaResumo; iaEm?: string; iaModelo?: string; montagem?: Montagem
 }
 
 // ---------------------------------------------------------------- conferência e ficha de cada tipo de visita
@@ -50,6 +82,16 @@ export function conferenciaDo(modo: ModoId): Pergunta[] {
   if (modo === 'urgencia') return [
     { id: 'isolada', t: 'A área está isolada para proteger servidores e cidadãos?' },
   ]
+  // itens que os roteiros da Anvisa tratam como críticos numa unidade de saúde
+  if (modo === 'sanitaria') return [
+    { id: 'licenca', t: 'A licença sanitária está válida e à vista?' },
+    { id: 'rt', t: 'Há responsável técnico identificado, com substituto?' },
+    { id: 'frio', t: 'A temperatura da geladeira de vacinas está registrada e entre 2 °C e 8 °C?' },
+    { id: 'validade', t: 'Medicamentos e insumos estão na validade, longe de calor e umidade?' },
+    { id: 'pgrss', t: 'Os resíduos são separados por tipo, com plano (PGRSS) e coleta contratada?' },
+    { id: 'agua', t: 'Limpeza do reservatório de água e controle de pragas têm comprovante em dia?' },
+  ]
+  if (modo === 'livre') return []
   return [
     { id: 'equipe', t: 'Equipe e atendimento funcionando normalmente?' },
     { id: 'ambiente', t: 'Climatização, iluminação e limpeza adequadas?' },
@@ -78,6 +120,15 @@ export function fichaDo(modo: ModoId): { titulo: string; campos: CampoFicha[] } 
       { id: 'resultado', rotulo: 'Saldo entre o papel e o físico', tipo: 'opcoes', opcoes: ['Conforme', 'Divergência leve', 'Inconsistência grave'], ruim: ['Divergência leve', 'Inconsistência grave'] },
     ],
   }
+  if (modo === 'sanitaria') return {
+    titulo: 'Termo da inspeção',
+    campos: [
+      { id: 'resultado', rotulo: 'Resultado da inspeção', tipo: 'opcoes', opcoes: ['Satisfatória', 'Com exigências', 'Insatisfatória'], ruim: ['Com exigências', 'Insatisfatória'] },
+      { id: 'medida', rotulo: 'Medida aplicada', tipo: 'opcoes', opcoes: ['Nenhuma', 'Orientação', 'Notificação com prazo', 'Auto de infração', 'Interdição'], ruim: ['Auto de infração', 'Interdição'] },
+      { id: 'prazo', rotulo: 'Prazo para corrigir', tipo: 'texto', dica: 'Ex.: 30 dias para a sala de vacina' },
+      { id: 'termo', rotulo: 'Número do termo ou auto', tipo: 'texto', dica: 'Ex.: Termo 052/2026' },
+    ],
+  }
   if (modo === 'urgencia') return {
     titulo: 'Gravidade e contenção',
     campos: [
@@ -93,24 +144,26 @@ export function quemDo(modo: ModoId, sigla: string): string[] {
   if (modo === 'fiscalizacao') return ['Fiscal da obra', 'Engenheiro(a) da empresa', 'Encarregado(a)', 'Morador(a)']
   if (modo === 'auditoria') return ['Gestor(a) do local', 'Almoxarife', 'Servidor(a)', 'Usuário(a)']
   if (modo === 'urgencia') return ['Responsável do local', 'Defesa Civil', 'Cidadão(ã)', 'Servidor(a)']
+  if (modo === 'sanitaria') return ['Responsável técnico', 'Coordenação', 'Enfermagem', 'Farmácia']
   if (sigla === 'SEMED') return ['Diretor(a)', 'Professor(a)', 'Merendeira', 'Vigilante']
   if (sigla === 'SMS') return ['Coordenação', 'Enfermagem', 'Recepção', 'Paciente']
   return ['Responsável do local', 'Servidor(a)', 'Cidadão(ã)', 'Vigilante']
 }
 
-/** Para quem pedir apoio (fica registrado na visita e sai no relatório da etapa 4; nada é enviado daqui). */
-export const PARCEIRAS: { sigla: string; faz: string }[] = [
-  { sigla: 'SEMINFRA', faz: 'Obras, drenagem e tapa-buraco' },
-  { sigla: 'ALURB', faz: 'Limpeza, poda e entulho' },
-  { sigla: 'SEMSC', faz: 'Segurança e guarda municipal' },
-  { sigla: 'Defesa Civil', faz: 'Risco estrutural e interdição' },
-  { sigla: 'Iluminação', faz: 'Postes e iluminação pública' },
-  { sigla: 'SMS', faz: 'Saúde e vigilância sanitária' },
+/** Para quem pedir apoio e as demandas prontas de cada uma (o vistoriador também escreve a sua). */
+export const PARCEIRAS: { sigla: string; faz: string; tipos: string[] }[] = [
+  { sigla: 'SEMINFRA', faz: 'Obras, drenagem e tapa-buraco', tipos: ['Tapa-buraco', 'Bueiro ou drenagem entupida', 'Calçada quebrada', 'Reparo no prédio'] },
+  { sigla: 'ALURB', faz: 'Limpeza, poda e entulho', tipos: ['Poda de árvore', 'Retirada de entulho', 'Limpeza de terreno', 'Coleta de lixo atrasada'] },
+  { sigla: 'SEMSC', faz: 'Segurança e guarda municipal', tipos: ['Ronda da guarda', 'Vandalismo ou furto', 'Ocupação irregular'] },
+  { sigla: 'Defesa Civil', faz: 'Risco estrutural e interdição', tipos: ['Rachadura na estrutura', 'Risco de desabamento', 'Área alagada'] },
+  { sigla: 'Iluminação', faz: 'Postes e iluminação pública', tipos: ['Poste apagado', 'Fiação exposta', 'Luminária quebrada'] },
+  { sigla: 'SMS', faz: 'Saúde e vigilância sanitária', tipos: ['Foco do mosquito', 'Animal peçonhento', 'Vigilância sanitária'] },
+  { sigla: 'SEMDES', faz: 'Assistência social', tipos: ['Pessoa em situação de rua', 'Criança ou idoso em risco', 'Família sem atendimento'] },
 ]
 
 // ---------------------------------------------------------------- regras
 /** Regra de hoje: o ambiente fecha com 1 áudio ou 1 foto. */
-export const prontoAmb = (a: AmbienteC) => a.registros.some((r) => r.tipo === 'audio') || a.arquivos.some((x) => !x.doc)
+export const prontoAmb = (a: AmbienteC) => a.qualquer ? a.registros.length + a.arquivos.length > 0 : a.registros.some((r) => r.tipo === 'audio') || a.arquivos.some((x) => !x.doc)
 export const contar = (a: AmbienteC) => ({
   fotos: a.arquivos.filter((x) => !x.doc).length,
   docs: a.arquivos.filter((x) => x.doc).length,
@@ -201,6 +254,18 @@ const FALAS: Record<ModoId, string[]> = {
   urgencia: [
     'Fiação exposta perto da entrada, a área ainda não está isolada.',
     'Equipe isolou o acesso com fita e cones. Aguardando a concessionária.',
+  ],
+  sanitaria: [
+    'Licença sanitária afixada na recepção, válida até março. Responsável técnico presente.',
+    'Geladeira de vacinas a 6 graus, com o mapa de temperatura preenchido de manhã e à tarde.',
+    'Medicamentos vencidos misturados com o estoque bom na prateleira de cima. Precisa separar hoje.',
+    'Lixo infectante no mesmo saco do lixo comum e caixa de perfurocortante passando do limite.',
+    'Sem comprovante da limpeza da caixa d água desde o ano passado. Parede com mofo atrás da pia.',
+  ],
+  livre: [
+    'Tudo em ordem neste ponto, sem problema aparente.',
+    'Precisa de manutenção: peça solta e pintura gasta, mas funcionando.',
+    'Problema sério: vazamento ativo e risco para quem passa por aqui.',
   ],
 }
 export function falaExemplo(modo: ModoId, nomeAmb: string, i: number): string {

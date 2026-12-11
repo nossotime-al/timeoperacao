@@ -11,15 +11,21 @@ import { lerOrgao, notaDa, type Pasta } from './operacao'
  * Com ?demo, usa os locais de exemplo do escopo (6 secretarias de Maceió), com um ponto no mapa para cada um.
  */
 
-export type ModoId = 'vistoria' | 'fiscalizacao' | 'auditoria' | 'urgencia'
+export type ModoId = 'vistoria' | 'fiscalizacao' | 'auditoria' | 'urgencia' | 'sanitaria' | 'livre'
 export type Modo = { id: ModoId; nome: string; curto: string; sub: string; icone: NomeIcone; blocos: string; cor: string }
 export const MODOS: Modo[] = [
   { id: 'vistoria', nome: 'Vistoria de unidade', curto: 'Vistoria', sub: 'Ambiente por ambiente', icone: 'vistoria', blocos: 'ambientes', cor: '#1F4FD1' },
   { id: 'fiscalizacao', nome: 'Fiscalização de obra', curto: 'Obra', sub: 'Placa, frentes e diário de obra', icone: 'obra', blocos: 'frentes da obra', cor: '#D97706' },
   { id: 'auditoria', nome: 'Auditoria de serviço', curto: 'Auditoria', sub: 'Escala, estoque e metas', icone: 'auditoria', blocos: 'blocos de conferência', cor: '#7C3AED' },
   { id: 'urgencia', nome: 'Ocorrência urgente', curto: 'Urgente', sub: 'Risco e contenção imediata', icone: 'urgencia', blocos: 'pontos críticos', cor: '#D92D20' },
+  // dono 11/12: inspeção sanitária na Saúde (roteiros objetivos de inspeção da Anvisa: RDC 63/2011, 197/2017, 222/2018, 50/2002)
+  { id: 'sanitaria', nome: 'Vigilância Sanitária', curto: 'Sanitária', sub: 'Licença, vacina, medicamentos e resíduos', icone: 'sanitaria', blocos: 'itens de inspeção', cor: '#0E9384' },
+  // dono 11/12: em branco, para toda secretaria; o vistoriador monta os assuntos e as ferramentas na hora
+  { id: 'livre', nome: 'Vistoria em branco', curto: 'Em branco', sub: 'Você monta na hora o que vai olhar', icone: 'fabrica', blocos: 'assuntos', cor: '#475467' },
 ]
 export const modoDe = (id: ModoId) => MODOS.find((m) => m.id === id) ?? MODOS[0]
+/** Os tipos de visita de cada secretaria: a Vigilância Sanitária só na Saúde; a em branco em todas, sempre por último. */
+export const modosDa = (sigla: string) => MODOS.filter((m) => m.id !== 'sanitaria' || sigla === 'SMS')
 
 /** Ambientes da vistoria por secretaria (escopo do dono); as outras pastas usam os ambientes gerais. */
 const AMBIENTES: Record<string, string[]> = {
@@ -35,6 +41,11 @@ export function itensDoModo(modo: ModoId, sigla: string): string[] {
   if (modo === 'fiscalizacao') return ['Placa e isolamento', 'Fundação / Estrutura', 'Drenagem / Pavimento', 'Acabamento']
   if (modo === 'auditoria') return ['Escala e efetivo', 'Estoque / Insumos', 'Contratos e metas']
   if (modo === 'urgencia') return ['Ponto crítico imediato', 'Contenção e isolamento']
+  if (modo === 'sanitaria') return [
+    'Licença e responsável técnico', 'Estrutura física e manutenção', 'Água, limpeza e controle de pragas',
+    'Sala de vacina e rede de frio', 'Medicamentos e insumos', 'Esterilização de materiais', 'Resíduos de saúde',
+  ]
+  if (modo === 'livre') return []
   return AMBIENTES[sigla] ?? ['Entrada / Recepção', 'Área de atendimento', 'Estrutura e sanitários']
 }
 /** O tipo de visita que mais acontece em cada pasta (abre marcado). */

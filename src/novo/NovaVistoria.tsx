@@ -6,7 +6,7 @@ import { distanciaM, type Situacao } from '../lib/modelo'
 import { Ic } from './icones'
 import { tocar, type Linha } from './linha'
 import {
-  MODOS, filtrar, itensDoModo, modoDe, modoSugerido, reincidencia, sugeridos, ultima, useLocais,
+  modosDa, filtrar, itensDoModo, modoDe, modoSugerido, reincidencia, sugeridos, ultima, useLocais,
   type Local, type Locais, type ModoId, type Ponto, type Sugestao,
 } from './locais'
 import { dataCurta, haQuanto, type Pasta } from './operacao'
@@ -14,6 +14,9 @@ import { useChegada, type Chegada } from './useChegada'
 import { comTransicao, useEsc } from './movimento'
 import { Coleta } from './Coleta'
 import { acharColeta } from './useColeta'
+
+/** Quantos blocos o tipo traz; a vistoria em branco não traz nenhum: o vistoriador monta. */
+const qtos = (id: ModoId, blocos: string, sigla: string) => (id === 'livre' ? 'monta na hora' : `${itensDoModo(id, sigla).length} ${blocos}`)
 
 /*
  * Etapa 2 do rascunho (dono 11/12): ao tocar numa pasta do Início, a visita começa aqui.
@@ -276,14 +279,14 @@ function Fluxo1(p: FluxoProps) {
         {passo === 'modo' && <>
           <h1 className="nv-v1-h1">Que tipo de visita?</h1>
           <div className="nv-v1-modos" role="radiogroup" aria-label="Tipo de visita">
-            {MODOS.map((m, i) => (
+            {modosDa(pasta.sigla).map((m, i) => (
               <button key={m.id} type="button" role="radio" aria-checked={modo === m.id} className={'nv-v1-modo toque' + (modo === m.id ? ' on' : '')}
                 style={{ '--m': m.cor, animationDelay: `${i * 40}ms` } as CSSProperties} onClick={() => p.escolherModo(m.id)}>
                 <span className="nv-v1-modo-ic"><Ic n={m.icone} t={22} /></span>
                 <span className="nv-cresce"><b>{m.nome}</b><small>{m.sub}</small></span>
                 <span className="nv-v1-modo-fim">
                   {p.sugerido === m.id && <em>Mais usado aqui</em>}
-                  <small className="nv-mono">{itensDoModo(m.id, pasta.sigla).length} {m.blocos}</small>
+                  <small className="nv-mono">{qtos(m.id, m.blocos, pasta.sigla)}</small>
                 </span>
               </button>
             ))}
@@ -417,13 +420,13 @@ function Fluxo2(p: FluxoProps) {
           <p className="nv-v2-rotulo nv-mono">Nova vistoria · {pasta.nome}</p>
           <h1 className="nv-v2-h1">O que você<br />vai fazer?</h1>
           <div className="nv-v2-modos" role="radiogroup" aria-label="Tipo de visita">
-            {MODOS.map((m, i) => (
+            {modosDa(pasta.sigla).map((m, i) => (
               <button key={m.id} type="button" role="radio" aria-checked={modo === m.id} className={'nv-v2-modo toque' + (p.sugerido === m.id ? ' sug' : '') + (modo === m.id ? ' on' : '')}
                 style={{ '--m': m.cor, animationDelay: `${60 + i * 50}ms` } as CSSProperties} onClick={() => p.escolherModo(m.id)}>
                 <span className="nv-v2-modo-ic"><Ic n={m.icone} t={24} /></span>
                 <b>{m.nome}</b>
                 <small>{m.sub}</small>
-                <span className="nv-v2-modo-fim nv-mono">{itensDoModo(m.id, pasta.sigla).length} {m.blocos}{p.sugerido === m.id ? ' · sugerido' : ''}</span>
+                <span className="nv-v2-modo-fim nv-mono">{qtos(m.id, m.blocos, pasta.sigla)}{p.sugerido === m.id ? ' · sugerido' : ''}</span>
               </button>
             ))}
           </div>
@@ -574,7 +577,7 @@ function Fluxo3(p: FluxoProps) {
           <h2>Tipo de visita</h2>
           {passo === 'modo'
             ? <div className="nv-v3-modos" role="radiogroup" aria-label="Tipo de visita">
-              {MODOS.map((x) => (
+              {modosDa(pasta.sigla).map((x) => (
                 <button key={x.id} type="button" role="radio" aria-checked={modo === x.id} className={'nv-v3-modo toque' + (modo === x.id ? ' on' : '')} style={{ '--m': x.cor } as CSSProperties} onClick={() => p.escolherModo(x.id)}>
                   <Ic n={x.icone} t={20} />
                   <span className="nv-col"><b>{x.curto}</b><small>{x.sub}</small></span>
@@ -583,7 +586,7 @@ function Fluxo3(p: FluxoProps) {
               ))}
             </div>
             : m && <button type="button" className="nv-v3-resumo toque" onClick={() => { tocar(); p.ir('modo') }}>
-              <span className="nv-col"><b>{m.nome}</b><small>{itensDoModo(m.id, pasta.sigla).length} {m.blocos} na coleta</small></span><span className="nv-v3-trocar">Trocar</span>
+              <span className="nv-col"><b>{m.nome}</b><small>{m.id === 'livre' ? 'Você monta na hora' : `${qtos(m.id, m.blocos, pasta.sigla)} na coleta`}</small></span><span className="nv-v3-trocar">Trocar</span>
             </button>}
         </li>
         <li className={estado('local')}>
@@ -703,10 +706,14 @@ function Pronto({ linha, pasta, local, modo, d, fechar, comecar }: { linha: Linh
       <p className="nv-v-pronto-sub">{m.nome} · {local.avulso ? `Ponto avulso · ${pasta.sigla}` : local.nome}</p>
       <img className="nv-v-pronto-foto" src={url} alt="Foto do local com o carimbo" />
       <dl className="nv-v-pronto-fatos">{fatos.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-      <h2>Na coleta: {itens.length} {m.blocos}</h2>
-      <ol className="nv-v-pronto-itens">{itens.map((t, i) => <li key={t}><span className="nv-mono">{String(i + 1).padStart(2, '0')}</span>{t}</li>)}</ol>
+      {modo === 'livre'
+        ? <><h2>Na coleta: você monta</h2><p className="nv-v-nota">No próximo passo você dá o nome, cria os assuntos e liga as ferramentas que vai usar. No fim vira relatório com a nota da IA, como as outras.</p></>
+        : <>
+          <h2>Na coleta: {itens.length} {m.blocos}</h2>
+          <ol className="nv-v-pronto-itens">{itens.map((t, i) => <li key={t}><span className="nv-mono">{String(i + 1).padStart(2, '0')}</span>{t}</li>)}</ol>
+        </>}
       <p className="nv-v-nota">Tudo da coleta fica guardado neste aparelho enquanto você trabalha. {DEMO ? 'Prévia com dados de exemplo.' : 'Nada vai para o servidor neste rascunho.'}</p>
-      <button type="button" className="nv-v-prim toque" onClick={comecar}>Começar a coleta<Ic n="seta" /></button>
+      <button type="button" className="nv-v-prim toque" onClick={comecar}>{modo === 'livre' ? 'Montar a vistoria' : 'Começar a coleta'}<Ic n="seta" /></button>
       <button type="button" className="nv-v-sec nv-v-pronto-sair toque" onClick={fechar}>Voltar ao início</button>
     </main>
   )
