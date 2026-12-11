@@ -26,7 +26,7 @@ export type Arquivo = {
 }
 export type NotaIA = { situacao: Situacao; descricao: string; categoria?: string; certeza: number }
 export type AmbienteC = { id: string; nome: string; registros: Registro[]; arquivos: Arquivo[]; feito?: boolean; ia?: NotaIA; extra?: boolean }
-export type Apoio = { id: string; para: string; texto: string; em: string }
+export type Apoio = { id: string; para: string; texto: string; em: string; onde?: string }
 export type ChegadaResumo = { em: string; lat: number; lng: number; fora?: boolean; distancia_m?: number }
 export type ColetaDados = {
   versao: 1; orgao: string; localId: string; localNome: string; modo: ModoId; iniciada: string; salva: string

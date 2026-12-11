@@ -118,11 +118,23 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
       return { ...x, ambientes: [...x.ambientes, a], ativo: x.ambientes.length }
     })
   }
-  function tirar(id: string) {
+  /** Apaga o ambiente da visita. Devolve o que saiu, para o "Desfazer" pôr de volta no mesmo lugar. */
+  function tirar(id: string): { a: AmbienteC; i: number } | null {
+    const i0 = d.ambientes.findIndex((a) => a.id === id)
+    if (i0 < 0 || d.ambientes.length < 2) return null
+    const saiu = { a: d.ambientes[i0], i: i0 }
     mudar((x) => {
       const i = x.ambientes.findIndex((a) => a.id === id)
       const ambs = x.ambientes.filter((a) => a.id !== id)
       return { ...x, ambientes: ambs, ativo: Math.max(0, Math.min(x.ativo > i ? x.ativo - 1 : x.ativo, ambs.length - 1)) }
+    })
+    return saiu
+  }
+  function devolver(a: AmbienteC, i: number) {
+    mudar((x) => {
+      if (x.ambientes.some((y) => y.id === a.id)) return x
+      const ambs = [...x.ambientes]; ambs.splice(Math.min(i, ambs.length), 0, a)
+      return { ...x, ambientes: ambs, ativo: Math.min(i, ambs.length - 1) }
     })
   }
 
@@ -183,7 +195,7 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
     return { ...x, conferencia: c }
   })
   const mudarFicha = (id: string, v: string | number) => mudar((x) => ({ ...x, ficha: { ...x.ficha, [id]: v } }))
-  const pedirApoio = (para: string, texto: string) => mudar((x) => ({ ...x, apoios: [...x.apoios, { id: novoId(), para, texto: texto.trim(), em: agora() }] }))
+  const pedirApoio = (para: string, texto: string, onde?: string) => mudar((x) => ({ ...x, apoios: [...x.apoios, { id: novoId(), para, texto: texto.trim(), em: agora(), onde: onde || undefined }] }))
   const tirarApoio = (id: string) => mudar((x) => ({ ...x, apoios: x.apoios.filter((a) => a.id !== id) }))
 
   // ---------------------------------------------------------------- nota da IA
@@ -232,7 +244,7 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
   return {
     d, atual, versao, url: (id: string) => urls.current.get(id), salvoAqui, preparando, avaliando, erro, limparErro: () => setErro(''),
     perguntas, ficha, quem, prontos, faltam, respondidas, podeAvaliar, notasEmDia,
-    irPara, concluir, adicionar, tirar, gravarAudio, escrever, mudarRegistro, apagarRegistro, anexar, apagarArquivo,
+    irPara, concluir, adicionar, tirar, devolver, gravarAudio, escrever, mudarRegistro, apagarRegistro, anexar, apagarArquivo,
     responder, mudarFicha, pedirApoio, tirarApoio, avaliar, descartar,
     previa: DEMO, falaDeExemplo, fotoDeExemplo,
   }

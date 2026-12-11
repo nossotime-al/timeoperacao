@@ -427,3 +427,48 @@
 @media (prefers-reduced-motion: reduce) {
   .nv-c *, .nv-c *::before, .nv-c *::after, .nv-c-ia *, .nv-c-tela * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important }
 }
+
+/* ================================================================ Apagar ambiente (com desfazer) e apoio de outra secretaria, nas três linhas */
+.nv-aviso.com-acao { padding-right: 6px }
+.nv-aviso .nv-aviso-acao { width: auto; height: 38px; padding: 0 14px; border-radius: 12px; background: rgba(255,255,255,.14); color: inherit; font-size: 14px; font-weight: 700; letter-spacing: .01em }
+[data-linha="2"] .nv-aviso .nv-aviso-acao { background: rgba(6,22,48,.08) }
+@media (hover: hover) { .nv-aviso .nv-aviso-acao:hover { background: rgba(255,255,255,.22) } }
+
+.nv-c-apoio-ic { position: relative; display: inline-grid; place-items: center }
+.nv-c-selo { position: absolute; top: -7px; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--m); color: #fff; font-size: 11px; font-style: normal; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--surf, #fff); animation: nv-entra .3s var(--mola) both }
+.nv-c-chips button[aria-checked="true"] { background: var(--ink); color: var(--bg); border-color: transparent }
+.nv-c-feitos { list-style: none; margin: 0; padding: 4px 12px; border-radius: 16px; background: color-mix(in srgb, var(--m) 6%, var(--surf)); border: 1px solid color-mix(in srgb, var(--m) 22%, var(--line)) }
+.nv-c-feitos li { display: flex; align-items: center; gap: 10px; padding: 8px 0; color: var(--m) }
+.nv-c-feitos li + li { border-top: 1px solid var(--line2) }
+.nv-c-feitos li > span { flex: 1; min-width: 0; display: flex; flex-direction: column; color: var(--ink) }
+.nv-c-feitos b { font-size: 14px }
+.nv-c-feitos small { font-size: 12.5px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+
+/* linha 1: Apoio na doca de captura; Apagar no pé do ambiente aberto */
+.nv-c1-doca-bts { grid-template-columns: 1fr 1.2fr 1fr 1fr 1fr; gap: 2px }
+.nv-c1-bt.apoio { color: var(--ink) }
+.nv-c1-bt.apoio .nv-c-selo { box-shadow: 0 0 0 2px var(--surf) }
+.nv-c1-tirar { display: inline-flex; align-items: center; gap: 6px; transition: color .15s, background .15s }
+@media (hover: hover) { .nv-c1-tirar:not(:disabled):hover { color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, transparent) } }
+.nv-c1-tirar:active:not(:disabled) { color: var(--bad) }
+.nv-c1-tirar:disabled { opacity: .35 }
+
+/* linha 2: Apagar no cabeçalho do painel; Apoio ao lado da conformidade */
+.nv-c2-apagar { flex: none; height: 34px; padding: 0 12px; border: 1px solid var(--c2-borda); border-radius: 999px; background: transparent; color: var(--mut); font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; transition: color .15s, border-color .15s }
+@media (hover: hover) { .nv-c2-apagar:not(:disabled):hover { color: #fb7185; border-color: #fb7185 } }
+.nv-c2-apagar:active:not(:disabled) { color: #fb7185; border-color: #fb7185 }
+.nv-c2-apagar:disabled { opacity: .35 }
+.nv-c2-extra { display: flex; align-items: center; justify-content: center; gap: 8px }
+.nv-c2-conf-bt.apoio .nv-c-selo { background: var(--acc); color: #061630; box-shadow: 0 0 0 2px var(--bg) }
+@media (min-width: 900px) { .nv-c2-conf-bt.apoio { display: inline-flex } }
+
+/* linha 3: Apoio no topo; na lista de ambientes, apagar em cada linha */
+.nv-c3-apoio { flex: none; height: 34px; padding: 0 12px 0 10px; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; background: rgba(255,255,255,.1); color: #fff; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px }
+.nv-c3-apoio .nv-c-selo { background: #fff; color: var(--cli); box-shadow: 0 0 0 2px var(--cli) }
+.nv-c3-item { display: flex; align-items: center; gap: 4px }
+.nv-c3-item > button:first-child { flex: 1; min-width: 0 }
+.nv-c3-lista .nv-c3-lixo { flex: none; width: 44px; min-height: 44px; padding: 0; justify-content: center; height: 44px; border: 0; border-radius: 14px; background: transparent; color: var(--mut); display: grid; place-items: center; transition: color .15s, background .15s }
+@media (hover: hover) { .nv-c3-lista .nv-c3-lixo:not(:disabled):hover { color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, transparent) } }
+.nv-c3-lista .nv-c3-lixo:disabled { opacity: .3 }
+.nv-c3-add.apoio { margin-top: 8px; border-style: solid; color: var(--ink) }
+@media (max-width: 380px) { .nv-c3-apoio > span:last-child { display: none } .nv-c3-apoio { padding: 0 10px } }
