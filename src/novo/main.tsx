@@ -10,6 +10,7 @@ import './marca.css'
 import './pasta.css'
 import './paineln.css'
 import './colecn.css'
+import './notarel.css'
 import './relatorio.css'
 import './painel.css'
 

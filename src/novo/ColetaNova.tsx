@@ -41,6 +41,9 @@ function salvoTxt(k: K) {
   return s === 'salvando' ? 'Salvando' : s === 'sem-espaco' ? 'Sem espaço no aparelho' : `Salvo ${hora(k.c.d.salva)}`
 }
 
+/** Este é o último ambiente que faltava? (o retorno de c.concluir vem de dentro do setState e pode chegar tarde) */
+const ultimo = (c: K['c']) => c.d.ambientes.every((x, i) => i === c.d.ativo || prontoAmb(x))
+
 /** Fotos do ambiente em fichas que deslizam, com a hora do carimbo, e o atalho para mais uma foto. */
 function Fotos({ k, a, mais }: { k: K; a: AmbienteC; mais: string }) {
   const fotos = a.arquivos.filter((x) => !x.doc)
@@ -192,7 +195,7 @@ export function ColetaAu({ k }: { k: K }) {
   if (!a) return null
   const pronto = prontoAmb(a)
   const mudar = (x: 'amb' | 'conf') => { if (x === aba) return; tocar(); comTransicao(() => setAba(x)); scrollTo({ top: 0 }) }
-  const concluir = () => { tocar(); comTransicao(() => { if (c.concluir() < 0) setAba('conf') }); scrollTo({ top: 0, behavior: 'smooth' }) }
+  const concluir = () => { tocar(); comTransicao(() => { const fim = ultimo(c); c.concluir(); if (fim) setAba('conf') }); scrollTo({ top: 0, behavior: 'smooth' }) }
   return (
     <div className={'au-c aba-' + aba}>
       <header className="au-ctopo">
@@ -286,7 +289,7 @@ export function ColetaCk({ k }: { k: K }) {
   if (!a) return null
   const pct = total ? Math.round((c.prontos / total) * 100) : 0
   const mudar = (x: 'amb' | 'conf') => { if (x === aba) return; tocar(); comTransicao(() => setAba(x)); scrollTo({ top: 0 }) }
-  const concluir = () => { tocar(); comTransicao(() => { if (c.concluir() < 0) setAba('conf') }) }
+  const concluir = () => { tocar(); comTransicao(() => { const fim = ultimo(c); c.concluir(); if (fim) setAba('conf') }) }
   const salv = c.salvoAqui
   return (
     <div className={'ck-c aba-' + aba}>
@@ -409,7 +412,7 @@ export function ColetaMc({ k }: { k: K }) {
   const pronto = prontoAmb(a)
   const irAmb = (i: number) => { tocar(); if (g.gravando) void g.parar(); comTransicao(() => { setTela('amb'); c.irPara(i) }); scrollTo({ top: 0 }) }
   const irConf = () => { tocar(); k.abrir(null); if (g.gravando) void g.parar(); comTransicao(() => setTela('conf')); scrollTo({ top: 0 }) }
-  const concluir = () => { tocar(); comTransicao(() => { if (c.concluir() < 0) setTela('conf') }); scrollTo({ top: 0, behavior: 'smooth' }) }
+  const concluir = () => { tocar(); comTransicao(() => { const fim = ultimo(c); c.concluir(); if (fim) setTela('conf') }); scrollTo({ top: 0, behavior: 'smooth' }) }
   return (
     <div className={'mc-c tela-' + tela}>
       <div className="mc-chero" aria-hidden="true" />

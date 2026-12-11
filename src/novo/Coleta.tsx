@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { DadosChegada } from '../Chegada'
-import { textoDistancia } from '../lib/geo'
 import type { Situacao } from '../lib/modelo'
 import { RESPOSTAS, contar, prontoAmb, type AmbienteC, type Registro } from './coleta'
 import { Ic, type NomeIcone } from './icones'
 import { tocar, type Linha } from './linha'
-import { modoDe, nomeDoLocal, type Local, type ModoId } from './locais'
-import { roteiroDe } from './roteiros'
+import { modoDe, type Local, type ModoId } from './locais'
 import { comTransicao, useEsc } from './movimento'
 import type { Pasta } from './operacao'
 import { ApoiosLista, FolhaApoio } from './Apoio'
 import { Fabrica } from './Fabrica'
-import { Relatorio } from './Relatorio'
+import { NotaNova, RelNova } from './RelNova'
 import { ColetaAu, ColetaCk, ColetaMc } from './ColetaNova'
 import { clsDa } from './PastaNova'
 import type { Usuario } from './relatorio'
@@ -93,11 +91,11 @@ export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho, usuar
   useEffect(() => { const h = document.documentElement; h.style.setProperty('--m', m.cor); return () => { h.style.removeProperty('--m') } }, [m.cor])
 
   return (
-    <div className={`nv-c nv-c${linha}` + (vista === 'coleta' && !c.montando ? ' nv-cn ' + clsDa(linha) : '')} style={estilo}>
+    <div className={`nv-c nv-c${linha}` + (!c.montando ? ' nv-cn ' + clsDa(linha) : '')} style={estilo}>
       {vista === 'relatorio' && c.notasEmDia
-        ? <Relatorio linha={linha} k={k} usuario={usuario} voltar={() => comTransicao(() => { setVista('nota'); scrollTo({ top: 0 }) })} />
+        ? <RelNova linha={linha} k={k} usuario={usuario} voltar={() => comTransicao(() => { setVista('nota'); scrollTo({ top: 0 }) })} />
         : vista !== 'coleta'
-        ? <Nota linha={linha} k={k} voltar={() => comTransicao(() => setVista('coleta'))} seguir={() => { tocar(); comTransicao(() => { setVista('relatorio'); scrollTo({ top: 0 }) }) }} />
+        ? <NotaNova linha={linha} k={k} voltar={() => comTransicao(() => setVista('coleta'))} seguir={() => { tocar(); comTransicao(() => { setVista('relatorio'); scrollTo({ top: 0 }) }) }} />
         : c.montando ? <Fabrica linha={linha} k={k} />
         : linha === 2 ? <ColetaCk k={k} /> : linha === 3 ? <ColetaMc k={k} /> : <ColetaAu k={k} />}
       {folha?.t === 'escrever' && <FolhaEscrever k={k} amb={folha.amb} fechar={() => setFolha(null)} />}
@@ -489,67 +487,6 @@ function Avaliando({ texto, linha }: { texto: string; linha: Linha }) {
       </div>
     </div>,
     document.body,
-  )
-}
-
-// ---------------------------------------------------------------- a nota de cada ambiente (depois da IA)
-function Nota({ linha, k, voltar, seguir }: { linha: Linha; k: K; voltar: () => void; seguir: () => void }) {
-  const { c, m } = k
-  const ambs = c.d.ambientes
-  const conta = (s: Situacao) => ambs.filter((a) => a.ia?.situacao === s).length
-  const resumo: [Situacao, number][] = [['Bom', conta('Bom')], ['Regular', conta('Regular')], ['Péssimo', conta('Péssimo')]]
-  const chegada = c.d.chegada
-  const titulo = nomeDoLocal(k.local, k.pasta.sigla)
-  const fonte = roteiroDe(c.d.modo)?.fonte
-  const cartao = (a: AmbienteC, i: number) => a.ia && (
-    <li key={a.id} className={'nv-c-n ' + SIT[a.ia.situacao]} style={{ animationDelay: `${i * 70}ms` }}>
-      <div className="nv-c-n-cab">
-        {linha === 2 && <span className="nv-mono">{String(i + 1).padStart(2, '0')}</span>}
-        <b>{a.nome}</b>
-        <span className={'nv-c-sit ' + SIT[a.ia.situacao]}>{a.ia.situacao}</span>
-      </div>
-      <p>{a.ia.descricao}</p>
-      <small className={linha === 2 ? 'nv-mono' : ''}>
-        {a.ia.categoria ? `${a.ia.categoria} · ` : ''}{resumoAmb(a)}{linha === 2 ? ` · certeza ${Math.round(a.ia.certeza * 100)}%` : ''}
-      </small>
-    </li>
-  )
-  return (
-    <main className={'nv-c-nota-tela nv-c-nota' + linha}>
-      <header>
-        <button type="button" className={(linha === 3 ? 'nv-c3-redondo' : 'nv-v-redondo') + ' toque'} onClick={voltar} aria-label="Voltar à coleta"><Ic n="voltar" /></button>
-        <div>
-          <p className={linha === 2 ? 'nv-mono' : ''}>{linha === 2 ? `IA · ${m.curto.toUpperCase()}` : 'Nota da IA'}</p>
-          <h1>{titulo}</h1>
-        </div>
-      </header>
-      {linha === 3
-        ? <Bolha3>Ouvi os áudios, li o que foi escrito e olhei as fotos. Esta é a nota de cada {umBloco(m.blocos)}.</Bolha3>
-        : (
-          <div className="nv-c-n-resumo">
-            {resumo.map(([s, n]) => <div key={s} className={SIT[s]}><b className={linha === 2 ? 'nv-mono' : ''}>{n}</b><span>{s}</span></div>)}
-          </div>
-        )}
-      <ul className="nv-c-n-lista">{ambs.map(cartao)}</ul>
-      {(chegada || c.respondidas > 0 || fonte) && (
-        <dl className="nv-c-n-extra">
-          {chegada && <div><dt>Chegada</dt><dd>{hora(chegada.em)}{chegada.distancia_m != null ? ` · ${textoDistancia(chegada.distancia_m)}${chegada.fora ? ', fora do local' : ''}` : ''}</dd></div>}
-          {c.perguntas.length > 0 && <div><dt>Conferência</dt><dd>{c.perguntas.map((p) => c.d.conferencia[p.id] ?? 'sem resposta').join(' · ')}</dd></div>}
-          {fonte && <div><dt>Roteiro</dt><dd>{fonte}</dd></div>}
-        </dl>
-      )}
-      {c.d.apoios.length > 0 && (
-        <section className="nv-c-n-apoio" aria-label="Pedidos de apoio que vão no relatório">
-          <p className="nv-c-rot">Apoio de outras secretarias · vai no relatório</p>
-          <ApoiosLista k={k} compacto rotulo="Pedidos de apoio que vão no relatório" />
-        </section>
-      )}
-      <p className="nv-c-nota">A nota da IA é a que vale no relatório. Se você mandar mais coisa num ambiente, a nota dele é refeita. {c.previa ? 'Na prévia a nota é simulada.' : ''}</p>
-      <div className="nv-c-n-bts">
-        <button type="button" className="nv-v-prim toque" onClick={seguir}><Ic n="doc" t={20} />Seguir para o relatório</button>
-        <button type="button" className="nv-v-sec toque" onClick={voltar}>Voltar à coleta</button>
-      </div>
-    </main>
   )
 }
 
