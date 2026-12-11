@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
-import { flushSync } from 'react-dom'
 import type { DadosChegada } from '../Chegada'
 import { DEMO } from '../lib/firebase'
 import { enderecoCadastro, textoDistancia } from '../lib/geo'
@@ -12,6 +11,9 @@ import {
 } from './locais'
 import { dataCurta, haQuanto, type Pasta } from './operacao'
 import { useChegada, type Chegada } from './useChegada'
+import { comTransicao, useEsc } from './movimento'
+import { Coleta } from './Coleta'
+import { acharColeta } from './useColeta'
 
 /*
  * Etapa 2 do rascunho (dono 11/12): ao tocar numa pasta do Início, a visita começa aqui.
@@ -22,31 +24,13 @@ import { useChegada, type Chegada } from './useChegada'
  *   3 Cor do cliente · uma página guiada: sugeridos para hoje primeiro, o botão de baixo diz o que falta
  * Voltar do celular volta um passo. Nada é gravado no banco: a coleta (o que grava) é a etapa 3.
  */
-type Passo = 'modo' | 'local' | 'chegada' | 'pronto'
-type Props = { linha: Linha; pasta: Pasta; uid?: string; sair: () => void }
+type Passo = 'modo' | 'local' | 'chegada' | 'pronto' | 'coleta'
+type Props = { linha: Linha; pasta: Pasta; uid?: string; sair: () => void; /** nome do local de um rascunho do Início: abre direto a coleta dele */ retomar?: string }
 
-/** Troca de passo com a transição nativa do navegador, onde houver (e sem ela para quem pede menos movimento). */
-function comTransicao(f: () => void) {
-  const d = document as Document & { startViewTransition?: (cb: () => void) => unknown }
-  const calmo = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (d.startViewTransition && !calmo) d.startViewTransition(() => flushSync(f))
-  else f()
-}
-/** Esc fecha a folha aberta (teclado e leitor de tela). */
-function useEsc(f: () => void, ativo = true) {
-  const r = useRef(f)
-  r.current = f
-  useEffect(() => {
-    if (!ativo) return
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') r.current() }
-    addEventListener('keydown', k)
-    return () => removeEventListener('keydown', k)
-  }, [ativo])
-}
 const tomNota = (n?: Situacao) => (n === 'Bom' ? 'bom' : n === 'Regular' ? 'regular' : n === 'Péssimo' ? 'pessimo' : 'nunca')
 const statusDe = (l: Local) => { const u = ultima(l); return u ? `${u.nota} · ${haQuanto(u.data)}` : 'Nunca vistoriado' }
 
-export function NovaVistoria({ linha, pasta, uid, sair }: Props) {
+export function NovaVistoria({ linha, pasta, uid, sair, retomar }: Props) {
   const dados = useLocais(pasta, uid)
   const sugerido = useMemo(() => modoSugerido(pasta.sigla, dados.locais.flatMap((l) => l.historico)), [dados.locais, pasta.sigla])
   const [passo, setPasso] = useState<Passo>('modo')
@@ -61,9 +45,24 @@ export function NovaVistoria({ linha, pasta, uid, sair }: Props) {
   const escolherLocal = (l: Local) => { tocar(); setLocal(l); ir('chegada') }
   const abrir = (d: DadosChegada | null) => { if (!d) return; tocar(); setFim(d); ir('pronto') }
   const emBreve = (t: string) => { tocar(); setAviso(t) }
+  // etapa 3: a coleta guarda o rascunho no aparelho; retomar abre no tipo de visita que estava salvo
+  const gancho = useRef<(() => boolean) | null>(null)
+  const abrirColeta = (l: Local, m?: ModoId) => {
+    const salvo = acharColeta(pasta.orgao, l.id)
+    setLocal(l); setModo(m ?? salvo?.modo ?? sugerido); setFim(null); ir('coleta')
+  }
+  const retomarLocal = (l: Local) => { tocar(); abrirColeta(l) }
+  const esperando = useRef(retomar)
+  useEffect(() => {
+    if (!esperando.current || dados.carregando) return
+    const l = dados.locais.find((x) => x.nome === esperando.current)
+    esperando.current = undefined
+    if (l) abrirColeta(l); else setAviso('Esse rascunho não está mais na lista de locais')
+  }, [dados.carregando, dados.locais])
 
   // voltar um passo; false = sai da nova vistoria
   const voltarUm = (): boolean => {
+    if (passo === 'coleta') return gancho.current?.() ?? false
     if (passo === 'chegada') { ir('local'); return true }
     if (passo === 'local') { ir('modo'); return true }
     return false
@@ -84,16 +83,21 @@ export function NovaVistoria({ linha, pasta, uid, sair }: Props) {
   const fechar = () => { tocar(); saindo.current = true; try { history.back() } catch { sair() } }
   const voltar = () => { tocar(); if (!voltarUm()) fechar() }
 
-  const props: FluxoProps = { pasta, dados, sugerido, passo, modo, local, escolherModo, escolherLocal, abrir, voltar, fechar, emBreve, ir }
+  const props: FluxoProps = { pasta, dados, sugerido, passo, modo, local, escolherModo, escolherLocal, abrir, voltar, fechar, emBreve, ir, retomarLocal }
   const estilo = { '--c': pasta.cor } as CSSProperties
+  if (passo === 'coleta' && local && modo) {
+    return <Coleta key={local.id + modo} linha={linha} pasta={pasta} local={local} modo={modo} chegada={fim} sair={fechar} gancho={gancho} />
+  }
   return (
     <div className={`nv-v nv-v${linha}`} style={estilo}>
-      {passo === 'pronto' && fim && local && modo
-        ? <Pronto linha={linha} pasta={pasta} local={local} modo={modo} d={fim} fechar={fechar} />
+      {esperando.current && dados.carregando
+        ? <Esqueleto />
+        : passo === 'pronto' && fim && local && modo
+        ? <Pronto linha={linha} pasta={pasta} local={local} modo={modo} d={fim} fechar={fechar} comecar={() => { tocar(); ir('coleta') }} />
         : linha === 2 ? <Fluxo2 {...props} /> : linha === 3 ? <Fluxo3 {...props} /> : <Fluxo1 {...props} />}
       {aviso && (
         <div className="nv-aviso" role="status">
-          <span><b>{aviso}</b><small>Entra na etapa 3 do rascunho</small></span>
+          <span><b>{aviso}</b></span>
           <button type="button" aria-label="Fechar aviso" onClick={() => setAviso('')}><Ic n="fechar" /></button>
         </div>
       )}
@@ -104,7 +108,7 @@ export function NovaVistoria({ linha, pasta, uid, sair }: Props) {
 type FluxoProps = {
   pasta: Pasta; dados: Locais; sugerido: ModoId; passo: Passo; modo: ModoId | null; local: Local | null
   escolherModo: (m: ModoId) => void; escolherLocal: (l: Local) => void; abrir: (d: DadosChegada | null) => void
-  voltar: () => void; fechar: () => void; emBreve: (t: string) => void; ir: (p: Passo) => void
+  voltar: () => void; fechar: () => void; emBreve: (t: string) => void; ir: (p: Passo) => void; retomarLocal: (l: Local) => void
 }
 
 // ---------------------------------------------------------------- peças comuns
@@ -299,7 +303,7 @@ function Fluxo1(p: FluxoProps) {
             <Ficha l={ficha} />
             <div className="nv-v1-ficha-botoes">
               <button type="button" className="nv-v-prim toque" onClick={() => { const l = ficha; setFicha(null); p.escolherLocal(l) }}>Cheguei aqui<Ic n="seta" /></button>
-              {ficha.rascunho && <button type="button" className="nv-v-sec toque" onClick={() => p.emBreve('Retomar o rascunho')}>Retomar o rascunho</button>}
+              {(ficha.rascunho || acharColeta(p.pasta.orgao, ficha.id)) && <button type="button" className="nv-v-sec toque" onClick={() => p.retomarLocal(ficha)}>Retomar o rascunho</button>}
             </div>
           </section>
         </div>
@@ -443,7 +447,7 @@ function Fluxo2(p: FluxoProps) {
             </div>
             <Ficha l={dossie} />
             <div className="nv-v2-dossie-botoes">
-              {dossie.rascunho && <button type="button" className="nv-v-sec toque" onClick={() => p.emBreve('Retomar o rascunho')}>Retomar o rascunho</button>}
+              {(dossie.rascunho || acharColeta(p.pasta.orgao, dossie.id)) && <button type="button" className="nv-v-sec toque" onClick={() => p.retomarLocal(dossie)}>Retomar o rascunho</button>}
               <button type="button" className="nv-v-prim toque" onClick={() => { const l = dossie; setDossie(null); p.escolherLocal(l) }}>Iniciar a chegada<Ic n="seta" /></button>
             </div>
           </section>
@@ -680,7 +684,7 @@ function Todos3({ p, fechar }: { p: FluxoProps; fechar: () => void }) {
 }
 
 // ---------------------------------------------------------------- depois da chegada
-function Pronto({ linha, pasta, local, modo, d, fechar }: { linha: Linha; pasta: Pasta; local: Local; modo: ModoId; d: DadosChegada; fechar: () => void }) {
+function Pronto({ linha, pasta, local, modo, d, fechar, comecar }: { linha: Linha; pasta: Pasta; local: Local; modo: ModoId; d: DadosChegada; fechar: () => void; comecar: () => void }) {
   const url = useMemo(() => URL.createObjectURL(d.arquivo), [d.arquivo])
   useEffect(() => () => URL.revokeObjectURL(url), [url])
   const m = modoDe(modo)
@@ -701,8 +705,9 @@ function Pronto({ linha, pasta, local, modo, d, fechar }: { linha: Linha; pasta:
       <dl className="nv-v-pronto-fatos">{fatos.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <h2>Na coleta: {itens.length} {m.blocos}</h2>
       <ol className="nv-v-pronto-itens">{itens.map((t, i) => <li key={t}><span className="nv-mono">{String(i + 1).padStart(2, '0')}</span>{t}</li>)}</ol>
-      <p className="nv-v-nota">A coleta (fotos, voz, anexos e a nota da IA) entra na etapa 3 do rascunho. {DEMO ? 'Prévia com dados de exemplo.' : 'Nada foi gravado.'}</p>
-      <button type="button" className="nv-v-prim toque" onClick={fechar}>Voltar ao início</button>
+      <p className="nv-v-nota">Tudo da coleta fica guardado neste aparelho enquanto você trabalha. {DEMO ? 'Prévia com dados de exemplo.' : 'Nada vai para o servidor neste rascunho.'}</p>
+      <button type="button" className="nv-v-prim toque" onClick={comecar}>Começar a coleta<Ic n="seta" /></button>
+      <button type="button" className="nv-v-sec nv-v-pronto-sair toque" onClick={fechar}>Voltar ao início</button>
     </main>
   )
 }
