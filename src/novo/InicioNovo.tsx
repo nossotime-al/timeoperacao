@@ -2,23 +2,25 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import iconeNt from '../assets/icone-nt.svg'
 import { Ic, type NomeIcone } from './icones'
 import { LINHAS, tocar, type Linha } from './linha'
-import { haQuanto, type Operacao, type Pasta, type Prioridade, type Rascunho } from './operacao'
+import { type Operacao, type Pasta, type Rascunho } from './operacao'
 import type { Foco } from './Painel'
 
 /*
- * Início novo (aprovado pelo dono em 11/12, nas três linhas). Cobre tudo o que o Início do escopo tem
- * (Rascunhos com contador, Online, vistorias / conformidade / alertas, rascunho para retomar, as pastas
- * com locais, alertas e última vistoria, entrar na pasta) e vai além: tendência, nota por pasta,
- * tipos de local de cada pasta e o que precisa de você primeiro.
- *   1 Claro · Visão da operação   2 Escuro · Centro de comando   3 Cor do cliente · Precisa de você
+ * Início das propostas aprovadas pelo dono em 11/12 (13:09): 1 Aurora (claro), 2 Cockpit (escuro, cores da linha 2),
+ * 3 Marca (cor do cliente). Mesmas funções do Início de antes: rascunhos com contador, online, vistorias /
+ * conformidade / alertas, retomar o rascunho, as pastas com nota, entrar na pasta, menu de quatro itens e Mais
+ * (aparência deste celular e sair). Cada linha tem a sua disposição, não só a cor.
  */
 type Props = { linha: Linha; mudarLinha: (l: Linha) => void; nome?: string; op: Operacao | null; erro?: string; sair: () => void; entrarNaPasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; abrirPainel?: (f: Foco) => void }
 type Folha = '' | 'rascunhos' | 'mais'
+export type Aba = { ic: NomeIcone; t: string; ir: () => void }
 
-const VERDE = '#12b76a', AMARELO = '#f79009', VERMELHO = '#f04438'
+const hojeExtenso = () => { const s = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace('-feira', ''); return s.charAt(0).toUpperCase() + s.slice(1) }
 const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite' }
-const hojeExtenso = () => new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'long' }).replace('.', '')
 const pct = (p: Pasta) => (p.vistorias ? Math.round((p.bom / p.vistorias) * 100) : 0)
+/** Cor da nota de uma pasta: menos da metade conforme é crítico, abaixo de 100 pede atenção. */
+const tomDa = (p: Pasta) => (!p.vistorias ? 'nada' : pct(p) < 50 ? 'bad' : pct(p) < 100 ? 'warn' : 'ok')
+const dois = (n: number) => String(n).padStart(2, '0')
 
 function useOnline() {
   const [on, setOn] = useState(() => navigator.onLine)
@@ -35,74 +37,55 @@ export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPa
   const [aviso, setAviso] = useState<{ t: string; d: string } | null>(null)
   const online = useOnline()
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), 3200); return () => clearTimeout(t) }, [aviso])
+  // folha aberta: Esc fecha (teclado e leitor de tela)
+  useEffect(() => {
+    if (!folha) return
+    const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setFolha('') }
+    addEventListener('keydown', f); return () => removeEventListener('keydown', f)
+  }, [folha])
 
   const pasta = (p: Pasta) => { tocar(); entrarNaPasta(p) }
   const abrirRascunho = (r: Rascunho) => { tocar(); setFolha(''); retomar(r) }
   const emBreve = (t: string) => { tocar(); setAviso({ t, d: 'Esta tela entra na próxima etapa do rascunho' }) }
-  // etapa 5: Painel abre o ranking; Vistorias abre o histórico; Revisar abre o relatório do local crítico
   const painel = (f: Foco, t: string) => { if (!abrirPainel || !op) return emBreve(t); tocar(); abrirPainel(f) }
   const nRasc = op?.rascunhos.length ?? 0
+  const abrirFolha = (f: Folha) => { tocar(); setFolha(f) }
 
-  const botaoRascunhos = (
-    <button type="button" className="nv-rasc toque" aria-label={`Rascunhos salvos: ${nRasc}`} onClick={() => { tocar(); setFolha('rascunhos') }}>
-      <Ic n="doc" />{nRasc > 0 && <span className="nv-rasc-n">{nRasc}</span>}
+  const abas: Aba[] = [
+    { ic: 'casa', t: 'Início', ir: () => scrollTo({ top: 0, behavior: 'smooth' }) },
+    { ic: 'lista', t: 'Vistorias', ir: () => painel({ secao: 'historico' }, 'Vistorias') },
+    { ic: 'grafico', t: 'Painel', ir: () => painel({}, 'Painel') },
+    { ic: 'mais', t: 'Mais', ir: () => abrirFolha('mais') },
+  ]
+  const rasc = (cls: string) => (
+    <button type="button" className={cls + ' toque nv-rasc'} aria-label={`Rascunhos salvos: ${nRasc}`} onClick={() => abrirFolha('rascunhos')}>
+      <Ic n="doc" t={20} />{nRasc > 0 && <span className="nv-rasc-n">{nRasc}</span>}
     </button>
   )
-  const status = <span className={'nv-status' + (online ? '' : ' fora')}><i aria-hidden="true" />{online ? 'Online' : 'Sem internet · salva no celular'}</span>
 
   let corpo: ReactNode
   if (!op) corpo = <Carregando erro={erro} />
-  else if (linha === 2) corpo = <Comando op={op} online={online} botao={botaoRascunhos} pasta={pasta} retomar={abrirRascunho} />
-  else if (linha === 3) corpo = <Prioridades op={op} nome={nome} botao={botaoRascunhos} pasta={pasta} retomar={abrirRascunho} acao={(t, p) => (p?.tom === 'critico' ? painel({ orgao: p.orgao, local: p.titulo }, t) : emBreve(t))} />
-  else corpo = <Operacao1 op={op} status={status} botao={botaoRascunhos} pasta={pasta} retomar={abrirRascunho} />
+  else if (linha === 2) corpo = <Cockpit op={op} online={online} rasc={rasc('ck-ibt')} pasta={pasta} retomar={abrirRascunho} />
+  else if (linha === 3) corpo = <Marca op={op} nome={nome} rasc={rasc('mc-ib')} pasta={pasta} retomar={abrirRascunho} />
+  else corpo = <Aurora op={op} online={online} rasc={rasc('au-icbt')} pasta={pasta} retomar={abrirRascunho} />
 
-  const abas: [NomeIcone, string][] = linha === 3 ? [['casa', 'Hoje'], ['grade', 'Pastas'], ['grafico', 'Painel'], ['mais', 'Mais']] : [['casa', 'Início'], ['lista', 'Vistorias'], ['grafico', 'Painel'], ['mais', 'Mais']]
+  const cls = ['', 'au', 'ck', 'mc'][linha]
   return (
-    <div className={`nv-inicio nv-i${linha}`}>
+    <div className={`nv-inicio ${cls} ${cls}-inicio`}>
       {corpo}
-      <nav className="nv-abas" aria-label="Menu">
-        {abas.map(([ic, t], i) => (
-          <button key={t} type="button" className="nv-aba" aria-current={i === 0 ? 'page' : undefined}
-            onClick={() => (i === 0 ? scrollTo({ top: 0, behavior: 'smooth' }) : i === 3 ? (tocar(), setFolha('mais')) : i === 2 ? painel({}, t) : linha !== 3 ? painel({ secao: 'historico' }, t) : emBreve(t))}>
-            <span className="nv-aba-pill"><Ic n={ic} t={22} /></span>{t}
-          </button>
-        ))}
-      </nav>
+      <Menu linha={linha} abas={abas} on={0} />
       {aviso && (
         <div className="nv-aviso" role="status">
           <span><b>{aviso.t}</b><small>{aviso.d}</small></span>
           <button type="button" aria-label="Fechar aviso" onClick={() => setAviso(null)}><Ic n="fechar" /></button>
         </div>
       )}
-      {folha && (
-        <div className="nv-folha-fundo" onClick={() => setFolha('')}>
-          <section className="nv-folha" role="dialog" aria-modal="true" aria-label={folha === 'rascunhos' ? 'Rascunhos' : 'Mais opções'} onClick={(e) => e.stopPropagation()}>
-            <span className="nv-folha-alca" aria-hidden="true" />
-            {folha === 'rascunhos' ? <>
-              <h2>Rascunhos</h2>
-              <p className="nv-folha-sub">Salvos neste celular e na nuvem. Não gastam crédito da IA.</p>
-              {nRasc === 0 && <p className="nv-vazio">Nenhum rascunho agora.</p>}
-              {op?.rascunhos.map((r) => (
-                <button key={r.id} type="button" className="nv-linha-folha toque" onClick={() => abrirRascunho(r)}>
-                  <Anel pct={r.total ? (r.feitos / r.total) * 100 : 0} cor={VERDE} t={40} texto={`${r.feitos}/${r.total}`} />
-                  <span className="nv-cresce"><b>{r.local}</b><small>{r.sigla} · salvo às {r.salvo}</small></span>
-                  <span className="nv-acao">Retomar</span>
-                </button>
-              ))}
-            </> : <>
-              <h2>Mais</h2>
-              <p className="nv-folha-sub">Aparência deste celular</p>
-              <div className="nv-linhas" role="radiogroup" aria-label="Linha do app">
-                {LINHAS.map((l) => (
-                  <button key={l.n} type="button" role="radio" aria-checked={linha === l.n} className={'nv-linha-op toque' + (linha === l.n ? ' on' : '')} onClick={() => { tocar(); mudarLinha(l.n) }}>
-                    <span className={`nv-amostra nv-amostra-${l.n}`} aria-hidden="true" />
-                    <span className="nv-cresce"><b>Linha {l.n} · {l.nome}</b><small>{l.desc}</small></span>
-                    {linha === l.n && <Ic n="ok" />}
-                  </button>
-                ))}
-              </div>
-              <button type="button" className="nv-linha-folha nv-sair toque" onClick={() => { tocar(); sair() }}><Ic n="sair" /><span className="nv-cresce"><b>Sair da conta</b></span></button>
-            </>}
+      {folha && op && (
+        <div className={`${cls}-veu`} onClick={() => setFolha('')}>
+          <section className={`${cls}-folha`} role="dialog" aria-modal="true" aria-label={folha === 'rascunhos' ? 'Rascunhos' : 'Mais opções'} onClick={(e) => e.stopPropagation()}>
+            {folha === 'rascunhos'
+              ? <FolhaRascunhos linha={linha} op={op} abrir={abrirRascunho} fechar={() => setFolha('')} />
+              : <FolhaMais linha={linha} nome={nome} mudar={(l) => { tocar(); mudarLinha(l) }} sair={() => { tocar(); sair() }} fechar={() => setFolha('')} />}
           </section>
         </div>
       )}
@@ -123,88 +106,122 @@ function Carregando({ erro }: { erro?: string }) {
   )
 }
 
-// ---------------------------------------------------------------- peças
-function Spark({ v, cor }: { v: number[]; cor: string }) {
-  const W = 132, H = 72
-  if (v.length < 2) return null
-  const mn = Math.min(...v) - 4, mx = Math.max(...v) + 4
-  const pts = v.map((y, i) => [2 + (i * (W - 4)) / (v.length - 1), H - 4 - ((y - mn) / (mx - mn || 1)) * (H - 8)])
-  const d = 'M' + pts.map((p) => p.map((n) => n.toFixed(1)).join(' ')).join(' L')
-  const [lx, ly] = pts[pts.length - 1]
-  return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" className="nv-spark">
-      <defs><linearGradient id="nv-sp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={cor} stopOpacity=".28" /><stop offset="1" stopColor={cor} stopOpacity="0" /></linearGradient></defs>
-      <path d={`${d} L${pts[pts.length - 1][0]} ${H} L${pts[0][0]} ${H} Z`} fill="url(#nv-sp)" />
-      <path d={d} fill="none" stroke={cor} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="nv-spark-linha" />
-      <circle cx={lx} cy={ly} r="4" fill={cor} stroke="#fff" strokeWidth="2" />
-    </svg>
-  )
-}
-function Anel({ pct: p, cor, t = 40, w = 4, texto, trilho = 'rgba(127,127,127,.18)' }: { pct: number; cor: string; t?: number; w?: number; texto?: string; trilho?: string }) {
+// ---------------------------------------------------------------- peças comuns
+export function Anel({ p, cor, t = 40, w = 4, trilho = 'rgba(127,127,127,.18)', children }: { p: number; cor: string; t?: number; w?: number; trilho?: string; children?: ReactNode }) {
   const r = (t - w) / 2, c = 2 * Math.PI * r
   return (
-    <svg width={t} height={t} viewBox={`0 0 ${t} ${t}`} aria-hidden="true" className="nv-anel">
-      <circle cx={t / 2} cy={t / 2} r={r} fill="none" stroke={trilho} strokeWidth={w} />
-      <circle cx={t / 2} cy={t / 2} r={r} fill="none" stroke={cor} strokeWidth={w} strokeLinecap="round" strokeDasharray={`${(c * p) / 100} ${c}`} transform={`rotate(-90 ${t / 2} ${t / 2})`} className="nv-anel-arco" style={{ '--c': c } as CSSProperties} />
-      {texto && <text x={t / 2} y={t / 2 + 3.6} textAnchor="middle" fontSize={t < 44 ? 10 : 11} fontWeight="600" fill="currentColor">{texto}</text>}
-    </svg>
-  )
-}
-function Barra({ p }: { p: Pasta }) {
-  return (
-    <span className="nv-barra" aria-label={`${p.bom} Bom, ${p.regular} Regular, ${p.pessimo} Péssimo`}>
-      {p.bom > 0 && <i style={{ flex: p.bom, background: VERDE }} />}{p.regular > 0 && <i style={{ flex: p.regular, background: AMARELO }} />}{p.pessimo > 0 && <i style={{ flex: p.pessimo, background: VERMELHO }} />}
+    <span className="nv-anelbox" style={{ width: t, height: t }}>
+      <svg width={t} height={t} viewBox={`0 0 ${t} ${t}`} aria-hidden="true" className="nv-anel">
+        <circle cx={t / 2} cy={t / 2} r={r} fill="none" stroke={trilho} strokeWidth={w} />
+        <circle cx={t / 2} cy={t / 2} r={r} fill="none" stroke={cor} strokeWidth={w} strokeLinecap="round" strokeDasharray={`${(c * p) / 100} ${c}`} transform={`rotate(-90 ${t / 2} ${t / 2})`} className="nv-anel-arco" />
+      </svg>
+      {children && <span className="nv-anelbox-tx">{children}</span>}
     </span>
   )
 }
-const corPasta = (p: Pasta, i: number) => ({ '--c': p.cor, animationDelay: `${120 + i * 45}ms` }) as CSSProperties
+/** Barra de notas (Bom, Regular, Péssimo) de uma pasta. */
+export function Notas({ b, r, p, cls = '' }: { b: number; r: number; p: number; cls?: string }) {
+  return (
+    <span className={'nv-notas ' + cls} role="img" aria-label={`${b} Bom, ${r} Regular, ${p} Péssimo`}>
+      {b > 0 && <i className="ok" style={{ flex: b }} />}{r > 0 && <i className="warn" style={{ flex: r }} />}{p > 0 && <i className="bad" style={{ flex: p }} />}
+    </span>
+  )
+}
+function Spark({ v, cor, W = 150, H = 78 }: { v: number[]; cor: string; W?: number; H?: number }) {
+  if (v.length < 2) return null
+  const mn = Math.min(...v) - 4, mx = Math.max(...v) + 2
+  const pts = v.map((y, i) => [(i * W) / (v.length - 1), H - ((y - mn) / (mx - mn || 1)) * H])
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')
+  const [lx, ly] = pts[pts.length - 1]
+  return (
+    <svg width={W} height={H + 6} viewBox={`0 -3 ${W} ${H + 6}`} aria-hidden="true" style={{ overflow: 'visible' }} className="au-spark">
+      <defs><linearGradient id="au-sp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={cor} stopOpacity=".28" /><stop offset="1" stopColor={cor} stopOpacity="0" /></linearGradient></defs>
+      <path d={`${d} L${W} ${H} L0 ${H}Z`} fill="url(#au-sp)" />
+      <path d={d} fill="none" stroke={cor} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="nv-spark-linha" />
+      <circle cx={lx} cy={ly} r="9" fill={cor} opacity=".18" /><circle cx={lx} cy={ly} r="4" fill={cor} />
+    </svg>
+  )
+}
+const atraso = (i: number) => ({ animationDelay: `${80 + i * 45}ms` }) as CSSProperties
 
-// ---------------------------------------------------------------- Linha 1 · Claro · Visão da operação
-function Operacao1({ op, status, botao, pasta, retomar }: { op: Operacao; status: ReactNode; botao: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void }) {
+/** Menu de baixo de cada linha: barra flutuante de vidro (1), barra de comando (2), barra com encaixe (3). */
+export function Menu({ linha, abas, on }: { linha: Linha; abas: Aba[]; on: number }) {
+  if (linha === 3) return (
+    <nav className="mc-tab" aria-label="Menu" style={{ '--on': on } as CSSProperties}>
+      <span className="mc-tab-fundo" aria-hidden="true"><svg viewBox="0 0 400 72" preserveAspectRatio="none"><path d={encaixe(on)} /></svg></span>
+      {abas.map((a, i) => (
+        <button key={a.t} type="button" className="toque nv-aba" aria-current={i === on ? 'page' : undefined} onClick={() => { tocar(); a.ir() }}>
+          <span className="mc-tab-ic"><Ic n={a.ic} t={i === on ? 24 : 22} w={i === on ? 2.2 : 1.9} /></span>{a.t}
+        </button>
+      ))}
+    </nav>
+  )
+  return (
+    <nav className={linha === 2 ? "ck-cmd" : "au-dock"} aria-label="Menu">
+      {abas.map((a, i) => (
+        <button key={a.t} type="button" className="toque nv-aba" aria-current={i === on ? 'page' : undefined} onClick={() => { tocar(); a.ir() }}>
+          <Ic n={a.ic} t={linha === 2 ? 22 : 23} w={i === on ? 2.2 : 1.8} />{a.t}
+        </button>
+      ))}
+    </nav>
+  )
+}
+/** Caminho da barra com o encaixe no item ativo (viewBox 400 x 72, quatro itens). */
+function encaixe(on: number) {
+  const x = 50 + on * 100
+  // os cantos de cima encolhem quando o encaixe chega perto deles, para o contorno não se cruzar
+  const re = Math.max(0, Math.min(24, x - 48)), rd = Math.max(0, Math.min(24, 352 - x))
+  return `M0 ${re} A${re} ${re} 0 0 1 ${re} 0 H${x - 48} C${x - 33} 0 ${x - 35} 32 ${x} 32 C${x + 35} 32 ${x + 33} 0 ${x + 48} 0 H${400 - rd} A${rd} ${rd} 0 0 1 400 ${rd} V48 A24 24 0 0 1 376 72 H24 A24 24 0 0 1 0 48 Z`
+}
+
+// ---------------------------------------------------------------- 1 · Aurora (claro): vidro, blocos e barra flutuante
+function Aurora({ op, online, rasc, pasta, retomar }: { op: Operacao; online: boolean; rasc: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void }) {
   const t = op.tendencia
   const delta = t.length >= 2 ? t[t.length - 1] - t[0] : 0
   const r = op.rascunhos[0]
   return (
-    <div className="nv-tela">
-      <header className="nv-topo">
-        <img src={iconeNt} alt="" width={34} height={34} className="nv-topo-ic" />
-        <span className="nv-cresce"><b>Time em Campo</b>{status}</span>
-        {botao}
+    <div className="nv-tela au-tela">
+      <div className="au-aurora" aria-hidden="true" />
+      <header className="au-topo">
+        <img src={iconeNt} alt="" width={40} height={40} className="au-logo" />
+        <span className="nv-cresce"><b>Time em Campo</b><small><i className={'au-vivo' + (online ? '' : ' fora')} />{online ? 'Online · tudo sincronizado' : 'Sem internet · salva no celular'}</small></span>
+        {rasc}
       </header>
-      <div className="nv-titulo"><small>{hojeExtenso()}</small><h1>Visão da operação</h1></div>
-      <div className="nv-grid1">
-        <div className="nv-col">
-          <section className="nv-kpi" aria-label="Conformidade da rede">
-            <div className="nv-kpi-a">
-              <div className="nv-col">
-                <span className="nv-kpi-r">Conformidade da rede</span>
-                <span className="nv-kpi-n">{op.conformidade}<small>%</small></span>
-                {delta !== 0 && <span className={'nv-delta' + (delta < 0 ? ' baixa' : '')}>{delta > 0 ? '+' : ''}{delta} pts em 7 dias</span>}
-              </div>
-              <Spark v={t} cor="#1F4FD1" />
-            </div>
-            <div className="nv-kpi-b">
-              <span><b>{op.total}</b>vistorias</span>
-              <span><b className="vermelho">{op.pessimo}</b>{op.pessimo === 1 ? 'crítica' : 'críticas'}</span>
-              <span><b>{op.regular}</b>{op.regular === 1 ? 'regular' : 'regulares'}</span>
-            </div>
-          </section>
+      <div className="au-titulo"><span className="au-eyebrow">{hojeExtenso()}</span><h1>Visão da operação</h1></div>
+      <div className="au-grid">
+        <div className="au-col">
+          <div className="au-bento">
+            <section className="au-glass au-kpi" aria-label="Conformidade da rede">
+              <span className="nv-cresce">
+                <small>Conformidade da rede</small>
+                <span className="au-kpi-n">{op.conformidade}<small>%</small></span>
+                {delta !== 0 && <span className={'au-chip ' + (delta > 0 ? 'ok' : 'bad')}><Ic n={delta > 0 ? 'subir' : 'descer'} t={14} w={2.4} />{delta > 0 ? '+' : ''}{delta} pts em 7 dias</span>}
+              </span>
+              <Spark v={t} cor="#3D6BFF" />
+            </section>
+            <div className="au-card au-mini"><b>{op.total}</b><small>vistorias</small></div>
+            <div className="au-card au-mini bad"><b>{op.pessimo}</b><small>{op.pessimo === 1 ? 'crítica' : 'críticas'}</small></div>
+            <div className="au-card au-mini warn"><b>{op.regular}</b><small>{op.regular === 1 ? 'regular' : 'regulares'}</small></div>
+          </div>
           {r && (
-            <button type="button" className="nv-retomar toque" onClick={() => retomar(r)}>
-              <Anel pct={r.total ? (r.feitos / r.total) * 100 : 0} cor="#34d399" t={38} texto={`${r.feitos}/${r.total}`} trilho="rgba(255,255,255,.16)" />
-              <span className="nv-cresce"><small>Rascunho · {r.sigla} · salvo às {r.salvo}</small><b>{r.local}</b></span>
-              <span className="nv-acao">Retomar<Ic n="seta" t={18} /></span>
+            <button type="button" className="au-cont toque" onClick={() => retomar(r)}>
+              <Anel p={r.total ? (r.feitos / r.total) * 100 : 0} cor="#5EE4A8" t={48} w={5} trilho="rgba(255,255,255,.14)"><b className="nv-mono">{r.feitos}/{r.total}</b></Anel>
+              <span className="nv-cresce"><small>Continuar rascunho · {r.sigla} · {r.salvo}</small><b>{r.local}</b></span>
+              <span className="au-seta"><Ic n="seta" t={20} w={2.2} /></span>
             </button>
           )}
         </div>
-        <section className="nv-col" aria-label="Secretarias">
-          <div className="nv-sec-cab"><h2>Secretarias</h2><small>cada uma vê só os seus dados</small></div>
-          <div className="nv-lista">
+        <section className="au-col" aria-label="Secretarias">
+          <div className="au-sec"><h2>Secretarias</h2><small>{op.pastas.length} pastas</small></div>
+          <div className="au-carr">
             {op.pastas.map((p, i) => (
-              <button key={p.orgao} type="button" className="nv-pasta1 toque nv-pasta" style={corPasta(p, i)} onClick={() => pasta(p)} aria-label={`Entrar em ${p.sigla}, ${p.nome}`}>
-                <span className="nv-pasta-ic"><Ic n={p.icone} t={18} w={2} /></span>
-                <span className="nv-cresce"><span className="nv-pasta1-t"><b>{p.sigla}</b>{p.pessimo > 0 && <em>{p.pessimo} alerta</em>}</span><small>{p.nome} · {p.locais} locais</small></span>
-                <span className="nv-pasta1-n"><b>{p.vistorias ? pct(p) + '%' : '·'}</b><Barra p={p} /></span>
+              <button key={p.orgao} type="button" className="au-pcard toque nv-pasta" style={{ ...atraso(i), '--c': p.cor } as CSSProperties} onClick={() => pasta(p)} aria-label={`Entrar em ${p.sigla}, ${p.nome}`}>
+                <span className="au-pcard-a"><span className="au-pic"><Ic n={p.icone} t={20} w={2} /></span><Anel p={pct(p)} cor={`var(--${tomDa(p)})`} t={34} w={4} trilho="#EEF1F6" /></span>
+                <b>{p.sigla}{p.pessimo > 0 && <em className="au-chip bad">{p.pessimo} {p.pessimo === 1 ? 'alerta' : 'alertas'}</em>}</b>
+                <small>{p.nome}</small>
+                <span className={'au-pct ' + tomDa(p)}>{p.vistorias ? pct(p) + '%' : '·'}</span>
+                <Notas b={p.bom} r={p.regular} p={p.pessimo} />
+                <small>{p.locais} {p.locais === 1 ? 'local' : 'locais'} · {p.vistorias} {p.vistorias === 1 ? 'vistoria' : 'vistorias'}</small>
               </button>
             ))}
           </div>
@@ -214,113 +231,252 @@ function Operacao1({ op, status, botao, pasta, retomar }: { op: Operacao; status
   )
 }
 
-// ---------------------------------------------------------------- Linha 2 · Escuro · Centro de comando
-function Rosca({ op }: { op: Operacao }) {
-  const t = 148, w = 14, r = (t - w) / 2, c = 2 * Math.PI * r
-  const segs = [[op.bom, '#34d399'], [op.regular, '#fbbf24'], [op.pessimo, '#fb7185']] as const
-  let off = 0
+// ---------------------------------------------------------------- 2 · Cockpit (escuro, cores da linha 2): painel de comando
+/** Medidor com marcas, de 0 a 100. */
+export function Medidor({ p, t = 176 }: { p: number; t?: number }) {
+  const r = t / 2 - 16, c = t / 2
+  const marcas = Array.from({ length: 41 }, (_, i) => {
+    const a = Math.PI * (0.75 + (i * 1.5) / 40), on = i / 40 <= p / 100, l = i % 5 ? 6 : 11
+    return <line key={i} x1={c + Math.cos(a) * (r + 10)} y1={c + Math.sin(a) * (r + 10)} x2={c + Math.cos(a) * (r + 10 - l)} y2={c + Math.sin(a) * (r + 10 - l)} stroke={on ? '#8fb8ff' : 'rgba(140,170,255,.22)'} strokeWidth={i % 5 ? 1.4 : 2} strokeLinecap="round" />
+  })
+  const arco = (q: number) => { const a0 = Math.PI * 0.75, a1 = a0 + (Math.PI * 1.5 * Math.max(q, 0.5)) / 100, rr = r - 10; return `M${c + Math.cos(a0) * rr} ${c + Math.sin(a0) * rr} A${rr} ${rr} 0 ${q > 66.6 ? 1 : 0} 1 ${c + Math.cos(a1) * rr} ${c + Math.sin(a1) * rr}` }
   return (
-    <svg width={t} height={t} viewBox={`0 0 ${t} ${t}`} className="nv-rosca" role="img" aria-label={`${op.conformidade}% conformes: ${op.bom} Bom, ${op.regular} Regular, ${op.pessimo} Péssimo`}>
-      <circle cx={t / 2} cy={t / 2} r={r} fill="none" stroke="rgba(143,184,255,.08)" strokeWidth={w} />
-      {op.total > 0 && segs.map(([n, cor], i) => {
-        if (!n) return null
-        const L = Math.max((c * n) / op.total - 4, 1)
-        const el = <circle key={i} cx={t / 2} cy={t / 2} r={r} fill="none" stroke={cor} strokeWidth={w} strokeLinecap="round" strokeDasharray={`${L} ${c}`} strokeDashoffset={-off} transform={`rotate(-90 ${t / 2} ${t / 2})`} className="nv-rosca-seg" style={{ animationDelay: `${i * 120}ms` }} />
-        off += (c * n) / op.total
-        return el
-      })}
-      <text x={t / 2} y={t / 2 + 6} textAnchor="middle" fontSize="34" fontWeight="700" fill="#f5f8ff" letterSpacing="-1">{op.conformidade}%</text>
-      <text x={t / 2} y={t / 2 + 26} textAnchor="middle" fontSize="10" fill="#8ea3c4" className="nv-mono" letterSpacing="1">CONFORMES</text>
+    <svg width={t} height={t} viewBox={`0 0 ${t} ${t}`} aria-hidden="true" className="ck-medidor">
+      <defs><linearGradient id="ck-g" x1="0" x2="1"><stop offset="0" stopColor="#6b9bff" /><stop offset="1" stopColor="#8fb8ff" /></linearGradient><filter id="ck-gl"><feGaussianBlur stdDeviation="4" /></filter></defs>
+      {marcas}
+      <path d={arco(100)} stroke="rgba(140,170,255,.10)" strokeWidth="10" fill="none" strokeLinecap="round" />
+      <path d={arco(p)} stroke="url(#ck-g)" strokeWidth="10" fill="none" strokeLinecap="round" filter="url(#ck-gl)" opacity=".7" />
+      <path d={arco(p)} stroke="url(#ck-g)" strokeWidth="10" fill="none" strokeLinecap="round" className="ck-arco" />
     </svg>
   )
 }
-function Comando({ op, online, botao, pasta, retomar }: { op: Operacao; online: boolean; botao: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void }) {
+/** Barra em segmentos, como um medidor de painel. */
+export function Segmentos({ p, n = 30, cor = 'var(--cy)' }: { p: number; n?: number; cor?: string }) {
+  const on = Math.round((p / 100) * n)
+  return <span className="ck-med" aria-hidden="true">{Array.from({ length: n }, (_, i) => <i key={i} style={i < on ? { background: cor, boxShadow: `0 0 6px ${cor}` } : undefined} />)}</span>
+}
+function Cockpit({ op, online, rasc, pasta, retomar }: { op: Operacao; online: boolean; rasc: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void }) {
+  const t = op.tendencia
+  const delta = t.length >= 2 ? t[t.length - 1] - t[0] : 0
   const r = op.rascunhos[0]
-  const leg = (cor: string, t: string, n: number) => <span className="nv-leg"><i style={{ background: cor }} /><span className="nv-cresce">{t}</span><b className="nv-mono">{n}</b></span>
+  const kpis: [string, number, string][] = [['Vistorias', op.total, ''], [op.pessimo === 1 ? 'Crítica' : 'Críticas', op.pessimo, 'bad'], [op.regular === 1 ? 'Regular' : 'Regulares', op.regular, 'warn']]
   return (
-    <div className="nv-tela">
-      <div className="nv-i2-luz" aria-hidden="true" />
-      <header className="nv-topo">
-        <img src={iconeNt} alt="" width={32} height={32} className="nv-topo-ic" />
-        <span className="nv-cresce"><b>Time em Campo</b><small className="nv-mono">SYNC <i className={online ? 'ok' : 'off'}>●</i> GPS <i className="ok">●</i></small></span>
-        {botao}
+    <div className="nv-tela ck-tela">
+      <div className="ck-grade" aria-hidden="true" /><div className="ck-brilho" aria-hidden="true" />
+      <header className="ck-topo">
+        <img src={iconeNt} alt="" width={38} height={38} className="ck-logo" />
+        <span className="nv-cresce"><b>Time em Campo</b><span className="ck-hud"><i className={'ck-led' + (online ? '' : ' warn')} />SYNC <b>{online ? 'OK' : 'OFF'}</b> · <i className="ck-led lime" />GPS <b>ON</b></span></span>
+        {rasc}
       </header>
-      <div className="nv-grid2">
-        <section className="nv-hero2" aria-label="Notas das vistorias">
-          <Rosca op={op} />
-          <div className="nv-col nv-cresce">
-            <span className="nv-hero2-n">{op.total}</span><span className="nv-mono nv-mut">VISTORIAS</span>
-            <span className="nv-sep" />
-            {leg('#34d399', 'Bom', op.bom)}{leg('#fbbf24', 'Regular', op.regular)}{leg('#fb7185', 'Péssimo', op.pessimo)}
-          </div>
-        </section>
-        <section aria-label="Secretarias">
-          <div className="nv-sec-cab"><h2>Secretarias</h2><small className="nv-mono">{op.pastas.length} PASTAS · ISOLADAS</small></div>
-          <div className="nv-blocos">
+      <div className="ck-grid">
+        <div className="ck-col">
+          <section className="ck-pn glow cant ck-hero" aria-label="Conformidade da rede">
+            <span className="ck-gauge">
+              <Medidor p={op.conformidade} />
+              <span className="ck-gauge-tx"><b className="nv-mono">{op.conformidade}<small>%</small></b><span className="ck-lbl">Conformidade</span>{delta !== 0 && <span className={'ck-tag ' + (delta > 0 ? 'ok' : 'bad')}>{delta > 0 ? '▲ +' : '▼ '}{delta} PTS/7D</span>}</span>
+            </span>
+            <span className="ck-kpis">
+              {kpis.map(([k, n, c]) => <span key={k} className={'ck-kpi ' + c}><span className="ck-lbl">{k}</span><b className="nv-mono">{dois(n)}</b></span>)}
+            </span>
+          </section>
+          {r && (
+            <div className="ck-pn ck-rasc">
+              <span className="nv-cresce"><span className="ck-hud"><i className="ck-led warn" />RASCUNHO · {r.sigla} · {r.salvo}</span><b>{r.local}</b><Segmentos p={r.total ? (r.feitos / r.total) * 100 : 0} n={25} cor="var(--lime)" /></span>
+              <button type="button" className="ck-bt lime toque" onClick={() => retomar(r)}>Retomar<Ic n="seta" t={18} w={2.4} /></button>
+            </div>
+          )}
+        </div>
+        <div className="ck-col">
+          <div className="ck-sec"><span className="ck-lbl">Matriz das secretarias</span><span className="ck-hud">{op.pastas.length} PASTAS</span></div>
+          <div className="ck-matriz">
             {op.pastas.map((p, i) => (
-              <button key={p.orgao} type="button" className="nv-bloco toque nv-pasta" style={corPasta(p, i)} onClick={() => pasta(p)} aria-label={`Entrar em ${p.sigla}, ${p.nome}`}>
-                <span className="nv-bloco-a">
-                  <Anel pct={pct(p)} cor={p.cor} t={40} texto={p.vistorias ? String(pct(p)) : '·'} trilho="rgba(255,255,255,.08)" />
-                  {p.pessimo > 0 ? <em className="nv-mono">● {p.pessimo}</em> : <small className="nv-mono">{haQuanto(p.ultima)}</small>}
-                </span>
-                <span className="nv-col"><b>{p.sigla}</b><small>{p.tipos || p.nome}</small></span>
+              <button key={p.orgao} type="button" className={'ck-pasta toque nv-pasta ' + tomDa(p)} style={{ ...atraso(i), '--c': p.cor } as CSSProperties} onClick={() => pasta(p)} aria-label={`Entrar em ${p.sigla}, ${p.nome}`}>
+                <span className="ck-pasta-a"><span className="ck-pasta-ic"><Ic n={p.icone} t={16} w={2} /></span><b className="nv-mono">{p.sigla}</b>{p.pessimo > 0 && <i className="ck-led bad" title={`${p.pessimo} alerta`} />}</span>
+                <b className="ck-pasta-n nv-mono">{p.vistorias ? pct(p) : '·'}<small>%</small></b>
+                <Notas b={p.bom} r={p.regular} p={p.pessimo} cls="ck-bar" />
+                <small className="nv-mono">{p.locais} LOC · {p.vistorias} VIST</small>
               </button>
             ))}
           </div>
-        </section>
+          {op.referencias.length > 0 && <>
+            <div className="ck-sec"><span className="ck-lbl">Referências da semana</span><span className="ck-hud">MELHORES</span></div>
+            {op.referencias.map((x, i) => (
+              <div key={x.local + i} className="ck-row2"><b className="nv-mono ck-num ok">{i + 1}</b><span className="nv-cresce"><b>{x.local}</b><small className="nv-mono">{x.sigla} · {x.quando.toUpperCase()}</small></span><span className="ck-tag ok">BOA</span></div>
+            ))}
+          </>}
+        </div>
       </div>
-      {r && (
-        <button type="button" className="nv-flutua toque" onClick={() => retomar(r)}>
-          <i aria-hidden="true" />
-          <span className="nv-cresce"><b>{r.local}</b><small className="nv-mono">RASCUNHO · {r.sigla} · {r.feitos}/{r.total} AMBIENTES</small></span>
-          <span className="nv-flutua-b">Retomar</span>
-        </button>
-      )}
     </div>
   )
 }
 
-// ---------------------------------------------------------------- Linha 3 · Cor do cliente · Precisa de você
-function Prioridades({ op, nome, botao, pasta, retomar, acao }: { op: Operacao; nome?: string; botao: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; acao: (t: string, p?: Prioridade) => void }) {
+// ---------------------------------------------------------------- 3 · Marca (cor do cliente): cenário na cor da prefeitura, cartões por cima
+const iniciaisDe = (nome?: string) => (nome || '').split(' ').filter(Boolean).map((x) => x[0]).slice(0, 2).join('').toUpperCase()
+function Marca({ op, nome, rasc, pasta, retomar }: { op: Operacao; nome?: string; rasc: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void }) {
+  const t = op.tendencia
+  const delta = t.length >= 2 ? t[t.length - 1] - t[0] : 0
+  const r = op.rascunhos[0]
   const primeiro = (nome || '').split(' ')[0]
-  const cor = { critico: VERMELHO, rascunho: AMARELO, atencao: '#1F4FD1' }
+  const iniciais = iniciaisDe(nome)
   return (
-    <div className="nv-i3-tudo">
-      <header className="nv-cli">
-        <div className="nv-cli-a"><small>{hojeExtenso()}</small>{botao}</div>
-        <h1>{saudacao()}{primeiro ? `, ${primeiro}` : ''}</h1>
-        <div className="nv-cli-kpis">
-          <span><b>{op.total}</b>vistorias</span><span><b>{op.conformidade}%</b>conformes</span><span><b className="rosa">{op.pessimo}</b>{op.pessimo === 1 ? 'crítica' : 'críticas'}</span>
+    <div className="mc-tudo">
+      <div className="mc-hero mc-hero-inicio" aria-hidden="true" />
+      <div className="nv-tela mc-tela">
+        <div className="mc-cena">
+          <header className="mc-topo">
+            <img src={iconeNt} alt="" width={40} height={40} className="mc-logo" />
+            <span className="nv-cresce"><b>Time em Campo</b><small>Prefeitura de Maceió</small></span>
+            {rasc}
+            {iniciais && <span className="mc-av" aria-hidden="true">{iniciais}</span>}
+          </header>
+          <span className="mc-olho">{hojeExtenso()}</span>
+          <h1 className="mc-h1">{saudacao()}{primeiro ? `, ${primeiro}.` : '.'}<br /><span className="mc-fraco">A rede está em</span> <span className="mc-ouro">{op.conformidade}%</span></h1>
+          <div className="mc-pills">{delta !== 0 && <span className="mc-pill vid"><Ic n={delta > 0 ? 'subir' : 'descer'} t={14} w={2.4} />{delta > 0 ? '+' : ''}{delta} pts em 7 dias</span>}<span className="mc-pill vid">{op.total} vistorias</span></div>
         </div>
-      </header>
-      <div className="nv-tela nv-grid3">
-        <section aria-label="Precisa de você">
-          <div className="nv-sec-cab"><h2>Precisa de você</h2><small className="nv-ia"><Ic n="brilho" t={14} />ordem da IA</small></div>
-          {op.prioridades.length === 0 && <p className="nv-vazio">Nada pendente agora.</p>}
-          <div className="nv-col nv-gap8">
-            {op.prioridades.map((p, i) => (
-              <div key={i} className="nv-prio" style={{ '--c': cor[p.tom] } as CSSProperties}>
-                <span className="nv-cresce"><b>{p.titulo}</b><small>{p.detalhe}</small></span>
-                <button type="button" className={'nv-prio-b toque' + (i === 0 ? ' forte' : '')}
-                  onClick={() => { if (p.tom === 'rascunho' && op.rascunhos[0]) retomar(op.rascunhos[0]); else acao(p.acao, p) }}>{p.acao}</button>
-              </div>
-            ))}
-          </div>
-        </section>
-        <section aria-label="Secretarias">
-          <div className="nv-sec-cab"><h2>Secretarias</h2><small>conformidade</small></div>
-          <div className="nv-tiles">
-            {op.pastas.map((p, i) => (
-              <button key={p.orgao} type="button" className="nv-tile toque nv-pasta" style={corPasta(p, i)} onClick={() => pasta(p)} aria-label={`Entrar em ${p.sigla}, ${p.nome}`}>
-                {p.pessimo > 0 && <i className="nv-tile-alerta" aria-hidden="true" />}
-                <b className="nv-tile-s">{p.sigla}</b>
-                <span className="nv-tile-n">{p.vistorias ? pct(p) : '·'}<small>%</small></span>
-                <small>{p.locais} locais · {p.vistorias} vist.</small>
+        <div className="mc-grid">
+          <div className="mc-card mc-quadro">
+            <div className="mc-tile bad"><span className="mc-tile-ic"><Ic n="alerta" t={18} w={2.2} /></span><b>{op.pessimo}</b><small>{op.pessimo === 1 ? 'crítica pede ação' : 'críticas pedem ação'}</small></div>
+            <div className="mc-tile warn"><span className="mc-tile-ic"><Ic n="relogio" t={18} w={2.2} /></span><b>{op.regular}</b><small>{op.regular === 1 ? 'regular' : 'regulares'}</small></div>
+            {r && (
+              <button type="button" className="mc-cont toque" onClick={() => retomar(r)}>
+                <Anel p={r.total ? (r.feitos / r.total) * 100 : 0} cor="#FFC857" t={46} w={5} trilho="rgba(255,255,255,.16)"><b>{r.feitos}/{r.total}</b></Anel>
+                <span className="nv-cresce"><small>Continue de onde parou · {r.salvo}</small><b>{r.local}</b></span>
+                <span className="mc-ib ouro"><Ic n="seta" t={20} w={2.4} /></span>
               </button>
-            ))}
+            )}
           </div>
-        </section>
+          <section aria-label="Secretarias">
+            <div className="mc-sec"><h2>Suas secretarias</h2><span className="mc-pill br">{op.pastas.length} pastas</span></div>
+            <div className="mc-card mc-lista">
+              {op.pastas.map((p, i) => (
+                <button key={p.orgao} type="button" className="mc-li toque nv-pasta" style={{ ...atraso(i), '--c': p.cor } as CSSProperties} onClick={() => pasta(p)} aria-label={`Entrar em ${p.sigla}, ${p.nome}`}>
+                  <span className="mc-ico"><Ic n={p.icone} t={20} w={2} /></span>
+                  <span className="nv-cresce"><b>{p.sigla} <small>· {p.nome}</small></b><Notas b={p.bom} r={p.regular} p={p.pessimo} cls="mc-notas" /></span>
+                  <b className={'mc-pct ' + tomDa(p)}>{p.vistorias ? pct(p) + '%' : '·'}</b>
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
       </div>
     </div>
+  )
+}
+
+// ---------------------------------------------------------------- folhas: rascunhos e mais
+function FolhaRascunhos({ linha, op, abrir, fechar }: { linha: Linha; op: Operacao; abrir: (r: Rascunho) => void; fechar: () => void }) {
+  const n = op.rascunhos.length
+  if (linha === 2) return (
+    <>
+      <div className="ck-gav-cab"><span className="nv-cresce"><span className="ck-lbl">Rascunhos</span><b>{n === 0 ? 'Nenhum em aberto' : n === 1 ? '1 em aberto' : `${n} em aberto`}</b></span><button type="button" className="ck-volta toque" aria-label="Fechar" onClick={fechar}><Ic n="fechar" t={18} w={2} /></button></div>
+      <p className="ck-aviso"><Ic n="nuvem" t={18} />Salvos no celular e na nuvem. Não gastam crédito da IA.</p>
+      {op.rascunhos.map((r) => (
+        <div key={r.id} className="ck-pn glow ck-rasc-card">
+          <span className="ck-hud"><i className="ck-led warn" />{r.sigla} · {r.salvo}</span>
+          <b>{r.local}</b>
+          <span className="ck-rasc-n nv-mono">{r.feitos} DE {r.total} AMBIENTES</span>
+          <Segmentos p={r.total ? (r.feitos / r.total) * 100 : 0} n={25} />
+          <button type="button" className="ck-bt toque" onClick={() => abrir(r)}>Retomar do ambiente {Math.min(r.feitos + 1, r.total)}<span className="ck-k">↵</span></button>
+        </div>
+      ))}
+    </>
+  )
+  if (linha === 3) return (
+    <>
+      <span className="mc-alca" aria-hidden="true" />
+      <div className="mc-fala"><span className="mc-av azul"><Ic n="brilho" t={20} w={2} /></span><p>{n === 0 ? <>Nenhum rascunho agora.</> : <>Você tem <b>{n} {n === 1 ? 'rascunho' : 'rascunhos'}</b> salvo{n === 1 ? '' : 's'}. Ficam no celular e na nuvem, e não gastam crédito da IA.</>}</p></div>
+      {op.rascunhos.map((r, i) => (
+        <div key={r.id} className="mc-pilha">
+          {i === 0 && <><span className="mc-pilha-a" /><span className="mc-pilha-b" /></>}
+          <div className="mc-card mc-rasc">
+            <div className="mc-rasc-a"><span className="mc-pill ouro">{r.sigla} · {r.salvo}</span><b className="mc-ouro">{r.feitos} de {r.total}</b></div>
+            <b className="mc-rasc-t">{r.local}</b>
+            <span className="mc-pista">{Array.from({ length: r.total }, (_, k) => <i key={k} className={k < r.feitos ? 'on' : ''} />)}</span>
+          </div>
+          <button type="button" className="mc-bt br toque" onClick={() => abrir(r)}>Retomar agora<span className="mc-cir"><Ic n="seta" t={20} w={2.4} /></span></button>
+        </div>
+      ))}
+    </>
+  )
+  return (
+    <>
+      <span className="au-alca" aria-hidden="true" />
+      <div className="au-folha-cab"><h2>Rascunhos</h2><span className="au-chip">{n === 1 ? '1 salvo' : `${n} salvos`}</span></div>
+      <p className="au-nuvem"><Ic n="nuvem" t={22} />Salvos neste celular e na nuvem. Não gastam crédito da IA.</p>
+      {n === 0 && <p className="nv-vazio">Nenhum rascunho agora.</p>}
+      {op.rascunhos.map((r) => (
+        <div key={r.id} className="au-card au-rasc">
+          <div className="au-rasc-a"><Anel p={r.total ? (r.feitos / r.total) * 100 : 0} cor="#3D6BFF" t={56} w={6} trilho="#EDF0F6"><b className="nv-mono">{r.feitos}/{r.total}</b></Anel><span className="nv-cresce"><b>{r.local}</b><small>{r.sigla} · salvo às {r.salvo} · {r.feitos} de {r.total} ambientes</small></span></div>
+          <span className="au-steps">{Array.from({ length: r.total }, (_, k) => <i key={k} className={k < r.feitos ? 'on' : ''} />)}</span>
+          <button type="button" className="au-btn toque" onClick={() => abrir(r)}>Retomar de onde parou<span className="au-bola"><Ic n="seta" t={20} w={2.2} /></span></button>
+        </div>
+      ))}
+    </>
+  )
+}
+
+const AMOSTRA: Record<Linha, { bg: string; fg: string; ac: string; sub: string }> = {
+  1: { bg: '#F3F5FA', fg: '#0A1530', ac: 'linear-gradient(135deg,#3D6BFF,#1FC2EC)', sub: 'Vidro e blocos' },
+  2: { bg: '#061630', fg: '#f5f8ff', ac: '#8fb8ff', sub: 'Painel de comando' },
+  3: { bg: '#103656', fg: '#fff', ac: '#FFC857', sub: 'Marca em tela cheia' },
+}
+function FolhaMais({ linha, nome, mudar, sair, fechar }: { linha: Linha; nome?: string; mudar: (l: Linha) => void; sair: () => void; fechar: () => void }) {
+  const iniciais = iniciaisDe(nome)
+  const mini = (l: Linha, cls: string) => {
+    const a = AMOSTRA[l]
+    return (
+      <span className={cls} style={{ background: a.bg }} aria-hidden="true">
+        <i style={{ background: a.fg, opacity: .9 }} /><i style={{ background: a.ac }} /><i style={{ background: a.fg, opacity: .12 }} /><i style={{ background: a.fg, opacity: .12 }} />
+      </span>
+    )
+  }
+  if (linha === 2) return (
+    <>
+      <div className="ck-gav-cab"><img src={iconeNt} alt="" width={46} height={46} className="ck-logo" /><span className="nv-cresce"><b>{nome || 'Sua conta'}</b><span className="ck-hud">ACESSO POR CONVITE</span></span><button type="button" className="ck-volta toque" aria-label="Fechar" onClick={fechar}><Ic n="fechar" t={18} w={2} /></button></div>
+      <div className="ck-lbl ck-mais-t">Aparência deste celular</div>
+      <div className="ck-linhas" role="radiogroup" aria-label="Aparência deste celular">
+        {LINHAS.map((l) => (
+          <button key={l.n} type="button" role="radio" aria-checked={linha === l.n} className={'ck-pn ck-linha toque' + (linha === l.n ? ' glow' : '')} onClick={() => mudar(l.n)}>
+            {mini(l.n, 'ck-mini')}
+            <span className="nv-cresce"><b>{l.nome}</b><small className="nv-mono">{AMOSTRA[l.n].sub}</small></span>
+            <span className="ck-radio" aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+      <div className="ck-gav-pe"><button type="button" className="ck-bt bad toque" onClick={sair}><Ic n="sair" t={18} w={2} />Sair da conta</button><p className="ck-hud">Os rascunhos ficam salvos na nuvem</p></div>
+    </>
+  )
+  if (linha === 3) return (
+    <>
+      <span className="mc-alca" aria-hidden="true" />
+      <div className="mc-conta"><span className="mc-av grande">{iniciais || <Ic n="perfil" t={22} />}</span><span className="nv-cresce"><b>{nome || 'Sua conta'}</b><small>Acesso por convite</small></span></div>
+      <b className="mc-mais-t">Aparência deste celular</b>
+      <div className="mc-linhas" role="radiogroup" aria-label="Aparência deste celular">
+        {LINHAS.map((l) => (
+          <button key={l.n} type="button" role="radio" aria-checked={linha === l.n} className={'mc-linha toque' + (linha === l.n ? ' on' : '')} onClick={() => mudar(l.n)}>
+            {mini(l.n, 'mc-mini')}
+            <b>{linha === l.n && <span className="mc-ok"><Ic n="ok" t={11} w={3} /></span>}{l.nome}</b>
+          </button>
+        ))}
+      </div>
+      <button type="button" className="mc-bt cl mc-sair toque" onClick={sair}><Ic n="sair" t={19} w={2.2} />Sair da conta</button>
+      <p className="mc-nota">Seus rascunhos continuam salvos na nuvem</p>
+    </>
+  )
+  return (
+    <>
+      <span className="au-alca" aria-hidden="true" />
+      <div className="au-conta"><img src={iconeNt} alt="" width={48} height={48} className="au-logo" /><span className="nv-cresce"><b>{nome || 'Sua conta'}</b><small>Acesso por convite</small></span></div>
+      <span className="au-eyebrow">Aparência deste celular</span>
+      <div className="au-linhas" role="radiogroup" aria-label="Aparência deste celular">
+        {LINHAS.map((l) => (
+          <button key={l.n} type="button" role="radio" aria-checked={linha === l.n} className={'au-linha toque' + (linha === l.n ? ' on' : '')} onClick={() => mudar(l.n)}>
+            <span className="au-mini-box">{mini(l.n, 'au-tel')}{linha === l.n && <span className="au-mini-ok"><Ic n="ok" t={14} w={3} /></span>}</span>
+            <b>{l.nome}</b><small>{AMOSTRA[l.n].sub}</small>
+          </button>
+        ))}
+      </div>
+      <button type="button" className="au-item au-sair toque" onClick={sair}><span className="au-sair-ic"><Ic n="sair" t={20} w={2} /></span><span className="nv-cresce"><b>Sair da conta</b><small>Rascunhos ficam salvos na nuvem</small></span><Ic n="direita" t={18} /></button>
+    </>
   )
 }

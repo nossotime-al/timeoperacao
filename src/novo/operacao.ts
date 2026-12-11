@@ -20,9 +20,11 @@ export type Pasta = {
 }
 export type Rascunho = { id: string; orgao: string; sigla: string; local: string; feitos: number; total: number; salvo: string }
 export type Prioridade = { tom: 'critico' | 'rascunho' | 'atencao'; titulo: string; detalhe: string; acao: string; orgao: string }
+/** Locais que tiraram Bom mais recentemente: as referências da semana (Cockpit, linha 2). */
+export type Referencia = { local: string; sigla: string; quando: string }
 export type Operacao = {
   pastas: Pasta[]; total: number; bom: number; regular: number; pessimo: number
-  conformidade: number; tendencia: number[]; rascunhos: Rascunho[]; prioridades: Prioridade[]
+  conformidade: number; tendencia: number[]; rascunhos: Rascunho[]; prioridades: Prioridade[]; referencias: Referencia[]
 }
 type Feita = { orgao: string; local: string; nota: Situacao; data: string; modo?: string }
 
@@ -92,7 +94,8 @@ function montar(base: Omit<Pasta, 'vistorias' | 'bom' | 'regular' | 'pessimo' | 
   if (r) prioridades.push({ tom: 'rascunho', titulo: r.local, detalhe: `${r.sigla} · rascunho, ${r.feitos} de ${r.total} ambientes`, acao: 'Retomar', orgao: r.orgao })
   const atencao = recentes.find((x) => x.nota === 'Regular')
   if (atencao) prioridades.push({ tom: 'atencao', titulo: atencao.local, detalhe: `${sig(atencao.orgao)} · Regular em ${dataCurta(atencao.data)}`, acao: 'Agendar', orgao: atencao.orgao })
-  return { pastas, total, bom, regular, pessimo, conformidade: total ? Math.round((bom / total) * 100) : 0, tendencia, rascunhos, prioridades }
+  const referencias = recentes.filter((x) => x.nota === 'Bom').slice(0, 2).map((x) => ({ local: x.local, sigla: sig(x.orgao), quando: haQuanto(x.data) }))
+  return { pastas, total, bom, regular, pessimo, conformidade: total ? Math.round((bom / total) * 100) : 0, tendencia, rascunhos, prioridades, referencias }
 }
 
 // ---------------------------------------------------------------- demonstração (dados do escopo do dono)
