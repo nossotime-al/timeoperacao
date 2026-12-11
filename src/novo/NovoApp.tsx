@@ -5,6 +5,7 @@ import { traduzirErro } from '../lib/firebase'
 import { EntradaNova } from './EntradaNova'
 import { InicioNovo } from './InicioNovo'
 import { NovaVistoria } from './NovaVistoria'
+import { Painel, type Foco } from './Painel'
 import { useLinha } from './linha'
 import { useOperacao, type Pasta, type Rascunho } from './operacao'
 
@@ -46,6 +47,7 @@ export function NovoApp() {
   // tocar numa pasta abre a nova vistoria nela; retomar um rascunho abre direto a coleta daquele local (etapa 3)
   const [pasta, setPasta] = useState<Pasta | null>(null)
   const [retomando, setRetomando] = useState<string | undefined>()
+  const [painel, setPainel] = useState<Foco | null>(null)
   const entrarNaPasta = (p: Pasta) => { setRetomando(undefined); setPasta(p) }
   const retomar = (r: Rascunho) => {
     const p = op?.pastas.find((x) => x.orgao === r.orgao)
@@ -64,7 +66,9 @@ export function NovoApp() {
     )
   }
   if (pasta) return <NovaVistoria key={pasta.orgao} linha={linha} pasta={pasta} uid={DEMO ? undefined : perfil.id} usuario={{ nome: perfil.name || perfil.email, email: perfil.email }} retomar={retomando} sair={() => { setRetomando(undefined); setPasta(null) }} />
-  return <InicioNovo linha={linha} mudarLinha={mudarLinha} nome={perfil.name} op={op} erro={erroOp} sair={() => void sair()} entrarNaPasta={entrarNaPasta} retomar={retomar} />
+  const usuario = { nome: perfil.name || perfil.email, email: perfil.email }
+  if (painel && op) return <Painel linha={linha} op={op} usuario={usuario} foco={painel} sair={() => setPainel(null)} />
+  return <InicioNovo abrirPainel={setPainel} linha={linha} mudarLinha={mudarLinha} nome={perfil.name} op={op} erro={erroOp} sair={() => void sair()} entrarNaPasta={entrarNaPasta} retomar={retomar} />
 }
 
 function Abrindo() {
