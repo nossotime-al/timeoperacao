@@ -1,0 +1,63 @@
+/*
+ * Botão de atualizar (dono, 11/12). Usa a pele do botão ao lado (au-icbt, ck-ibt, mc-ib); aqui só o que é dele:
+ * o giro enquanto lê, o ✓ quando termina, o tremor sem internet e o balão curto embaixo. Nada mais na tela muda.
+ */
+.nv-atu { position: relative; display: inline-flex; flex: none }
+.nv-atu-bt { position: relative; display: grid; place-items: center; flex: none; padding: 0; overflow: visible }
+.nv-atu-ic { display: grid; place-items: center; transition: transform .45s var(--mola), color .2s }
+@media (hover: hover) { .nv-atu[data-estado="parado"] .nv-atu-bt:hover .nv-atu-ic { transform: rotate(-40deg) } }
+
+/* lendo: gira com uma pausa curta em cada volta, como quem puxa os dados */
+.nv-atu[data-estado="girando"] .nv-atu-ic { animation: nv-atu-gira .9s cubic-bezier(.45,.05,.35,1) infinite }
+.nv-atu[data-estado="girando"] .nv-atu-bt { cursor: progress }
+@keyframes nv-atu-gira { from { transform: rotate(0) } to { transform: rotate(360deg) } }
+
+/* terminou: o ✓ entra com mola e uma onda sai do botão */
+.nv-atu[data-estado="feito"] .nv-atu-ic { animation: nv-atu-pop .5s var(--mola) both; color: var(--atu-ok, #10B36A) }
+@keyframes nv-atu-pop { from { transform: scale(.3) rotate(-30deg); opacity: 0 } }
+.nv-atu[data-estado="feito"] .nv-atu-bt::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; border: 2px solid var(--atu-ok, #10B36A); animation: nv-atu-onda .7s var(--suave) forwards; pointer-events: none }
+@keyframes nv-atu-onda { from { opacity: .9; transform: scale(1) } to { opacity: 0; transform: scale(1.55) } }
+
+/* sem internet ou erro: tremor curto, na cor de atenção */
+.nv-atu[data-estado="sem-rede"] .nv-atu-ic, .nv-atu[data-estado="erro"] .nv-atu-ic { animation: nv-atu-nao .42s ease both; color: var(--atu-warn, #F2A20C) }
+@keyframes nv-atu-nao { 20% { transform: translateX(-3px) } 40% { transform: translateX(3px) } 60% { transform: translateX(-2px) } 80% { transform: translateX(1px) } }
+
+/* balão: uma frase, embaixo do botão, alinhado à direita (o botão fica no canto) */
+.nv-atu-balao { position: absolute; z-index: 25; top: calc(100% + 10px); right: 0; width: max-content; max-width: min(250px, calc(100vw - 40px)); padding: 9px 13px; border-radius: 12px;
+  font-size: 12.5px; font-weight: 600; line-height: 1.35; letter-spacing: -.005em; text-align: left; pointer-events: none;
+  background: #0A2540; color: #fff; box-shadow: 0 14px 30px -10px rgba(6,22,48,.45); animation: nv-atu-balao .32s var(--mola) both; transform-origin: calc(100% - 18px) 0 }
+.nv-atu-balao::before { content: ''; position: absolute; top: -5px; right: 17px; width: 10px; height: 10px; background: inherit; border-radius: 2px; transform: rotate(45deg) }
+@keyframes nv-atu-balao { from { opacity: 0; transform: translateY(-4px) scale(.92) } }
+
+/* peles: Aurora (vidro claro), Cockpit (painel com fonte de instrumento), Marca (ouro sobre a cor do cliente) */
+.au .nv-atu-balao { background: rgba(10,21,48,.92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px) }
+.ck .nv-atu { --atu-ok: var(--lime); --atu-warn: var(--warn) }
+.ck .nv-atu-balao { background: var(--s1, #0b2147); color: var(--ck-ink, #f5f8ff); border: 1px solid var(--ck-line2, rgba(140,170,255,.25)); border-radius: 10px;
+  font: 500 11.5px/1.4 var(--mono); letter-spacing: .02em; box-shadow: 0 0 0 1px rgba(143,184,255,.06), 0 16px 34px -12px rgba(0,0,0,.7) }
+.ck .nv-atu-balao::before { border-left: 1px solid var(--ck-line2, rgba(140,170,255,.25)); border-top: 1px solid var(--ck-line2, rgba(140,170,255,.25)) }
+.mc .nv-atu { --atu-ok: var(--gold, #FFC857); --atu-warn: var(--gold, #FFC857) }
+.mc .nv-atu-balao { background: var(--gold, #FFC857); color: var(--brand2, #0b2a45); font-weight: 700 }
+
+/* quem prefere menos movimento: sem giro nem tremor, só um pulso suave */
+@media (prefers-reduced-motion: reduce) {
+  .nv-atu .nv-atu-ic, .nv-atu-balao, .nv-atu .nv-atu-bt::after { animation: none !important; transition: none !important }
+  .nv-atu[data-estado="girando"] .nv-atu-ic { animation: nv-atu-pulso 1.2s ease-in-out infinite !important }
+  @keyframes nv-atu-pulso { 50% { opacity: .35 } }
+}
+
+.nv-oculto { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0 }
+
+/* Início da Aurora e da Marca: o botão fica na linha da data, à direita, sem ocupar lugar no fluxo (âncora de altura zero) */
+.nv-atu-ancora { position: relative; height: 0; z-index: 2 }
+.nv-atu-ancora .nv-atu { position: absolute; right: 0 }
+.nv-atu-ancora .nv-atu-bt { width: 38px; height: 38px }
+.au-titulo .nv-atu-ancora .nv-atu { top: -11px }
+.au-titulo .nv-atu-ancora .au-icbt { border-radius: 12px }
+.mc-cena .nv-atu-ancora .nv-atu { top: 12px }
+.nv-atu-ancora .nv-atu-balao::before { right: 14px }
+/* Aurora e Marca: o mesmo botão mora no topo a partir do tablet (onde cabe) e na linha da data no celular; só um aparece */
+.nv-atu-largo { display: none }
+@media (min-width: 768px) {
+  .nv-atu-largo { display: contents }
+  .nv-atu-ancora { display: none }
+}

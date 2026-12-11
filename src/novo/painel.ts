@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { impactoDoItem, tipoDoAmbiente } from '../lib/analise'
 import { DEMO } from '../lib/firebase'
 import { semAcento, type Situacao, type Vistoria } from '../lib/modelo'
@@ -137,11 +137,11 @@ function doAparelho(pastas: Pasta[], todos: Map<string, Local[]>, usuario: Usuar
 }
 
 /** Dados de verdade (só leitura): as vistorias concluídas de cada pasta, com a nota de cada ambiente. */
-async function doBanco(pastas: Pasta[]): Promise<{ vistos: Visto[]; unidades: Map<string, Local[]> }> {
+async function doBanco(pastas: Pasta[], estrito = false): Promise<{ vistos: Visto[]; unidades: Map<string, Local[]> }> {
   const vistos: Visto[] = []
   const unidades = new Map<string, Local[]>()
   await Promise.all(pastas.map(async (p) => {
-    const { vistorias, unidades: us } = await lerOrgao(p.orgao)
+    const { vistorias, unidades: us } = await lerOrgao(p.orgao, estrito)
     const locais = us.map((u): Local => ({
       id: String(u.id), nome: u.name, tipo: tipoDe(u.name, u.kind), regiao: u.district || '', codigo: u.cnes || '', endereco: u.address || '',
       unidade: u, referencia: null, historico: [],
@@ -306,8 +306,8 @@ export function registrarNaVisita(v: Visto, e: Extracao) {
 // ---------------------------------------------------------------- leitura
 export type DadosPainel = { vistos: Visto[]; unidades: Map<string, Local[]>; carregando: boolean; erro: string }
 
-/** Tudo o que o painel precisa, lido uma vez ao abrir. */
-export function usePainel(pastas: Pasta[], usuario: Usuario): DadosPainel {
+/** Tudo o que o painel precisa, lido uma vez ao abrir (e de novo pelo botão de atualizar). */
+export function usePainel(pastas: Pasta[], usuario: Usuario): DadosPainel & { recarregar: () => Promise<void> } {
   const chave = pastas.map((p) => p.orgao).join(',')
   const inicial = useMemo((): DadosPainel => {
     if (!DEMO) return { vistos: [], unidades: new Map(), carregando: true, erro: '' }
@@ -323,5 +323,12 @@ export function usePainel(pastas: Pasta[], usuario: Usuario): DadosPainel {
       .catch((e: unknown) => { if (vivo) setSt((s) => ({ ...s, carregando: false, erro: String((e as Error)?.message ?? e) })) })
     return () => { vivo = false }
   }, [chave])
-  return st
+  // botão de atualizar: se a leitura falhar, o painel fica como estava e o erro sobe para o botão
+  const recarregar = useCallback(async () => {
+    if (DEMO) { setSt(inicial); return }
+    const r = await doBanco(pastas, true)
+    setSt({ vistos: [...doAparelho(pastas, r.unidades, usuario), ...r.vistos], unidades: r.unidades, carregando: false, erro: '' })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave, inicial])
+  return useMemo(() => ({ ...st, recarregar }), [st, recarregar])
 }

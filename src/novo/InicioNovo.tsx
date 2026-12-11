@@ -6,6 +6,7 @@ import { type Operacao, type Pasta, type Rascunho } from './operacao'
 import type { Foco } from './Painel'
 import { DEMO } from '../lib/firebase'
 import { ApagarComSenha } from './ApagarComSenha'
+import { BotaoAtualizar } from './Atualizar'
 import { chaveDoRascunhoDemo, type Alvo } from './apagar'
 
 /*
@@ -14,7 +15,7 @@ import { chaveDoRascunhoDemo, type Alvo } from './apagar'
  * conformidade / alertas, retomar o rascunho, as pastas com nota, entrar na pasta, menu de quatro itens e Mais
  * (aparência deste celular e sair). Cada linha tem a sua disposição, não só a cor.
  */
-type Props = { linha: Linha; mudarLinha: (l: Linha) => void; nome?: string; op: Operacao | null; erro?: string; sair: () => void; entrarNaPasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; abrirPainel?: (f: Foco) => void; abrirMais?: boolean; aoAbrirMais?: () => void; abrirAjustes?: () => void; apagouRascunho?: (id: string) => void }
+type Props = { linha: Linha; mudarLinha: (l: Linha) => void; nome?: string; op: Operacao | null; erro?: string; sair: () => void; entrarNaPasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; abrirPainel?: (f: Foco) => void; abrirMais?: boolean; aoAbrirMais?: () => void; abrirAjustes?: () => void; apagouRascunho?: (id: string) => void; atualizar?: () => Promise<void> }
 type Folha = '' | 'rascunhos' | 'mais'
 export type Aba = { ic: NomeIcone; t: string; ir: () => void }
 
@@ -35,7 +36,7 @@ function useOnline() {
   return on
 }
 
-export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPasta, retomar, abrirPainel, abrirMais, aoAbrirMais, abrirAjustes, apagouRascunho }: Props) {
+export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPasta, retomar, abrirPainel, abrirMais, aoAbrirMais, abrirAjustes, apagouRascunho, atualizar }: Props) {
   // vindo do Mais do painel: o Início abre já com a folha Mais
   const [folha, setFolha] = useState<Folha>(abrirMais ? 'mais' : '')
   useEffect(() => { if (abrirMais) aoAbrirMais?.() }, [])
@@ -82,11 +83,17 @@ export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPa
     </button>
   )
 
+  // botão de atualizar. Cockpit, e tablet/computador nas três: no topo, ao lado dos rascunhos. Aurora e Marca no celular: na linha
+  // da data, à direita, para o topo continuar inteiro (com dois botões lá, o "Sem internet · salva no celular" cortava em 390 px ou menos)
+  const atu = (pele: string) => (atualizar ? <BotaoAtualizar pele={pele} recarregar={atualizar} /> : null)
+  const ancora = (pele: string) => (atualizar ? <div className="nv-atu-ancora">{atu(pele)}</div> : null)
+  const noTopo = (pele: string) => (atualizar ? <span className="nv-atu-largo">{atu(pele)}</span> : null)
+
   let corpo: ReactNode
   if (!op) corpo = <Carregando erro={erro} />
-  else if (linha === 2) corpo = <Cockpit op={op} online={online} rasc={rasc('ck-ibt')} pasta={pasta} retomar={abrirRascunho} />
-  else if (linha === 3) corpo = <Marca op={op} nome={nome} rasc={rasc('mc-ib')} pasta={pasta} retomar={abrirRascunho} />
-  else corpo = <Aurora op={op} online={online} rasc={rasc('au-icbt')} pasta={pasta} retomar={abrirRascunho} />
+  else if (linha === 2) corpo = <Cockpit op={op} online={online} rasc={<>{atu('ck-ibt')}{rasc('ck-ibt')}</>} pasta={pasta} retomar={abrirRascunho} />
+  else if (linha === 3) corpo = <Marca op={op} nome={nome} rasc={<>{noTopo('mc-ib')}{rasc('mc-ib')}</>} atu={ancora('mc-ib')} pasta={pasta} retomar={abrirRascunho} />
+  else corpo = <Aurora op={op} online={online} rasc={<>{noTopo('au-icbt')}{rasc('au-icbt')}</>} atu={ancora('au-icbt')} pasta={pasta} retomar={abrirRascunho} />
 
   const cls = ['', 'au', 'ck', 'mc'][linha]
   return (
@@ -195,7 +202,7 @@ function encaixe(on: number) {
 }
 
 // ---------------------------------------------------------------- 1 · Aurora (claro): vidro, blocos e barra flutuante
-function Aurora({ op, online, rasc, pasta, retomar }: { op: Operacao; online: boolean; rasc: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void }) {
+function Aurora({ op, online, rasc, atu, pasta, retomar }: { op: Operacao; online: boolean; rasc: ReactNode; atu?: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void }) {
   const t = op.tendencia
   const delta = t.length >= 2 ? t[t.length - 1] - t[0] : 0
   const r = op.rascunhos[0]
@@ -207,7 +214,7 @@ function Aurora({ op, online, rasc, pasta, retomar }: { op: Operacao; online: bo
         <span className="nv-cresce"><b>Time em Campo</b><small><i className={'au-vivo' + (online ? '' : ' fora')} />{online ? 'Online · tudo sincronizado' : 'Sem internet · salva no celular'}</small></span>
         {rasc}
       </header>
-      <div className="au-titulo"><span className="au-eyebrow">{hojeExtenso()}</span><h1>Visão da operação</h1></div>
+      <div className="au-titulo">{atu}<span className="au-eyebrow">{hojeExtenso()}</span><h1>Visão da operação</h1></div>
       <div className="au-grid">
         <div className="au-col">
           <div className="au-bento">
@@ -332,7 +339,7 @@ function Cockpit({ op, online, rasc, pasta, retomar }: { op: Operacao; online: b
 
 // ---------------------------------------------------------------- 3 · Marca (cor do cliente): cenário na cor da prefeitura, cartões por cima
 export const iniciaisDe = (nome?: string) => (nome || '').split(' ').filter(Boolean).map((x) => x[0]).slice(0, 2).join('').toUpperCase()
-function Marca({ op, nome, rasc, pasta, retomar }: { op: Operacao; nome?: string; rasc: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void }) {
+function Marca({ op, nome, rasc, atu, pasta, retomar }: { op: Operacao; nome?: string; rasc: ReactNode; atu?: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void }) {
   const t = op.tendencia
   const delta = t.length >= 2 ? t[t.length - 1] - t[0] : 0
   const r = op.rascunhos[0]
@@ -349,7 +356,7 @@ function Marca({ op, nome, rasc, pasta, retomar }: { op: Operacao; nome?: string
             {rasc}
             {iniciais && <span className="mc-av" aria-hidden="true">{iniciais}</span>}
           </header>
-          <span className="mc-olho">{hojeExtenso()}</span>
+          {atu}<span className="mc-olho">{hojeExtenso()}</span>
           <h1 className="mc-h1">{saudacao()}{primeiro ? `, ${primeiro}.` : '.'}<br /><span className="mc-fraco">A rede está em</span> <span className="mc-ouro">{op.conformidade}%</span></h1>
           <div className="mc-pills">{delta !== 0 && <span className="mc-pill vid"><Ic n={delta > 0 ? 'subir' : 'descer'} t={14} w={2.4} />{delta > 0 ? '+' : ''}{delta} pts em 7 dias</span>}<span className="mc-pill vid">{op.total} vistorias</span></div>
         </div>

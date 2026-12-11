@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Ic } from './icones'
+import { BotaoAtualizar } from './Atualizar'
 import { tocar, type Linha } from './linha'
 import { modoDe } from './locais'
 import { haQuanto } from './operacao'
@@ -125,6 +126,7 @@ function Au({ k, vista }: P) {
             <h1>{vist ? 'Vistorias' : nomeEscopo(k)}</h1>
           </div>
           {vist ? <span className="au-pconta">{plural(k.hist.length, 'visita', 'visitas')}</span> : <BotaoPasta k={k} cls="au" />}
+          {k.atualizar && <BotaoAtualizar pele="au-icbt" recarregar={k.atualizar} />}
         </header>
       )}
       <Vazio k={k} />
@@ -259,6 +261,7 @@ function Ck({ k, vista }: P) {
             <h1>{vist ? 'Vistorias' : nomeEscopo(k)}</h1>
           </div>
           {vist ? <span className="ck-pconta nv-mono">{k.hist.length}</span> : <BotaoPasta k={k} cls="ck" rot="PASTA" />}
+          {k.atualizar && <BotaoAtualizar pele="ck-ibt" recarregar={k.atualizar} />}
         </header>
       )}
       <Vazio k={k} />
@@ -385,6 +388,7 @@ function Mc({ k, vista }: P) {
               <h1>{vist ? 'Vistorias' : nomeEscopo(k)}</h1>
             </div>
             {vist ? <span className="mc-pill vid">{plural(k.hist.length, 'visita', 'visitas')}</span> : <BotaoPasta k={k} cls="mc" />}
+            {k.atualizar && <BotaoAtualizar pele="mc-ib" recarregar={k.atualizar} />}
           </header>
         )}
         {!k.carregando && (vist
