@@ -37,7 +37,9 @@ type Props = {
 
 type K = {
   c: C; pasta: Pasta; local: Local; m: ReturnType<typeof modoDe>; g: Gravador
-  folha: Folha; abrir: (f: Folha) => void; sair: () => void; avaliar: () => void; aviso: (t: string) => void
+  folha: Folha; abrir: (f: Folha) => void; sair: () => void; avaliar: () => void; aviso: (t: string, desfazer?: () => void) => void
+  /** apaga o ambiente na hora, sem pergunta; o aviso traz "Desfazer" por alguns segundos */
+  apagar: (a: AmbienteC) => void
 }
 
 export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho }: Props) {
@@ -45,15 +47,16 @@ export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho }: Pro
   const m = modoDe(c.d.modo)
   const [folha, setFolha] = useState<Folha>(null)
   const [vista, setVista] = useState<'coleta' | 'nota'>('coleta')
-  const [aviso, setAviso] = useState('')
-  useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(''), 3400); return () => clearTimeout(t) }, [aviso])
-  useEffect(() => { if (c.erro) { setAviso(c.erro); c.limparErro() } }, [c.erro])
+  const [aviso, setAviso] = useState<{ t: string; desfazer?: () => void } | null>(null)
+  const avisar = (t: string, desfazer?: () => void) => setAviso(t ? { t, desfazer } : null)
+  useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), aviso.desfazer ? 6500 : 3400); return () => clearTimeout(t) }, [aviso])
+  useEffect(() => { if (c.erro) { avisar(c.erro); c.limparErro() } }, [c.erro])
 
   // a fala vai para o ambiente que estava aberto quando a gravação começou
   const alvo = useRef(c.atual?.id ?? '')
   const g = useGravador((blob, dur) => { if (alvo.current) c.gravarAudio(alvo.current, blob, dur) })
   if (!g.gravando && c.atual) alvo.current = c.atual.id
-  useEffect(() => { if (g.erro) { setAviso(g.erro); g.limparErro() } }, [g.erro])
+  useEffect(() => { if (g.erro) { avisar(g.erro); g.limparErro() } }, [g.erro])
 
   gancho.current = () => {
     if (g.gravando) { void g.parar(); return true }
@@ -63,7 +66,15 @@ export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho }: Pro
   }
   const abrir = (f: Folha) => { tocar(); setFolha(f) }
   const avaliar = () => { tocar(); void c.avaliar().then((ok) => { if (ok) comTransicao(() => { setVista('nota'); scrollTo({ top: 0 }) }) }) }
-  const k: K = { c, pasta, local, m, g, folha, abrir, sair, avaliar, aviso: setAviso }
+  const apagar = (a: AmbienteC) => {
+    if (g.gravando && alvo.current === a.id) void g.parar(true)
+    const saiu = c.tirar(a.id)
+    if (!saiu) { avisar(`A visita precisa de pelo menos 1 ${umBloco(m.blocos)}.`); return }
+    tocar()
+    if (folha?.t === 'foto' || folha?.t === 'escrever') setFolha(null)
+    avisar(`${a.nome} saiu da visita`, () => { tocar(); c.devolver(saiu.a, saiu.i); setAviso(null) })
+  }
+  const k: K = { c, pasta, local, m, g, folha, abrir, sair, avaliar, aviso: avisar, apagar }
   const estilo = { '--m': m.cor } as CSSProperties
   // as folhas abrem fora desta árvore (no body): a cor do tipo de visita vai junto
   useEffect(() => { const h = document.documentElement; h.style.setProperty('--m', m.cor); return () => { h.style.removeProperty('--m') } }, [m.cor])
@@ -78,9 +89,10 @@ export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho }: Pro
       {folha?.t === 'foto' && <FotoTela k={k} amb={folha.amb} i={folha.i} ir={(i) => setFolha({ ...folha, i })} fechar={() => setFolha(null)} />}
       {c.avaliando && <Avaliando texto={c.avaliando} linha={linha} />}
       {aviso && (
-        <div className="nv-aviso" role="status">
-          <span><b>{aviso}</b></span>
-          <button type="button" aria-label="Fechar aviso" onClick={() => setAviso('')}><Ic n="fechar" /></button>
+        <div className={'nv-aviso' + (aviso.desfazer ? ' com-acao' : '')} role="status">
+          <span><b>{aviso.t}</b></span>
+          {aviso.desfazer && <button type="button" className="nv-aviso-acao toque" onClick={aviso.desfazer}>Desfazer</button>}
+          <button type="button" aria-label="Fechar aviso" onClick={() => setAviso(null)}><Ic n="fechar" /></button>
         </div>
       )}
     </div>
@@ -224,6 +236,18 @@ function Adicionar({ k, classe }: { k: K; classe: string }) {
   )
 }
 
+/** Apoio de outra secretaria: sempre à mão na tela de coleta, com o número de pedidos já feitos. */
+function BotaoApoio({ k, classe, t = 20, children }: { k: K; classe: string; t?: number; children?: ReactNode }) {
+  const n = k.c.d.apoios.length
+  return (
+    <button type="button" className={classe + ' toque'} onClick={() => k.abrir({ t: 'apoio' })} aria-haspopup="dialog"
+      aria-label={n ? `Apoio de outra secretaria: ${plural(n, 'pedido feito', 'pedidos feitos')}` : 'Pedir apoio de outra secretaria'}>
+      <span className="nv-c-apoio-ic"><Ic n="apoio" t={t} />{n > 0 && <i className="nv-c-selo nv-mono" aria-hidden="true">{n}</i>}</span>
+      {children ?? <span>Apoio</span>}
+    </button>
+  )
+}
+
 /** Conferência (Sim / Não / Não se aplica), ficha técnica do tipo de visita e pedidos de apoio. */
 function Conferencia({ k, classe }: { k: K; classe: string }) {
   const { c } = k
@@ -254,7 +278,7 @@ function Conferencia({ k, classe }: { k: K; classe: string }) {
         {c.d.apoios.map((a) => (
           <div key={a.id} className="nv-c-apoio-item">
             <Ic n="apoio" t={18} />
-            <span><b>{a.para}</b><small>{a.texto || 'Sem descrição'}</small></span>
+            <span><b>{a.para}</b><small>{[a.onde, a.texto || 'Sem descrição'].filter(Boolean).join(' · ')}</small></span>
             <button type="button" className="nv-c-x toque" aria-label={'Tirar o pedido para ' + a.para} onClick={() => { tocar(); c.tirarApoio(a.id) }}><Ic n="fechar" t={16} /></button>
           </div>
         ))}
@@ -362,6 +386,7 @@ function Coleta1({ k }: { k: K }) {
             </button>
             <button type="button" className="nv-c1-bt toque" onClick={() => k.abrir({ t: 'escrever', amb: a.id })}><Ic n="lapis" t={22} /><span>Escrever</span></button>
             <Arquivos k={k} amb={a.id} classe="nv-c1-bt" rotulo={'Anexar foto ou PDF em ' + a.nome}><Ic n="clipe" t={22} /><span>Anexar</span></Arquivos>
+            <BotaoApoio k={k} classe="nv-c1-bt apoio" t={22} />
           </div>
         </div>
       )}
@@ -372,11 +397,6 @@ function Coleta1({ k }: { k: K }) {
 function Cartao1({ k, a, i, aberto }: { k: K; a: AmbienteC; i: number; aberto: boolean }) {
   const { c } = k
   const pronto = prontoAmb(a)
-  const tirar = () => {
-    const tem = a.registros.length + a.arquivos.length
-    if (tem && !confirm(`Tirar ${a.nome} desta visita? O que foi gravado nele sai junto.`)) return
-    tocar(); c.tirar(a.id)
-  }
   return (
     <article className={'nv-c1-amb' + (aberto ? ' aberto' : '') + (pronto ? ' ok' : '')}>
       <button type="button" className="nv-c1-amb-cab toque" aria-expanded={aberto} onClick={() => { tocar(); comTransicao(() => c.irPara(i)) }}>
@@ -393,7 +413,8 @@ function Cartao1({ k, a, i, aberto }: { k: K; a: AmbienteC; i: number; aberto: b
           {c.preparando > 0 && <p className="nv-c-prep"><span className="nv-gira nv-gira-p" />Pondo o carimbo na foto…</p>}
           <Previa k={k} a={a} />
           <div className="nv-c1-amb-pe">
-            <button type="button" className="nv-c1-tirar toque" onClick={tirar}>Não tem aqui</button>
+            <button type="button" className="nv-c1-tirar toque" onClick={() => k.apagar(a)} disabled={c.d.ambientes.length < 2}
+              aria-label={`Apagar ${a.nome} desta visita`}><Ic n="lixo" t={18} />Apagar</button>
             <button type="button" className="nv-v-prim toque" disabled={!pronto} onClick={() => { tocar(); comTransicao(() => c.concluir()) }}>
               {pronto ? <><Ic n="ok" t={18} w={2.4} />Concluir {a.nome}</> : 'Falta 1 áudio ou 1 foto'}
             </button>
@@ -443,6 +464,9 @@ function Coleta2({ k }: { k: K }) {
               <span className="nv-mono">{String(c.d.ativo + 1).padStart(2, '0')}/{String(total).padStart(2, '0')}</span>
               <h2>{a.nome}</h2>
               {a.ia && <span className={'nv-c-sit ' + SIT[a.ia.situacao]}>{a.ia.situacao}</span>}
+              <button type="button" className="nv-c2-apagar toque" onClick={() => k.apagar(a)} disabled={total < 2} aria-label={`Apagar ${a.nome} desta visita`}>
+                <Ic n="lixo" t={16} /><span>Apagar</span>
+              </button>
             </div>
             <dl className="nv-c2-cont nv-mono">
               <div><dt>Fotos</dt><dd>{String(q.fotos).padStart(2, '0')}</dd></div>
@@ -457,10 +481,6 @@ function Coleta2({ k }: { k: K }) {
             <Registros k={k} a={a} classe="nv-c2-log" />
             {c.preparando > 0 && <p className="nv-c-prep"><span className="nv-gira nv-gira-p" />Pondo o carimbo na foto…</p>}
             <Previa k={k} a={a} />
-            <button type="button" className="nv-c2-tirar toque" onClick={() => {
-              if ((a.registros.length + a.arquivos.length) && !confirm(`Tirar ${a.nome} desta visita? O que foi gravado nele sai junto.`)) return
-              tocar(); c.tirar(a.id)
-            }}>Não tem aqui · tirar da visita</button>
           </main>
         )}
         <aside className={'nv-c2-lado' + (k.folha?.t === 'conf' ? ' aberto' : '')} aria-label="Conformidade">
@@ -493,9 +513,12 @@ function Coleta2({ k }: { k: K }) {
               <Ic n="ok" t={22} w={2.4} />
             </button>
           </div>
-          <button type="button" className="nv-c2-conf-bt toque" onClick={() => k.abrir({ t: 'conf' })}>
-            <Ic n="conferencia" t={18} />Conformidade <span className="nv-mono">{c.respondidas}/{c.perguntas.length}</span>
-          </button>
+          <div className="nv-c2-extra">
+            <button type="button" className="nv-c2-conf-bt toque" onClick={() => k.abrir({ t: 'conf' })}>
+              <Ic n="conferencia" t={18} />Conformidade <span className="nv-mono">{c.respondidas}/{c.perguntas.length}</span>
+            </button>
+            <BotaoApoio k={k} classe="nv-c2-conf-bt apoio" t={18} />
+          </div>
           {g.gravando && <Nivel niveis={g.niveis} classe="nv-c2-nivel" />}
         </div>
       )}
@@ -533,6 +556,7 @@ function Coleta3({ k }: { k: K }) {
         <div className="nv-c3-topo-l1">
           <button type="button" className="nv-c3-redondo toque" onClick={k.sair} aria-label="Sair. O rascunho fica salvo neste aparelho"><Ic n="voltar" /></button>
           <div className="nv-c3-tit"><b>{k.local.avulso ? `Ponto avulso · ${k.pasta.sigla}` : k.local.nome}</b><small>{m.nome}</small></div>
+          <BotaoApoio k={k} classe="nv-c3-apoio" t={18} />
           <Salvo c={c} />
         </div>
         <button type="button" className="nv-c3-seletor toque" onClick={() => k.abrir({ t: 'ambientes' })} aria-haspopup="dialog">
@@ -544,7 +568,7 @@ function Coleta3({ k }: { k: K }) {
       <main className="nv-c3-conversa" aria-live="polite">
         {tela === 'amb' ? (
           <>
-            <Bolha3 respostas={n === 0 && c.d.ambientes.length > 1 ? [{ t: `Não tem ${a.nome} aqui`, f: () => { tocar(); comTransicao(() => c.tirar(a.id)) } }] : undefined}>
+            <Bolha3 respostas={n === 0 && c.d.ambientes.length > 1 ? [{ t: `Não tem ${a.nome} aqui, apagar`, f: () => k.apagar(a) }] : undefined}>
               {pergunta[c.d.modo]} Fale, fotografe ou escreva. Para fechar, basta 1 áudio ou 1 foto.
             </Bolha3>
             {itens.map((x) => x.r ? (
@@ -666,11 +690,12 @@ function Ambientes3({ k, tela, irAmb, irConf }: { k: K; tela: 'amb' | 'conf'; ir
         <h2>{k.m.blocos[0].toUpperCase() + k.m.blocos.slice(1)} <span className="nv-mono">{c.prontos}/{c.d.ambientes.length}</span></h2>
         <ul className="nv-c3-lista">
           {c.d.ambientes.map((x, i) => (
-            <li key={x.id}>
+            <li key={x.id} className="nv-c3-item">
               <button type="button" className={'toque' + (tela === 'amb' && i === c.d.ativo ? ' agora' : '')} onClick={() => { fechar(); irAmb(i) }}>
                 <span className={'nv-c3-st' + (prontoAmb(x) ? ' ok' : '')}>{prontoAmb(x) ? <Ic n="ok" t={14} w={2.6} /> : i + 1}</span>
                 <span><b>{x.nome}</b><small>{x.ia ? `${x.ia.situacao} pela IA` : resumoAmb(x)}</small></span>
               </button>
+              <button type="button" className="nv-c3-lixo toque" onClick={() => k.apagar(x)} disabled={c.d.ambientes.length < 2} aria-label={`Apagar ${x.nome} desta visita`}><Ic n="lixo" t={18} /></button>
             </li>
           ))}
           <li>
@@ -681,6 +706,7 @@ function Ambientes3({ k, tela, irAmb, irConf }: { k: K; tela: 'amb' | 'conf'; ir
           </li>
         </ul>
         <Adicionar k={k} classe="nv-c3-add" />
+        <BotaoApoio k={k} classe="nv-c3-add apoio" t={18}><span>{c.d.apoios.length ? 'Apoio de outra secretaria' : 'Pedir apoio de outra secretaria'}</span></BotaoApoio>
       </div>
     </div>,
     document.body,
@@ -718,14 +744,29 @@ function FolhaEscrever({ k, amb, fechar }: { k: K; amb: string; fechar: () => vo
 function FolhaApoio({ k, fechar }: { k: K; fechar: () => void }) {
   const [para, setPara] = useState('')
   const [texto, setTexto] = useState('')
+  const aqui = k.c.atual?.nome ?? ''
+  const [onde, setOnde] = useState(aqui)
   useEsc(fechar)
   const opcoes = PARCEIRAS.filter((p) => p.sigla !== k.pasta.sigla)
+  const feitos = k.c.d.apoios
   return createPortal(
     <div className="nv-folha-fundo nv-c-fundo" onClick={fechar}>
       <form className="nv-c-folha" role="dialog" aria-modal="true" aria-label="Pedir apoio de outra secretaria" onClick={(e) => e.stopPropagation()}
-        onSubmit={(e) => { e.preventDefault(); if (!para) return; tocar(); k.c.pedirApoio(para, texto); fechar() }}>
+        onSubmit={(e) => { e.preventDefault(); if (!para) return; tocar(); k.c.pedirApoio(para, texto, onde); fechar(); k.aviso(`Pedido de apoio para ${para} registrado`) }}>
         <span className="nv-c-pega" aria-hidden="true" />
-        <h2>Pedir apoio</h2>
+        <h2>Apoio de outra secretaria</h2>
+        {feitos.length > 0 && (
+          <ul className="nv-c-feitos" aria-label="Pedidos já feitos nesta visita">
+            {feitos.map((a) => (
+              <li key={a.id}>
+                <Ic n="apoio" t={18} />
+                <span><b>{a.para}</b><small>{[a.onde, a.texto || 'Sem descrição', hora(a.em)].filter(Boolean).join(' · ')}</small></span>
+                <button type="button" className="nv-c-x toque" aria-label={'Tirar o pedido para ' + a.para} onClick={() => { tocar(); k.c.tirarApoio(a.id) }}><Ic n="fechar" t={16} /></button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="nv-c-rot">{feitos.length ? 'Novo pedido para' : 'Para quem'}</p>
         <div className="nv-c-parceiras" role="radiogroup" aria-label="Para quem">
           {opcoes.map((p) => (
             <button type="button" key={p.sigla} role="radio" aria-checked={para === p.sigla} className="toque" onClick={() => { tocar(); setPara(p.sigla) }}>
@@ -733,7 +774,16 @@ function FolhaApoio({ k, fechar }: { k: K; fechar: () => void }) {
             </button>
           ))}
         </div>
-        <textarea value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="O que precisa ser feito (ex.: poda da árvore sobre a fiação)" rows={3} />
+        {aqui && (
+          <>
+            <p className="nv-c-rot">Onde</p>
+            <div className="nv-c-chips" role="radiogroup" aria-label="Onde precisa do apoio">
+              <button type="button" role="radio" aria-checked={onde === aqui} className="toque" onClick={() => { tocar(); setOnde(aqui) }}>{aqui}</button>
+              <button type="button" role="radio" aria-checked={onde === ''} className="toque" onClick={() => { tocar(); setOnde('') }}>A visita toda</button>
+            </div>
+          </>
+        )}
+        <textarea value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="O que precisa ser feito (ex.: poda da árvore sobre a fiação)" rows={3} aria-label="O que precisa ser feito" />
         <p className="nv-c-nota">Fica registrado na visita e sai no relatório. Daqui nada é enviado.</p>
         <div className="nv-c-folha-bts">
           <button type="button" className="nv-v-sec toque" onClick={fechar}>Cancelar</button>
