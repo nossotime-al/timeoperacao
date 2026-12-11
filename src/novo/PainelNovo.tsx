@@ -8,6 +8,7 @@ import { porMes, type LinhaR, type Ocorrencia, type Visto } from './painel'
 import { Menu, type Aba } from './InicioNovo'
 import { Microfone } from './PastaNova'
 import { Nota, Rosca, SIT, Tendencia, Vazio, chipsRegioes, descProb, nomeEscopo, plural, type KP } from './Painel'
+import { Ajuda, ComAjuda } from './AjudaNova'
 
 /*
  * Ranking, painel, histórico (Vistorias) e boletim nas três propostas aprovadas em 11/12.
@@ -123,7 +124,7 @@ function Au({ k, vista }: P) {
         <header className="au-ptopo">
           <div className="nv-cresce">
             {!vist && <span className="au-eyebrow">Painel · {escopoCurto(k)}</span>}
-            <h1>{vist ? 'Vistorias' : nomeEscopo(k)}</h1>
+            <h1>{vist ? <>Vistorias<Ajuda chave="historico" /></> : <ComAjuda texto={nomeEscopo(k)} chave="panorama" />}</h1>
           </div>
           {vist ? <span className="au-pconta">{plural(k.hist.length, 'visita', 'visitas')}</span> : <BotaoPasta k={k} cls="au" />}
           {k.atualizar && <BotaoAtualizar pele="au-icbt" recarregar={k.atualizar} />}
@@ -156,14 +157,14 @@ function Au({ k, vista }: P) {
           </section>}
         <Regioes k={k} cls="au" />
         <section className="au-psec" id="au-pacao" aria-label="Pedem ação">
-          <div className="au-pcab"><h2>{r.todos ? 'Ranking' : 'Pedem ação'}</h2>{r.resto > 0 || r.todos ? <button type="button" className="au-plink toque" onClick={r.alternar}>{r.todos ? 'Só quem pede ação' : 'Ver todos'}</button> : <small>Péssimos primeiro</small>}</div>
+          <div className="au-pcab"><h2>{r.todos ? 'Ranking' : 'Pedem ação'}<Ajuda chave="pedem-acao" /></h2>{r.resto > 0 || r.todos ? <button type="button" className="au-plink toque" onClick={r.alternar}>{r.todos ? 'Só quem pede ação' : 'Ver todos'}</button> : <small>Péssimos primeiro</small>}</div>
           {!r.lista.length && <p className="au-pnada"><Ic n="ok" t={18} />Nenhum local regular ou péssimo neste recorte.</p>}
           <ol className="au-plista">
             {r.lista.map((l, i) => <AcaoAu key={l.v.id} l={l} i={i} k={k} />)}
           </ol>
         </section>
         {b.ocorrencias.length > 0 && <section className="au-psec" aria-label="O que mais aparece">
-          <div className="au-pcab"><h2>O que mais aparece</h2><small>cada local conta uma vez</small></div>
+          <div className="au-pcab"><h2>O que mais aparece<Ajuda chave="ocorrencias" /></h2><small>cada local conta uma vez</small></div>
           <ul className="au-card au-poc">
             {b.ocorrencias.map((o) => (
               <li key={o.item}>
@@ -175,7 +176,7 @@ function Au({ k, vista }: P) {
           </ul>
         </section>}
         {!r.todos && b.melhores.length > 0 && <section className="au-psec" aria-label="Referência">
-          <div className="au-pcab"><h2>Referência</h2><small>locais bons</small></div>
+          <div className="au-pcab"><h2>Referência<Ajuda chave="referencia-painel" /></h2><small>locais bons</small></div>
           <ul className="au-pref">
             {b.melhores.map((l) => (
               <li key={l.v.id}><button type="button" className="au-card toque" onClick={() => k.abrir(l.v)}>
@@ -216,7 +217,7 @@ function AcaoAu({ l, i, k }: { l: LinhaR; i: number; k: KP }) {
 function HistAu({ k, h, titulo = false }: { k: KP; h: Hist; titulo?: boolean }) {
   return (
     <section className="au-psec au-phist" id="nv-p-hist" aria-label="Histórico de vistorias">
-      {titulo && <div className="au-pcab"><h2>Histórico</h2><small>{plural(k.hist.length, 'visita', 'visitas')}</small></div>}
+      {titulo && <div className="au-pcab"><h2>Histórico<Ajuda chave="historico" /></h2><small>{plural(k.hist.length, 'visita', 'visitas')}</small></div>}
       <BuscaP k={k} cls="au" />
       <FiltroNota h={h} cls="au" />
       {!h.vs.length && <p className="au-pnada">{h.nota && !k.busca ? 'Nenhuma visita com essa nota.' : nada(k)}</p>}
@@ -257,8 +258,8 @@ function Ck({ k, vista }: P) {
       {k.topo ?? (
         <header className="ck-ptopo">
           <div className="nv-cresce">
-            <span className="ck-hud"><i className="ck-led" />{vist ? 'REGISTRO DE VISITAS' : `PAINEL · ${escopoCurto(k)}`}</span>
-            <h1>{vist ? 'Vistorias' : nomeEscopo(k)}</h1>
+            <span className="ck-hud"><i className="ck-led" />{vist ? 'REGISTRO DE VISITAS' : `PAINEL · ${escopoCurto(k)}`}{!vist && <Ajuda chave="panorama" />}</span>
+            <h1>{vist ? <>Vistorias<Ajuda chave="historico" /></> : nomeEscopo(k)}</h1>
           </div>
           {vist ? <span className="ck-pconta nv-mono">{k.hist.length}</span> : <BotaoPasta k={k} cls="ck" rot="PASTA" />}
           {k.atualizar && <BotaoAtualizar pele="ck-ibt" recarregar={k.atualizar} />}
@@ -279,7 +280,7 @@ function Ck({ k, vista }: P) {
         {!k.topo && <Calor k={k} />}
         <Regioes k={k} cls="ck" />
         <section aria-label="Leaderboard">
-          <div className="ck-pcab"><span className="ck-lbl">{r.todos || k.topo ? 'Leaderboard · pior primeiro' : 'Pedem ação'}</span>
+          <div className="ck-pcab"><span className="ck-lbl">{r.todos || k.topo ? 'Leaderboard · pior primeiro' : 'Pedem ação'}<Ajuda chave="pedem-acao" /></span>
             {k.topo ? <span className="ck-lbl">Índice</span> : r.resto > 0 || r.todos ? <button type="button" className="ck-plink toque" onClick={r.alternar}>{r.todos ? 'SÓ AÇÃO' : 'VER TODOS ›'}</button> : null}</div>
           {!(k.topo ? b.linhas : r.lista).length && <p className="ck-pnada">Nenhuma vistoria concluída neste recorte.</p>}
           <ol className="ck-prank">
@@ -300,7 +301,7 @@ function Ck({ k, vista }: P) {
           </ol>
         </section>
         {b.ocorrencias.length > 0 && <section aria-label="Problemas">
-          <div className="ck-pcab"><span className="ck-lbl">Problemas · o que mais aparece</span><span className="ck-lbl">Locais</span></div>
+          <div className="ck-pcab"><span className="ck-lbl">Problemas · o que mais aparece<Ajuda chave="ocorrencias" /></span><span className="ck-lbl">Locais</span></div>
           <ul className="ck-poc">
             {b.ocorrencias.map((o, i) => (
               <li key={o.item}>
@@ -337,7 +338,7 @@ function Calor({ k }: { k: KP }) {
   if (!cel.length) return null
   return (
     <section className="ck-pn ck-pcalor" aria-label="Mapa de calor dos locais">
-      <div className="ck-pcab"><span className="ck-lbl">Mapa de calor · {plural(b.locaisTotal, 'local', 'locais')}</span>
+      <div className="ck-pcab"><span className="ck-lbl">Mapa de calor · {plural(b.locaisTotal, 'local', 'locais')}<Ajuda chave="calor" /></span>
         <span className="ck-pleg nv-mono"><i className="bom" />{b.boas}<i className="regular" />{b.regulares}<i className="pessimo" />{b.pessimas}</span></div>
       <div className="ck-pcels">
         {cel.map((l, i) => l
@@ -350,7 +351,7 @@ function Calor({ k }: { k: KP }) {
 function HistCk({ k, h, titulo = false }: { k: KP; h: Hist; titulo?: boolean }) {
   return (
     <section className="ck-phist" id="nv-p-hist" aria-label="Histórico de vistorias">
-      {titulo && <div className="ck-pcab"><span className="ck-lbl">Registro de visitas</span><span className="ck-lbl">{k.hist.length}</span></div>}
+      {titulo && <div className="ck-pcab"><span className="ck-lbl">Registro de visitas<Ajuda chave="historico" /></span><span className="ck-lbl">{k.hist.length}</span></div>}
       <BuscaP k={k} cls="ck" />
       <FiltroNota h={h} cls="ck" />
       {!h.vs.length && <p className="ck-pnada">{h.nota && !k.busca ? 'Nenhuma visita com essa nota.' : nada(k)}</p>}
@@ -385,7 +386,7 @@ function Mc({ k, vista }: P) {
           <header className="mc-ptopo">
             <div className="nv-cresce">
               {!vist && <small>Painel · {escopoCurto(k)}</small>}
-              <h1>{vist ? 'Vistorias' : nomeEscopo(k)}</h1>
+              <h1>{vist ? <>Vistorias<Ajuda chave="historico" /></> : <ComAjuda texto={nomeEscopo(k)} chave="panorama" />}</h1>
             </div>
             {vist ? <span className="mc-pill vid">{plural(k.hist.length, 'visita', 'visitas')}</span> : <BotaoPasta k={k} cls="mc" />}
             {k.atualizar && <BotaoAtualizar pele="mc-ib" recarregar={k.atualizar} />}
@@ -414,7 +415,7 @@ function Mc({ k, vista }: P) {
             <i className="mc-pbarra"><i style={{ width: `${pctVist(k)}%` }} /></i>
           </button>}
           <section aria-label="Pedem ação">
-            <div className="mc-pt"><h2>{r.todos ? 'Ranking da pasta' : 'Pedem ação primeiro'}</h2>{(r.resto > 0 || r.todos) && <button type="button" className="mc-plink toque" onClick={r.alternar}>{r.todos ? 'Só quem pede ação' : 'Ver todos'}</button>}</div>
+            <div className="mc-pt"><h2>{r.todos ? 'Ranking da pasta' : 'Pedem ação primeiro'}<Ajuda chave="pedem-acao" /></h2>{(r.resto > 0 || r.todos) && <button type="button" className="mc-plink toque" onClick={r.alternar}>{r.todos ? 'Só quem pede ação' : 'Ver todos'}</button>}</div>
             {!r.lista.length && <p className="mc-pnada"><Ic n="ok" t={18} />Nenhum local pedindo ação.</p>}
             <ol className="mc-plista">
               {r.lista.map((l, i) => (
@@ -429,7 +430,7 @@ function Mc({ k, vista }: P) {
             </ol>
           </section>
           {b.ocorrencias.length > 0 && <section aria-label="O que mais se repete">
-            <div className="mc-pt"><h2>O que mais se repete</h2></div>
+            <div className="mc-pt"><h2>O que mais se repete<Ajuda chave="ocorrencias" /></h2></div>
             <ul className="mc-card mc-poc">
               {b.ocorrencias.map((o) => (
                 <li key={o.item}>
@@ -441,7 +442,7 @@ function Mc({ k, vista }: P) {
             </ul>
           </section>}
           {!r.todos && b.melhores.length > 0 && <section aria-label="Bem avaliados">
-            <div className="mc-pt"><h2>Bem avaliados</h2><small>referência</small></div>
+            <div className="mc-pt"><h2>Bem avaliados<Ajuda chave="referencia-painel" /></h2><small>referência</small></div>
             <div className="mc-pbons">{b.melhores.map((l) => <button key={l.v.id} type="button" className="toque" onClick={() => k.abrir(l.v)}><Ic n="ok" t={15} w={2.6} />{l.v.local.nome}</button>)}</div>
           </section>}
           <button type="button" className="mc-pbol toque" onClick={() => abrirBoletim(k)}>
@@ -449,7 +450,7 @@ function Mc({ k, vista }: P) {
             <span className="nv-cresce"><b>Boletim {k.pasta ? `da ${k.pasta.sigla}` : 'da rede'}</b><small>PDF, WhatsApp e cópia{k.regiao ? ` · ${k.regiao}` : ''}</small></span>
             <Ic n="seta" t={22} w={2.4} />
           </button>
-          {k.topo && <><div className="mc-pt"><h2>Linha do tempo</h2><small>{plural(k.hist.length, 'visita', 'visitas')}</small></div><BuscaP k={k} cls="mc" /><FiltroNota h={h} cls="mc" /><HistMc k={k} h={h} /></>}
+          {k.topo && <><div className="mc-pt"><h2>Linha do tempo<Ajuda chave="historico" /></h2><small>{plural(k.hist.length, 'visita', 'visitas')}</small></div><BuscaP k={k} cls="mc" /><FiltroNota h={h} cls="mc" /><HistMc k={k} h={h} /></>}
         </>)}
       </div>
       {k.topo && <Rodape k={k} cls="mc">Ver {b.faltam.length === 1 ? 'o local' : `os ${b.faltam.length} locais`} que {b.faltam.length === 1 ? 'falta' : 'faltam'}</Rodape>}

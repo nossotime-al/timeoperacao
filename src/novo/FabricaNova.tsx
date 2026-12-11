@@ -4,6 +4,7 @@ import { Assuntos, Ferramentas, Perguntas, Pôr, Sugestoes, resumo, useFabrica, 
 import { Ic, type NomeIcone } from './icones'
 import type { Linha } from './linha'
 import { FERRAMENTAS } from './coleta'
+import { Ajuda } from './AjudaNova'
 
 /*
  * Vistoria em branco nas três propostas aprovadas (dono 11/12, 13:09).
@@ -66,7 +67,7 @@ function FabAu({ k, f, local }: P) {
     <div className="au-c fn au-fb">
       <header className="au-ctopo">
         <button type="button" className="au-icbt toque" onClick={k.sair} aria-label="Sair. O rascunho fica salvo neste aparelho"><Ic n="voltar" /></button>
-        <div className="au-ctit"><span>Vistoria em branco</span><h1>{local}</h1></div>
+        <div className="au-ctit"><span>Vistoria em branco<Ajuda chave="montar" /></span><h1>{local}</h1></div>
       </header>
       <p className="fn-lead">Monte do seu jeito o que vai olhar aqui. Vira relatório com nota da IA, como as outras.</p>
       <CartaoAu n={1} titulo="Nome da vistoria"><Nome f={f} cls="" /></CartaoAu>
@@ -103,7 +104,7 @@ function FabCk({ k, f, local }: P) {
       <div className="ck-grade" aria-hidden="true" />
       <header className="ck-ctopo">
         <button type="button" className="ck-icbt toque" onClick={k.sair} aria-label="Sair. O rascunho fica salvo neste aparelho"><Ic n="voltar" /></button>
-        <div className="ck-ctit"><p className="ck-hud">MONTAGEM · EM BRANCO</p><h1>{local}</h1></div>
+        <div className="ck-ctit"><p className="ck-hud">MONTAGEM · EM BRANCO<Ajuda chave="montar" /></p><h1>{local}</h1></div>
       </header>
       <dl className="fn-ck-placar" aria-label="O que vai a campo">
         {placar.map(([t, v, on]) => <div key={t} className={on ? 'on' : ''}><dt className="ck-lbl">{t}</dt><dd className="nv-mono" key={v}>{v}</dd></div>)}
@@ -148,7 +149,7 @@ function FabMc({ k, f, local }: P) {
         <div className="mc-ctit"><span>Vistoria em branco</span><h1>{local}</h1></div>
       </header>
       <div className="fn-mc-heroi">
-        <h2>Monte a sua vistoria</h2>
+        <h2>Monte a sua vistoria<Ajuda chave="montar" /></h2>
         <p>Quatro passos. No fim ela vira relatório com nota da IA, como as outras.</p>
         <ol className="fn-mc-passos" aria-label="Passos">
           {PASSOS.map(([t], i) => (

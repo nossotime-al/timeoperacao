@@ -9,6 +9,7 @@ import { tiposDoAcesso } from './locais'
 import { operacaoDemo, type Pasta } from './operacao'
 import type * as N from './acessosNuvem'
 import { clsDa } from './PastaNova'
+import { Ajuda } from './AjudaNova'
 
 /*
  * Etapa 7 · Acessos (só o ADM), proposta nas três linhas.
@@ -181,7 +182,7 @@ function TelaAcessos({ k }: { k: KA }) {
       <div className="ck-grade" aria-hidden="true" />
       <header className="ck-ctopo">
         <button type="button" className="ck-icbt toque" onClick={k.voltar} aria-label="Voltar aos Ajustes"><Ic n="voltar" /></button>
-        <div className="ck-ctit"><p className="ck-hud">ADMINISTRAÇÃO · ACESSOS</p><h1>Acessos</h1></div>
+        <div className="ck-ctit"><p className="ck-hud">ADMINISTRAÇÃO · ACESSOS</p><h1>Acessos<Ajuda chave="acessos" /></h1></div>
       </header>
       <div className="acn-ck-kpis">
         {kpis.map(([t, n, , a]) => (
@@ -197,7 +198,7 @@ function TelaAcessos({ k }: { k: KA }) {
       <div className="mc-chero" aria-hidden="true" />
       <header className="mc-ctopo">
         <button type="button" className="mc-ib toque" onClick={k.voltar} aria-label="Voltar aos Ajustes"><Ic n="voltar" /></button>
-        <div className="mc-ctit"><span>Administração</span><h1>Acessos</h1></div>
+        <div className="mc-ctit"><span>Administração</span><h1>Acessos<Ajuda chave="acessos" /></h1></div>
       </header>
       <div className="acn-mc-hero">
         <div><b>{k.ativos}</b><span>pessoas com acesso ao Time em Campo</span></div>
@@ -210,7 +211,7 @@ function TelaAcessos({ k }: { k: KA }) {
       <div className="au-aurora" aria-hidden="true" />
       <header className="au-ctopo">
         <button type="button" className="au-icbt toque" onClick={k.voltar} aria-label="Voltar aos Ajustes"><Ic n="voltar" /></button>
-        <div className="au-ctit"><span>Administração</span><h1>Acessos</h1></div>
+        <div className="au-ctit"><span>Administração</span><h1>Acessos<Ajuda chave="acessos" /></h1></div>
       </header>
       <div className="acn-au-kpis">
         {kpis.map(([t, n, ic, a]) => (
@@ -390,7 +391,7 @@ function NovoConvite({ linha, fechar, criar, aviso }: { linha: Linha; fechar: ()
   )
   return (
     <form onSubmit={(e) => { e.preventDefault(); void gerar() }}>
-      <CabFolha linha={linha} ic="compart" sobre={mono ? 'NOVO CONVITE' : 'Um link, uma pessoa, uma vez'} t="Convidar alguém" fechar={fechar} />
+      <CabFolha linha={linha} ic="compart" sobre={mono ? 'NOVO CONVITE' : 'Um link, uma pessoa, uma vez'} t="Convidar alguém" fechar={fechar} ajuda="convite-novo" />
       <label className="ajn-campo">
         <span>Nome de quem vai entrar <em>opcional</em></span>
         <input data-foco value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="off" autoCapitalize="words" maxLength={80} placeholder="Ajuda a reconhecer o convite na lista" />
@@ -486,7 +487,7 @@ function Onde({ linha, v, mudar }: { linha: Linha; v: Acesso; mudar: (a: Acesso)
   return (
     <section className="acn-onde" aria-label="Onde vai ter acesso">
       <div className="acn-onde-cab">
-        <div className="nv-cresce"><div className="ajn-rot">{mono ? 'ACESSO · SECRETARIAS' : 'Onde vai ter acesso'}</div>
+        <div className="nv-cresce"><div className="ajn-rot">{mono ? 'ACESSO · SECRETARIAS' : 'Onde vai ter acesso'}<Ajuda chave="onde-acesso" /></div>
           <small>{escolhidas.length ? `${plural(escolhidas.length, 'secretaria', 'secretarias')} · ${plural(nVist(v), 'vistoria', 'vistorias')}` : 'Escolha as secretarias e, em cada uma, as vistorias.'}</small></div>
         <button type="button" className="acn-todas toque" aria-pressed={todas} onClick={trocarTodas}>{todas ? 'Limpar' : 'Todas'}</button>
       </div>

@@ -7,6 +7,7 @@ import { comTransicao } from './movimento'
 import { ApoiosLista } from './Apoio'
 import { mmss } from './useGravador'
 import { Ambientes3, Arquivos, BotaoApoio, Ficha, Nivel, Previa, Adicionar, SIT, Tocador, hora, minimo, umBloco, verbos, type K } from './Coleta'
+import { Ajuda } from './AjudaNova'
 
 /*
  * A coleta e a conferência nas três propostas aprovadas pelo dono em 11/12. Mesmas funções da coleta de antes:
@@ -223,7 +224,7 @@ export function ColetaAu({ k }: { k: K }) {
           </nav>
           <article className="au-ccard" key={a.id}>
             <header>
-              <div><small>{cap(umBloco(m.blocos))} {at + 1} de {total}</small><h2>{a.nome}</h2></div>
+              <div><small>{cap(umBloco(m.blocos))} {at + 1} de {total}</small><h2>{a.nome}<Ajuda chave="registrar" /></h2></div>
               {a.ia ? <span className={'nv-c-sit ' + SIT[a.ia.situacao]}>{a.ia.situacao}</span>
                 : pronto ? <span className="au-cpronto"><Ic n="ok" t={16} w={2.6} />Pronto</span> : null}
             </header>
@@ -246,7 +247,7 @@ export function ColetaAu({ k }: { k: K }) {
           </Concluir>
         </section>
         <section className="au-cconf" aria-label="Conferência">
-          <div className="au-cconf-tit"><h2>Conferência rápida</h2><p>Toque na resposta. Muda a qualquer hora.</p></div>
+          <div className="au-cconf-tit"><h2>Conferência rápida<Ajuda chave="conferencia" /></h2><p>Toque na resposta. Muda a qualquer hora.</p></div>
           {c.perguntas.map((p, i) => (
             <fieldset key={p.id} className="au-cperg">
               <legend><span className="nv-mono">{pad(i + 1)}</span>{p.t}</legend>
@@ -330,7 +331,7 @@ export function ColetaCk({ k }: { k: K }) {
                       {x.ia && <span className={'nv-c-sit ' + SIT[x.ia.situacao]}>{x.ia.situacao}</span>}
                       <button type="button" className="ck-capagar toque" onClick={() => k.apagar(a)} disabled={total < 2} aria-label={`Apagar ${a.nome} desta visita`}><Ic n="lixo" t={16} /></button>
                     </div>
-                    <h2>{a.nome}</h2>
+                    <h2>{a.nome}<Ajuda chave="registrar" /></h2>
                     <Vazio k={k} a={a} />
                     <Fotos k={k} a={a} mais="+ FOTO" />
                     <Falas k={k} a={a} dica={<><b>IA ›</b> transcreve a fala e escreve a nota quando você avaliar.</>} />
@@ -344,7 +345,7 @@ export function ColetaCk({ k }: { k: K }) {
           <Adicionar k={k} classe="cn-add ck-cadd" />
         </section>
         <section className="ck-cconf" aria-label="Conformidade">
-          <div className="ck-cconf-cab"><span className="ck-lbl">Checklist de conformidade</span><span className="ck-lbl"><b>{c.respondidas}</b> /{c.perguntas.length} respondidas</span></div>
+          <div className="ck-cconf-cab"><span className="ck-lbl">Checklist de conformidade<Ajuda chave="conferencia" /></span><span className="ck-lbl"><b>{c.respondidas}</b> /{c.perguntas.length} respondidas</span></div>
           {c.perguntas.map((p, i) => {
             const v = c.d.conferencia[p.id]
             const j = v ? RESPOSTAS.indexOf(v) : -1
@@ -418,7 +419,7 @@ export function ColetaMc({ k }: { k: K }) {
       <div className="mc-chero" aria-hidden="true" />
       <header className="mc-ctopo">
         <button type="button" className="mc-ib toque" onClick={tela === 'conf' ? () => irAmb(at) : k.sair} aria-label={tela === 'conf' ? `Voltar aos ${m.blocos}` : 'Sair. O rascunho fica salvo neste aparelho'}><Ic n="voltar" /></button>
-        <div className="mc-ctit"><span role="status" aria-label={m.curto + ', ' + salvoTxt(k)}>{m.curto}<i aria-hidden="true"><Ic n="nuvem" t={13} w={2.4} />{c.salvoAqui === 'salvando' ? '…' : hora(c.d.salva)}</i></span><h1>{tela === 'conf' ? 'Conferência e nota' : nomeDoLocal(k.local, k.pasta.sigla)}</h1></div>
+        <div className="mc-ctit"><span role="status" aria-label={m.curto + ', ' + salvoTxt(k)}>{m.curto}<i aria-hidden="true"><Ic n="nuvem" t={13} w={2.4} />{c.salvoAqui === 'salvando' ? '…' : hora(c.d.salva)}</i></span><h1>{tela === 'conf' ? <>Conferência e nota<Ajuda chave="conferencia" /></> : nomeDoLocal(k.local, k.pasta.sigla)}</h1></div>
         <button type="button" className="mc-cpill toque" onClick={tela === 'amb' ? irConf : () => irAmb(at)}>
           {tela === 'amb' ? <>Conferência <b className="nv-mono">{c.respondidas}/{c.perguntas.length}</b></> : <>{cap(m.blocos.split(' ')[0])} <b className="nv-mono">{c.prontos}/{total}</b></>}
         </button>
@@ -432,7 +433,7 @@ export function ColetaMc({ k }: { k: K }) {
           <article className="mc-ccard" key={a.id}>
             <header>
               <span className="mc-cic" aria-hidden="true"><Ic n={m.icone} t={22} /></span>
-              <div><small>{cap(umBloco(m.blocos))} {at + 1}</small><h2>{a.nome}</h2></div>
+              <div><small>{cap(umBloco(m.blocos))} {at + 1}</small><h2>{a.nome}<Ajuda chave="registrar" /></h2></div>
               {a.ia ? <span className={'nv-c-sit ' + SIT[a.ia.situacao]}>{a.ia.situacao}</span> : pronto && <span className="mc-cpronto"><Ic n="ok" t={16} w={2.8} /></span>}
               <button type="button" className="mc-capagar toque" onClick={() => k.apagar(a)} disabled={total < 2} aria-label={`Apagar ${a.nome} desta visita`}><Ic n="lixo" t={18} /></button>
             </header>

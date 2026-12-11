@@ -9,6 +9,8 @@ import marca from '../assets/nosso-time.svg'
 import marcaBranca from '../assets/nosso-time-branco.svg'
 import { Ic } from './icones'
 import { tocar, type Linha } from './linha'
+import { Ajuda } from './AjudaNova'
+
 
 /*
  * Entrada nova (aprovada pelo dono em 10/12, nas três linhas). Só a marca Nosso Time: nenhum dado de cliente,
@@ -127,7 +129,7 @@ export function EntradaNova({ linha, aoEntrarDemo, problema, emailConta, sair }:
         {botao('Entrar', 'Entrando…', linha === 2)}
         <div className="nv-ent-pe">
           <button type="button" className="nv-link" onClick={irEsqueci}>Esqueci a senha</button>
-          {linha === 2 && <span className="nv-convite"><Ic n="cadeado" t={14} />Por convite</span>}
+          {linha === 2 && <span className="nv-convite"><Ic n="cadeado" t={14} />Por convite<Ajuda chave="convite" /></span>}
         </div>
       </form>
     )
@@ -153,7 +155,7 @@ export function EntradaNova({ linha, aoEntrarDemo, problema, emailConta, sair }:
         {!problema && <p>{tela === 'senha' ? 'Digite sua senha para continuar.' : tela === 'esqueci' ? 'Mandamos um link para o seu e-mail.' : 'Use o e-mail de trabalho.'}</p>}
       </header>
       {corpo}
-      <p className="nv-convite nv-e3-pe"><Ic n="cadeado" t={14} />Acesso só por convite.</p>
+      <p className="nv-convite nv-e3-pe"><Ic n="cadeado" t={14} />Acesso só por convite.<Ajuda chave="convite" /></p>
     </main>
   )
   return (
@@ -165,7 +167,7 @@ export function EntradaNova({ linha, aoEntrarDemo, problema, emailConta, sair }:
         <span className="nv-e1-um">um app <img src={marca} alt="Nosso Time" height={16} /></span>
       </header>
       {corpo}
-      <p className="nv-convite nv-e1-pe"><Ic n="cadeado" t={14} />Acesso só por convite</p>
+      <p className="nv-convite nv-e1-pe"><Ic n="cadeado" t={14} />Acesso só por convite<Ajuda chave="convite" /></p>
     </main>
   )
 }
@@ -200,7 +202,7 @@ function CodigoSms({ resolvedor, voltar }: { resolvedor: MultiFactorResolver; vo
   }
   return (
     <form className="nv-ent-form" onSubmit={confirmar}>
-      <p className="nv-ent-titulo">Código de segurança</p>
+      <p className="nv-ent-titulo">Código de segurança<Ajuda chave="codigo-sms" /></p>
       <p className="nv-ent-sub">Mandamos 6 números por SMS para {celularDoLogin(resolvedor)}.</p>
       <label className="nv-campo nv-codigo"><span className="nv-sr">Código</span>
         <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus value={cod} onChange={(e) => setCod(e.target.value.replace(/\D/g, ''))} placeholder="000000" />

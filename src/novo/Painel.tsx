@@ -19,6 +19,7 @@ import type { Alvo } from './apagar'
 const DEMO_VISTORIADOR = DEMO && typeof location !== 'undefined' && new URLSearchParams(location.search).get('papel') === 'vistoriador'
 /** id da visita no banco: lida do sistema, ou feita aqui e já gravada */
 const vidDe = (v: Visto) => (v.origem === 'aparelho' ? v.coleta.nuvem?.vid : v.id)
+import { Ajuda } from './AjudaNova'
 
 /*
  * Etapa 5 do rascunho (dono 11/12): Painel = ranking, histórico e o consolidado (boletim) de cada pasta.
@@ -218,7 +219,7 @@ function FolhaP({ rotulo, fechar, children, pausado }: { rotulo: string; fechar:
 function Faltam({ b, pasta }: { b: Panorama; pasta: Pasta | null }) {
   return (
     <>
-      <h2>Faltam vistoriar</h2>
+      <h2>Faltam vistoriar<Ajuda chave="faltam" /></h2>
       <p className="nv-folha-sub">{plural(b.faltam.length, 'local', 'locais')} {pasta ? `da ${pasta.sigla}` : 'da rede'} ainda sem nenhuma visita concluída.</p>
       <ul className="nv-p-faltam">
         {b.faltam.map((l: Local) => <li key={l.id}><b>{l.nome}</b><small>{[l.regiao, l.tipo, l.codigo].filter(Boolean).join(' · ')}</small></li>)}
@@ -351,7 +352,7 @@ function DocBoletim({ k, dados, usuario }: { k: KP; dados: ReturnType<typeof use
           <span className="bom"><b>{b.boas}</b>Boas</span><span className="regular"><b>{b.regulares}</b>Regulares</span><span className="pessimo"><b>{b.pessimas}</b>Péssimas</span>
         </div>
       </div>
-      <h3 className="nv-p-bol-t">O que vai no PDF</h3>
+      <h3 className="nv-p-bol-t">O que vai no PDF<Ajuda chave="boletim" /></h3>
       <ol className="nv-p-bol-lista">{conteudo.map(([t, s]) => <li key={t}><b>{t}</b><small>{s}</small></li>)}</ol>
       <p className="nv-p-bol-marca"><Ic n="cadeado" t={16} />Cada download leva na borda de todas as páginas o seu nome, e-mail, data e hora com segundos e o código de conferência.</p>
       <Acoes estado={estado} baixar={() => void baixar()} copiar={() => void copiar()} whats={() => { tocar(); abrirWhatsApp(texto) }} rotulo="Baixar o boletim em PDF" />

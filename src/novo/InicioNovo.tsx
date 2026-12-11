@@ -8,6 +8,7 @@ import { DEMO } from '../lib/firebase'
 import { ApagarComSenha } from './ApagarComSenha'
 import { BotaoAtualizar } from './Atualizar'
 import { chaveDoRascunhoDemo, type Alvo } from './apagar'
+import { Ajuda } from './AjudaNova'
 
 /*
  * Início das propostas aprovadas pelo dono em 11/12 (13:09): 1 Aurora (claro), 2 Cockpit (escuro, cores da linha 2),
@@ -214,14 +215,14 @@ function Aurora({ op, online, rasc, atu, pasta, retomar }: { op: Operacao; onlin
         <span className="nv-cresce"><b>Time em Campo</b><small><i className={'au-vivo' + (online ? '' : ' fora')} />{online ? 'Online · tudo sincronizado' : 'Sem internet · salva no celular'}</small></span>
         {rasc}
       </header>
-      <div className="au-titulo">{atu}<span className="au-eyebrow">{hojeExtenso()}</span><h1>Visão da operação</h1></div>
+      <div className="au-titulo">{atu}<span className="au-eyebrow">{hojeExtenso()}</span><h1>Visão da operação<Ajuda chave="inicio" /></h1></div>
       <div className="au-grid">
         <div className="au-col">
           <div className="au-bento">
             <section className="au-glass au-kpi" aria-label="Conformidade da rede">
               <span className="nv-cresce">
                 <small>Conformidade da rede</small>
-                <span className="au-kpi-n">{op.conformidade}<small>%</small></span>
+                <span className="au-kpi-n">{op.conformidade}<small>%</small><Ajuda chave="conformidade" /></span>
                 {delta !== 0 && <span className={'au-chip ' + (delta > 0 ? 'ok' : 'bad')}><Ic n={delta > 0 ? 'subir' : 'descer'} t={14} w={2.4} />{delta > 0 ? '+' : ''}{delta} pts em 7 dias</span>}
               </span>
               <Spark v={t} cor="#3D6BFF" />
@@ -239,7 +240,7 @@ function Aurora({ op, online, rasc, atu, pasta, retomar }: { op: Operacao; onlin
           )}
         </div>
         <section className="au-col" aria-label="Secretarias">
-          <div className="au-sec"><h2>Secretarias</h2><small>{op.pastas.length} {op.pastas.length === 1 ? 'pasta' : 'pastas'}</small></div>
+          <div className="au-sec"><h2>Secretarias<Ajuda chave="secretarias" /></h2><small>{op.pastas.length} {op.pastas.length === 1 ? 'pasta' : 'pastas'}</small></div>
           <div className="au-carr">
             {op.pastas.map((p, i) => (
               <button key={p.orgao} type="button" className="au-pcard toque nv-pasta" style={{ ...atraso(i), '--c': p.cor } as CSSProperties} onClick={() => pasta(p)} aria-label={`Entrar em ${p.sigla}, ${p.nome}`}>
@@ -292,7 +293,7 @@ function Cockpit({ op, online, rasc, pasta, retomar }: { op: Operacao; online: b
       <div className="ck-grade" aria-hidden="true" /><div className="ck-brilho" aria-hidden="true" />
       <header className="ck-topo">
         <img src={iconeNt} alt="" width={38} height={38} className="ck-logo" />
-        <span className="nv-cresce"><b>Time em Campo</b><span className="ck-hud"><i className={'ck-led' + (online ? '' : ' warn')} />SYNC <b>{online ? 'OK' : 'OFF'}</b> · <i className="ck-led lime" />GPS <b>ON</b></span></span>
+        <span className="nv-cresce"><b>Time em Campo<Ajuda chave="inicio" /></b><span className="ck-hud"><i className={'ck-led' + (online ? '' : ' warn')} />SYNC <b>{online ? 'OK' : 'OFF'}</b> · <i className="ck-led lime" />GPS <b>ON</b></span></span>
         {rasc}
       </header>
       <div className="ck-grid">
@@ -300,7 +301,7 @@ function Cockpit({ op, online, rasc, pasta, retomar }: { op: Operacao; online: b
           <section className="ck-pn glow cant ck-hero" aria-label="Conformidade da rede">
             <span className="ck-gauge">
               <Medidor p={op.conformidade} />
-              <span className="ck-gauge-tx"><b className="nv-mono">{op.conformidade}<small>%</small></b><span className="ck-lbl">Conformidade</span>{delta !== 0 && <span className={'ck-tag ' + (delta > 0 ? 'ok' : 'bad')}>{delta > 0 ? '▲ +' : '▼ '}{delta} PTS/7D</span>}</span>
+              <span className="ck-gauge-tx"><b className="nv-mono">{op.conformidade}<small>%</small></b><span className="ck-lbl">Conformidade<Ajuda chave="conformidade" /></span>{delta !== 0 && <span className={'ck-tag ' + (delta > 0 ? 'ok' : 'bad')}>{delta > 0 ? '▲ +' : '▼ '}{delta} PTS/7D</span>}</span>
             </span>
             <span className="ck-kpis">
               {kpis.map(([k, n, c]) => <span key={k} className={'ck-kpi ' + c}><span className="ck-lbl">{k}</span><b className="nv-mono">{dois(n)}</b></span>)}
@@ -314,7 +315,7 @@ function Cockpit({ op, online, rasc, pasta, retomar }: { op: Operacao; online: b
           )}
         </div>
         <div className="ck-col">
-          <div className="ck-sec"><span className="ck-lbl">Matriz das secretarias</span><span className="ck-hud">{op.pastas.length} PASTAS</span></div>
+          <div className="ck-sec"><span className="ck-lbl">Matriz das secretarias<Ajuda chave="secretarias" /></span><span className="ck-hud">{op.pastas.length} PASTAS</span></div>
           <div className="ck-matriz">
             {op.pastas.map((p, i) => (
               <button key={p.orgao} type="button" className={'ck-pasta toque nv-pasta ' + tomDa(p)} style={{ ...atraso(i), '--c': p.cor } as CSSProperties} onClick={() => pasta(p)} aria-label={`Entrar em ${p.sigla}, ${p.nome}`}>
@@ -326,7 +327,7 @@ function Cockpit({ op, online, rasc, pasta, retomar }: { op: Operacao; online: b
             ))}
           </div>
           {op.referencias.length > 0 && <>
-            <div className="ck-sec"><span className="ck-lbl">Referências da semana</span><span className="ck-hud">MELHORES</span></div>
+            <div className="ck-sec"><span className="ck-lbl">Referências da semana<Ajuda chave="referencias" /></span><span className="ck-hud">MELHORES</span></div>
             {op.referencias.map((x, i) => (
               <div key={x.local + i} className="ck-row2"><b className="nv-mono ck-num ok">{i + 1}</b><span className="nv-cresce"><b>{x.local}</b><small className="nv-mono">{x.sigla} · {x.quando.toUpperCase()}</small></span><span className="ck-tag ok">BOA</span></div>
             ))}
@@ -352,12 +353,12 @@ function Marca({ op, nome, rasc, atu, pasta, retomar }: { op: Operacao; nome?: s
         <div className="mc-cena">
           <header className="mc-topo">
             <img src={iconeNt} alt="" width={40} height={40} className="mc-logo" />
-            <span className="nv-cresce"><b>Time em Campo</b><small>Prefeitura de Maceió</small></span>
+            <span className="nv-cresce"><b>Time em Campo<Ajuda chave="inicio" /></b><small>Prefeitura de Maceió</small></span>
             {rasc}
             {iniciais && <span className="mc-av" aria-hidden="true">{iniciais}</span>}
           </header>
           {atu}<span className="mc-olho">{hojeExtenso()}</span>
-          <h1 className="mc-h1">{saudacao()}{primeiro ? `, ${primeiro}.` : '.'}<br /><span className="mc-fraco">A rede está em</span> <span className="mc-ouro">{op.conformidade}%</span></h1>
+          <h1 className="mc-h1">{saudacao()}{primeiro ? `, ${primeiro}.` : '.'}<br /><span className="mc-fraco">A rede está em</span> <span className="mc-ouro">{op.conformidade}%</span><Ajuda chave="conformidade" /></h1>
           <div className="mc-pills">{delta !== 0 && <span className="mc-pill vid"><Ic n={delta > 0 ? 'subir' : 'descer'} t={14} w={2.4} />{delta > 0 ? '+' : ''}{delta} pts em 7 dias</span>}<span className="mc-pill vid">{op.total} vistorias</span></div>
         </div>
         <div className="mc-grid">
@@ -373,7 +374,7 @@ function Marca({ op, nome, rasc, atu, pasta, retomar }: { op: Operacao; nome?: s
             )}
           </div>
           <section aria-label="Secretarias">
-            <div className="mc-sec"><h2>Suas secretarias</h2><span className="mc-pill br">{op.pastas.length} {op.pastas.length === 1 ? 'pasta' : 'pastas'}</span></div>
+            <div className="mc-sec"><h2>Suas secretarias<Ajuda chave="secretarias" /></h2><span className="mc-pill br">{op.pastas.length} {op.pastas.length === 1 ? 'pasta' : 'pastas'}</span></div>
             <div className="mc-card mc-lista">
               {op.pastas.map((p, i) => (
                 <button key={p.orgao} type="button" className="mc-li toque nv-pasta" style={{ ...atraso(i), '--c': p.cor } as CSSProperties} onClick={() => pasta(p)} aria-label={`Entrar em ${p.sigla}, ${p.nome}`}>
@@ -396,7 +397,7 @@ function FolhaRascunhos({ linha, op, abrir, apagar, fechar }: { linha: Linha; op
   const n = op.rascunhos.length
   if (linha === 2) return (
     <>
-      <div className="ck-gav-cab"><span className="nv-cresce"><span className="ck-lbl">Rascunhos</span><b>{n === 0 ? 'Nenhum em aberto' : n === 1 ? '1 em aberto' : `${n} em aberto`}</b></span><button type="button" className="ck-volta toque" aria-label="Fechar" onClick={fechar}><Ic n="fechar" t={18} w={2} /></button></div>
+      <div className="ck-gav-cab"><span className="nv-cresce"><span className="ck-lbl">Rascunhos<Ajuda chave="rascunhos" /></span><b>{n === 0 ? 'Nenhum em aberto' : n === 1 ? '1 em aberto' : `${n} em aberto`}</b></span><button type="button" className="ck-volta toque" aria-label="Fechar" onClick={fechar}><Ic n="fechar" t={18} w={2} /></button></div>
       <p className="ck-aviso"><Ic n="nuvem" t={18} />Salvos no celular e na nuvem. Não gastam crédito da IA.</p>
       {op.rascunhos.map((r) => (
         <div key={r.id} className="ck-pn glow ck-rasc-card">
@@ -431,7 +432,7 @@ function FolhaRascunhos({ linha, op, abrir, apagar, fechar }: { linha: Linha; op
   return (
     <>
       <span className="au-alca" aria-hidden="true" />
-      <div className="au-folha-cab"><h2>Rascunhos</h2><span className="au-chip">{n === 1 ? '1 salvo' : `${n} salvos`}</span></div>
+      <div className="au-folha-cab"><h2>Rascunhos<Ajuda chave="rascunhos" /></h2><span className="au-chip">{n === 1 ? '1 salvo' : `${n} salvos`}</span></div>
       <p className="au-nuvem"><Ic n="nuvem" t={22} />Salvos neste celular e na nuvem. Não gastam crédito da IA.</p>
       {n === 0 && <p className="nv-vazio">Nenhum rascunho agora.</p>}
       {op.rascunhos.map((r) => (
@@ -466,7 +467,7 @@ function FolhaMais({ linha, nome, mudar, sair, fechar }: { linha: Linha; nome?: 
   if (linha === 2) return (
     <>
       <div className="ck-gav-cab"><img src={iconeNt} alt="" width={46} height={46} className="ck-logo" /><span className="nv-cresce"><b>{nome || 'Sua conta'}</b><span className="ck-hud">ACESSO POR CONVITE</span></span><button type="button" className="ck-volta toque" aria-label="Fechar" onClick={fechar}><Ic n="fechar" t={18} w={2} /></button></div>
-      <div className="ck-lbl ck-mais-t">Aparência deste celular</div>
+      <div className="ck-lbl ck-mais-t">Aparência deste celular<Ajuda chave="aparencia" /></div>
       <div className="ck-linhas" role="radiogroup" aria-label="Aparência deste celular">
         {LINHAS.map((l) => (
           <button key={l.n} type="button" role="radio" aria-checked={linha === l.n} className={'ck-pn ck-linha toque' + (linha === l.n ? ' glow' : '')} onClick={() => mudar(l.n)}>
@@ -483,7 +484,7 @@ function FolhaMais({ linha, nome, mudar, sair, fechar }: { linha: Linha; nome?: 
     <>
       <span className="mc-alca" aria-hidden="true" />
       <div className="mc-conta"><span className="mc-av grande">{iniciais || <Ic n="perfil" t={22} />}</span><span className="nv-cresce"><b>{nome || 'Sua conta'}</b><small>Acesso por convite</small></span></div>
-      <b className="mc-mais-t">Aparência deste celular</b>
+      <b className="mc-mais-t">Aparência deste celular<Ajuda chave="aparencia" /></b>
       <div className="mc-linhas" role="radiogroup" aria-label="Aparência deste celular">
         {LINHAS.map((l) => (
           <button key={l.n} type="button" role="radio" aria-checked={linha === l.n} className={'mc-linha toque' + (linha === l.n ? ' on' : '')} onClick={() => mudar(l.n)}>
@@ -500,7 +501,7 @@ function FolhaMais({ linha, nome, mudar, sair, fechar }: { linha: Linha; nome?: 
     <>
       <span className="au-alca" aria-hidden="true" />
       <div className="au-conta"><img src={iconeNt} alt="" width={48} height={48} className="au-logo" /><span className="nv-cresce"><b>{nome || 'Sua conta'}</b><small>Acesso por convite</small></span></div>
-      <span className="au-eyebrow">Aparência deste celular</span>
+      <span className="au-eyebrow">Aparência deste celular<Ajuda chave="aparencia" /></span>
       <div className="au-linhas" role="radiogroup" aria-label="Aparência deste celular">
         {LINHAS.map((l) => (
           <button key={l.n} type="button" role="radio" aria-checked={linha === l.n} className={'au-linha toque' + (linha === l.n ? ' on' : '')} onClick={() => mudar(l.n)}>
