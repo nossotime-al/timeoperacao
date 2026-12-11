@@ -340,6 +340,32 @@
 .nv-v3-lista b { font-size: 15px; white-space: normal !important }
 .nv-v3-lista small { font-size: 13px }
 
+/* ---------------------------------------------------------------- tipos para qualquer secretaria (recolhidos) */
+.nv-v1-mais, .nv-v2-mais, .nv-v3-mais { grid-column: 1 / -1; text-align: left; cursor: pointer }
+.nv-v1-mais svg:last-child, .nv-v2-mais > svg, .nv-v3-mais > svg { transition: transform .3s var(--mola) }
+.nv-v1-mais.aberto svg:last-child, .nv-v2-mais.aberto > svg, .nv-v3-mais.aberto > svg { transform: rotate(180deg) }
+/* 1 Claro: uma linha tracejada, discreta, no fim da lista */
+.nv-v1-mais { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 14px; border: 1px dashed color-mix(in srgb, var(--mut) 40%, transparent); border-radius: 18px; background: transparent; color: var(--ink); transition: background .2s, border-color .2s }
+.nv-v1-mais:hover, .nv-v1-mais.aberto { background: var(--surf); border-style: solid }
+.nv-v1-mais b { font-size: 15px; font-weight: 650 }
+.nv-v1-mais small { font-size: 12.5px; color: var(--mut) }
+.nv-v1-mais-ic { width: 46px; height: 46px; border-radius: 14px; flex: none; display: grid; place-items: center; color: var(--mut); background: color-mix(in srgb, var(--mut) 10%, transparent) }
+.nv-v1-mais-n { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 12px; font-weight: 700; color: var(--mut) }
+.nv-v1-modo.geral { min-height: 64px; margin-left: 12px; box-shadow: none; animation: nv-entra .3s var(--suave) both }
+/* 2 Escuro: uma faixa de comando, baixa, entre os blocos */
+.nv-v2-mais { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; min-height: 64px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 22px; background: color-mix(in srgb, var(--ink) 4%, var(--surf)); color: var(--ink) }
+.nv-v2-mais span { grid-column: 1; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--mut) }
+.nv-v2-mais b { grid-column: 1; font-size: 14px; font-weight: 600 }
+.nv-v2-mais > svg { grid-column: 2; grid-row: 1 / span 2; color: var(--mut) }
+.nv-v2-mais.aberto { border-color: color-mix(in srgb, var(--ink) 22%, var(--line)) }
+.nv-v2-modo.geral { min-height: 132px; animation: nv-entra .3s var(--suave) both }
+/* 3 Cor do cliente: uma linha de texto, como um "ver mais" da conversa */
+.nv-v3-mais { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--cli) 7%, transparent); color: var(--cli) }
+.nv-v3-mais b { font-size: 14px; font-weight: 650 }
+.nv-v3-mais small { font-size: 12px; color: var(--mut) }
+.nv-v3-mais .nv-col { flex: 1 }
+.nv-v3-modo.geral { min-height: 96px; background: color-mix(in srgb, var(--cli) 3%, var(--surf)); animation: nv-entra .3s var(--suave) both }
+
 /* ---------------------------------------------------------------- tablet */
 @media (min-width: 768px) {
   .nv-v { padding-left: 32px; padding-right: 32px; max-width: 1040px }
