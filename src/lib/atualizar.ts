@@ -12,6 +12,14 @@ async function versaoNoServidor(): Promise<string | null> {
   } catch { return null }
 }
 
+/** Para o botão de atualizar: há versão nova do app publicada? (em teste local, nunca) */
+export async function haVersaoNova(): Promise<boolean> {
+  const atual = scriptAtual()
+  if (!atual || import.meta.env.DEV) return false
+  const nova = await versaoNoServidor()
+  return Boolean(nova && nova !== atual)
+}
+
 let aviso: HTMLElement | null = null
 function mostrarAviso() {
   if (aviso) return

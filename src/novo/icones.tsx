@@ -16,6 +16,9 @@ const P = {
   sair: 'M15 4h4v16h-4 M10 8l-4 4 4 4 M6 12h10',
   paleta: 'M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.6-1.2-.6-2 0-.9.7-1.4 1.6-1.4H17a4 4 0 0 0 4-4c0-5-4-9-9-9z M7.5 11h.01 M10 7h.01 M15 7h.01',
   ok: 'M5 12l5 5 9-10',
+  // botão de atualizar: duas setas em volta (gira enquanto lê)
+  atualizar: 'M20 11a8 8 0 0 0-14.7-4.4 M4.6 2.8v4h4 M4 13a8 8 0 0 0 14.7 4.4 M19.4 21.2v-4h-4',
+  semRede: 'M3 3l18 18 M8.5 16.4a5 5 0 0 1 7 0 M5 12.9a10 10 0 0 1 4.2-2.6 M14.8 10.3A10 10 0 0 1 19 12.9 M12 20h.01 M1.6 8.8a15 15 0 0 1 4.6-2.9 M10.5 4.6A15 15 0 0 1 22.4 8.8',
   // etapa 4: relatório
   baixar: 'M12 4v11 M7 10l5 5 5-5 M5 20h14',
   copiar: 'M9 9h11v11H9z M5 15H4V4h11v1',

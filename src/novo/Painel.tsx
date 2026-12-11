@@ -34,6 +34,8 @@ export type Foco = { secao?: 'historico'; orgao?: string; local?: string }
 type Op = Pick<Operacao, 'pastas' | 'conformidade'>
 type Props = {
   linha: Linha; op: Op; usuario: Usuario; foco?: Foco; sair: (mais?: boolean) => void
+  /** botão de atualizar: lê de novo também as pastas e os números do Início */
+  recarregarOp?: () => Promise<void>
   /** dentro da pasta (aba Ranking e histórico): o cabeçalho e as abas vêm da pasta, e o voltar do celular é dela */
   topo?: ReactNode; gancho?: RefObject<(() => boolean) | null>
 }
@@ -41,7 +43,7 @@ export type Folha = null | { t: 'visita'; v: Visto } | { t: 'boletim' } | { t: '
 export const SIT: Record<string, string> = { Boa: 'bom', Regular: 'regular', 'Péssima': 'pessimo' }
 export const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 
-export function Painel({ linha, op, usuario, foco, sair, topo, gancho }: Props) {
+export function Painel({ linha, op, usuario, foco, sair, topo, gancho, recarregarOp }: Props) {
   const lidos = usePainel(op.pastas, usuario)
   // vistorias apagadas agora pelo ADM (com a senha): saem do painel, do histórico e do boletim na hora
   const [fora, setFora] = useState<Set<string>>(() => new Set())
@@ -102,7 +104,8 @@ export function Painel({ linha, op, usuario, foco, sair, topo, gancho }: Props) 
   }, [])
   const voltar = () => { tocar(); try { history.back() } catch { sair() } }
 
-  const k: KP = { topo, linha, op, b, pasta, orgao, regiao, busca, hist, carregando: dados.carregando, erro: dados.erro, escolherPasta, escolherRegiao, setBusca, abrir, setFolha, voltar, aviso: setAviso, secao: foco?.secao }
+  const atualizar = async () => { await Promise.all([lidos.recarregar(), recarregarOp?.()]) }
+  const k: KP = { atualizar, topo, linha, op, b, pasta, orgao, regiao, busca, hist, carregando: dados.carregando, erro: dados.erro, escolherPasta, escolherRegiao, setBusca, abrir, setFolha, voltar, aviso: setAviso, secao: foco?.secao }
   return (
     <div className={'nv-pn ' + (topo ? 'r' : cls3(linha) + ' nv-pn-solto')}>
       <PainelNovo k={k} vista={vista} mudarVista={(v) => { tocar(); setVista(v) }} irMais={() => { querMais.current = true; voltar() }} />
@@ -120,6 +123,7 @@ export function Painel({ linha, op, usuario, foco, sair, topo, gancho }: Props) 
   )
 }
 export type KP = {
+  atualizar?: () => Promise<void>
   topo?: ReactNode; linha: Linha; op: Op; b: Panorama; pasta: Pasta | null; orgao: string; regiao: string; busca: string; hist: Visto[]; carregando: boolean; erro: string
   escolherPasta: (o: string) => void; escolherRegiao: (r: string) => void; setBusca: (s: string) => void; abrir: (v: Visto) => void
   setFolha: (f: Folha) => void; voltar: () => void; aviso: (t: string) => void; secao?: 'historico'

@@ -28,7 +28,7 @@ export function NovoApp() {
   const [perfil, setPerfil] = useState<Perfil | null>(null)
   const [carregando, setCarregando] = useState(!DEMO)
   const [erro, setErro] = useState('')
-  const { op: opLida, erro: erroOp } = useOperacao(perfil?.approved && !DEMO ? perfil.id : undefined)
+  const { op: opLida, erro: erroOp, recarregar } = useOperacao(perfil?.approved && !DEMO ? perfil.id : undefined)
   // rascunhos apagados agora (com a senha): somem da lista sem esperar a próxima leitura
   const [apagados, setApagados] = useState<Set<string>>(() => new Set())
   const op = useMemo(() => (opLida ? semRascunhos(opLida, apagados) : opLida), [opLida, apagados])
@@ -100,8 +100,8 @@ export function NovoApp() {
   if (tela === 'acessos' && ehAdm) return <AcessosNovo linha={linha} voltar={() => setTela('ajustes')} euId={DEMO ? 'u1' : perfil.id} pastas={admPastas} />
   if (tela === 'ajustes') return <AjustesNovo linha={linha} mudarLinha={mudarLinha} usuario={usuario} mudarNome={mudarNome} op={op} sair={() => { setTela(''); void sair() }} voltar={() => setTela('')}
     adm={ehAdm ? (DEMO ? { pessoas: 4, convites: 2 } : contaAdm ?? { pessoas: 0, convites: 0 }) : undefined} abrirAcessos={ehAdm ? () => setTela('acessos') : undefined} />
-  if (painel && op) return <Painel linha={linha} op={op} usuario={usuario} foco={painel} sair={(mais) => { setPainel(null); if (mais) setTela('ajustes') }} />
-  return <InicioNovo abrirAjustes={() => setTela('ajustes')} abrirPainel={setPainel} abrirMais={maisAoVoltar} aoAbrirMais={() => setMaisAoVoltar(false)} linha={linha} mudarLinha={mudarLinha} nome={usuario.nome} op={op} erro={erroOp} sair={() => void sair()} entrarNaPasta={entrarNaPasta} retomar={retomar} apagouRascunho={(id) => setApagados((s) => new Set(s).add(id))} />
+  if (painel && op) return <Painel linha={linha} op={op} usuario={usuario} foco={painel} recarregarOp={recarregar} sair={(mais) => { setPainel(null); if (mais) setTela('ajustes') }} />
+  return <InicioNovo atualizar={recarregar} abrirAjustes={() => setTela('ajustes')} abrirPainel={setPainel} abrirMais={maisAoVoltar} aoAbrirMais={() => setMaisAoVoltar(false)} linha={linha} mudarLinha={mudarLinha} nome={usuario.nome} op={op} erro={erroOp} sair={() => void sair()} entrarNaPasta={entrarNaPasta} retomar={retomar} apagouRascunho={(id) => setApagados((s) => new Set(s).add(id))} />
 }
 
 function Abrindo() {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { tendenciaDe } from './tendencia'
 import { get, ref } from 'firebase/database'
 import { db, DEMO, ORGAO, lista } from '../lib/firebase'
@@ -129,21 +129,26 @@ export function operacaoDemo(): Operacao {
 }
 
 // ---------------------------------------------------------------- dados de verdade (só leitura)
-export async function lerOrgao(orgao: string) {
-  const ler = <T,>(no: string) => comTempo(get(ref(db, `orgaos/${orgao}/${no}`)), 15000).then((s) => lista<T>(s.val())).catch(() => [] as T[])
+/** estrito: uma falha de leitura vira erro (o botão de atualizar mantém o que já está na tela), em vez de lista vazia. */
+export async function lerOrgao(orgao: string, estrito = false) {
+  const ler = <T,>(no: string) => {
+    const p = comTempo(get(ref(db, `orgaos/${orgao}/${no}`)), 15000).then((s) => lista<T>(s.val()))
+    return estrito ? p : p.catch(() => [] as T[])
+  }
   const [vistorias, unidades] = await Promise.all([ler<Vistoria>('inspecoes'), ler<Unidade>('unidades')])
   return { vistorias: vistorias.map((v) => ({ ...v, rooms: lista<Vistoria['rooms'][number]>(v.rooms) })), unidades: unidades.filter((u) => !u.arquivada) }
 }
 
 /** O cadastro da pessoa numa secretaria: papel e os tipos de visita liberados (cada um lê o seu). */
-async function meuCadastro(orgao: string, uid: string): Promise<{ role?: string; vistorias?: Record<string, boolean> } | null> {
-  return comTempo(get(ref(db, `orgaos/${orgao}/usuarios/${uid}`)), 10000).then((x) => (x.val() as { role?: string; vistorias?: Record<string, boolean> } | null)).catch(() => null)
+async function meuCadastro(orgao: string, uid: string, estrito = false): Promise<{ role?: string; vistorias?: Record<string, boolean> } | null> {
+  const p = comTempo(get(ref(db, `orgaos/${orgao}/usuarios/${uid}`)), 10000).then((x) => (x.val() as { role?: string; vistorias?: Record<string, boolean> } | null))
+  return estrito ? p : p.catch(() => null)
 }
 
-async function operacaoReal(uid: string): Promise<Operacao> {
+async function operacaoReal(uid: string, estrito = false): Promise<Operacao> {
   const secs = minhasSecretarias()
   const lista_ = secs.length ? secs : [{ orgao: ORGAO, nome: CFG.secretaria }]
-  const lidos = await Promise.all(lista_.map(async (s, i) => ({ s, i, ...(await lerOrgao(s.orgao)), eu: await meuCadastro(s.orgao, uid) })))
+  const lidos = await Promise.all(lista_.map(async (s, i) => ({ s, i, ...(await lerOrgao(s.orgao, estrito)), eu: await meuCadastro(s.orgao, uid, estrito) })))
   const base = lidos.map(({ s, i, unidades, eu }) => {
     const sigla = siglaDe(s.nome || s.orgao)
     const kinds = new Map<string, number>()
@@ -193,5 +198,12 @@ export function useOperacao(uid: string | undefined) {
     operacaoReal(uid).then((o) => { if (vivo) setOp(o) }).catch((e: unknown) => { if (vivo) setErro(String((e as Error)?.message ?? e)) })
     return () => { vivo = false }
   }, [uid])
-  return { op, erro }
+  /** Botão de atualizar: lê tudo de novo. Se a leitura falhar, a tela fica como estava e o erro sobe para o botão. */
+  const recarregar = useCallback(async () => {
+    if (DEMO) { setOp(operacaoDemo()); return }
+    if (!uid) return
+    const o = await operacaoReal(uid, true)
+    setOp(o); setErro('')
+  }, [uid])
+  return { op, erro, recarregar }
 }
