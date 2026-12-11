@@ -1,0 +1,266 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { DadosChegada } from '../Chegada'
+import { midiaDemo } from '../lib/armazenamento'
+import { DEMO } from '../lib/firebase'
+import { carimbarComDados, localizacao } from '../lib/imagem'
+import { novoId } from '../lib/modelo'
+import {
+  apagarColeta, chaveDe, conferenciaDo, contar, falaExemplo, fichaDo, gravarColeta, lerColeta, nomeLivre, notaSimulada,
+  pesosContra, prontoAmb, quemDo, type AmbienteC, type Arquivo, type ColetaDados, type Registro, type Resposta,
+} from './coleta'
+import { itensDoModo, type Local, type ModoId } from './locais'
+import type { Pasta } from './operacao'
+
+/*
+ * Estado da coleta (etapa 3), o mesmo para as três linhas. Só a disposição da tela muda de uma linha para outra.
+ * Guarda sozinho neste aparelho a cada mudança (o rascunho volta igual se a pessoa sair e entrar de novo).
+ */
+const agora = () => new Date().toISOString()
+const espera = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
+
+/** O rascunho mais recente deste local (qualquer tipo de visita), para retomar do Início ou da ficha. */
+export function acharColeta(orgao: string, localId: string): ColetaDados | null {
+  const prefixo = chaveDe(orgao, localId) + ':'
+  let melhor: ColetaDados | null = null
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (!k?.startsWith(prefixo)) continue
+      const d = lerColeta(k)
+      if (d && (!melhor || d.salva > melhor.salva)) melhor = d
+    }
+  } catch { /* sem armazenamento */ }
+  return melhor
+}
+
+function nova(pasta: Pasta, local: Local, modo: ModoId): ColetaDados {
+  const ambientes: AmbienteC[] = itensDoModo(modo, pasta.sigla).map((nome) => ({ id: novoId(), nome, registros: [], arquivos: [] }))
+  // só na prévia: o rascunho de exemplo do Início (1 de 5 feitos) abre com o primeiro ambiente pronto
+  if (DEMO && local.rascunho && modo === 'vistoria' && ambientes[0]) {
+    const em = new Date(Date.now() - 50 * 60000).toISOString()
+    ambientes[0] = { ...ambientes[0], feito: true, registros: [{ id: novoId(), tipo: 'audio', texto: '', em, dur: 9, exemplo: true, ouvido: falaExemplo(modo, ambientes[0].nome, 4) }] }
+  }
+  return {
+    versao: 1, orgao: pasta.orgao, localId: local.id, localNome: local.nome, modo, iniciada: agora(), salva: agora(),
+    ambientes, ativo: ambientes.findIndex((a) => !prontoAmb(a)) >= 0 ? ambientes.findIndex((a) => !prontoAmb(a)) : 0,
+    conferencia: {}, ficha: modo === 'fiscalizacao' ? { avanco: 40 } : {}, apoios: [],
+  }
+}
+
+type Entrada = { pasta: Pasta; local: Local; modo: ModoId; chegada?: DadosChegada | null }
+
+export function useColeta({ pasta, local, modo, chegada }: Entrada) {
+  const chave = `${chaveDe(pasta.orgao, local.id)}:${modo}`
+  const [d, setD] = useState<ColetaDados>(() => {
+    const salvo = lerColeta(chave) ?? nova(pasta, local, modo)
+    return chegada ? { ...salvo, chegada: { em: chegada.em, lat: chegada.lat, lng: chegada.lng, fora: chegada.fora, distancia_m: chegada.distancia_m } } : salvo
+  })
+  const [salvoAqui, setSalvoAqui] = useState<'salvo' | 'salvando' | 'sem-espaco'>('salvo')
+  const [preparando, setPreparando] = useState(0)
+  const [avaliando, setAvaliando] = useState<string | null>(null)
+  const [erro, setErro] = useState('')
+  const [versao, setVersao] = useState(0)
+  const urls = useRef(new Map<string, string>())
+
+  // guarda sozinho (um instante depois da última mudança)
+  const primeira = useRef(true)
+  useEffect(() => {
+    if (primeira.current) { primeira.current = false; gravarColeta(chave, d); return }
+    setSalvoAqui('salvando')
+    const t = setTimeout(() => setSalvoAqui(gravarColeta(chave, d) ? 'salvo' : 'sem-espaco'), 350)
+    return () => clearTimeout(t)
+  }, [d, chave])
+
+  // fotos e áudios voltam do aparelho ao retomar
+  useEffect(() => {
+    let vivo = true
+    const ids = [...d.ambientes.flatMap((a) => a.arquivos.map((x) => x.id)), ...d.ambientes.flatMap((a) => a.registros.filter((r) => r.tipo === 'audio' && !r.exemplo).map((r) => r.id))]
+    void Promise.all(ids.filter((id) => !urls.current.has(id)).map(async (id) => {
+      const b = await midiaDemo(id).catch(() => undefined)
+      if (b && vivo) urls.current.set(id, URL.createObjectURL(b))
+    })).then(() => { if (vivo) setVersao((n) => n + 1) })
+    return () => { vivo = false }
+  }, [])
+  useEffect(() => () => { for (const u of urls.current.values()) URL.revokeObjectURL(u) }, [])
+
+  const mudar = (f: (x: ColetaDados) => ColetaDados) => setD((x) => ({ ...f(x), salva: agora() }))
+  /** Mudou a prova de um ambiente: a nota antiga da IA deixa de valer para ele. */
+  const mudarAmb = (id: string, f: (a: AmbienteC) => AmbienteC) =>
+    mudar((x) => ({ ...x, ambientes: x.ambientes.map((a) => (a.id === id ? { ...f(a), ia: undefined } : a)) }))
+
+  const atual = d.ambientes[Math.min(d.ativo, d.ambientes.length - 1)]
+  const perguntas = useMemo(() => conferenciaDo(d.modo), [d.modo])
+  const ficha = useMemo(() => fichaDo(d.modo), [d.modo])
+  const quem = useMemo(() => quemDo(d.modo, pasta.sigla), [d.modo, pasta.sigla])
+  const prontos = d.ambientes.filter(prontoAmb).length
+  const faltam = d.ambientes.filter((a) => !prontoAmb(a))
+  const respondidas = perguntas.filter((p) => d.conferencia[p.id]).length
+  const podeAvaliar = d.ambientes.length > 0 && !faltam.length && !preparando
+  const notasEmDia = d.ambientes.length > 0 && d.ambientes.every((a) => a.ia)
+
+  // ---------------------------------------------------------------- ambientes
+  function irPara(i: number) { mudar((x) => ({ ...x, ativo: Math.max(0, Math.min(i, x.ambientes.length - 1)) })) }
+  /** Fecha o ambiente aberto e vai para o próximo que ainda falta. Devolve o índice de destino (ou -1 se todos estão prontos). */
+  function concluir(): number {
+    let destino = -1
+    mudar((x) => {
+      const ambs = x.ambientes.map((a, i) => (i === x.ativo ? { ...a, feito: true } : a))
+      const depois = ambs.findIndex((a, i) => i > x.ativo && !prontoAmb(a))
+      destino = depois >= 0 ? depois : ambs.findIndex((a) => !prontoAmb(a))
+      return { ...x, ambientes: ambs, ativo: destino >= 0 ? destino : x.ativo }
+    })
+    return destino
+  }
+  function adicionar(nome: string) {
+    if (!nome.trim()) return
+    mudar((x) => {
+      const a: AmbienteC = { id: novoId(), nome: nomeLivre(nome, x.ambientes.map((y) => y.nome)), registros: [], arquivos: [], extra: true }
+      return { ...x, ambientes: [...x.ambientes, a], ativo: x.ambientes.length }
+    })
+  }
+  function tirar(id: string) {
+    mudar((x) => {
+      const i = x.ambientes.findIndex((a) => a.id === id)
+      const ambs = x.ambientes.filter((a) => a.id !== id)
+      return { ...x, ambientes: ambs, ativo: Math.max(0, Math.min(x.ativo > i ? x.ativo - 1 : x.ativo, ambs.length - 1)) }
+    })
+  }
+
+  // ---------------------------------------------------------------- fala, texto, fotos e anexos
+  function gravarAudio(ambId: string, blob: Blob | null, dur: number) {
+    const r: Registro = { id: novoId(), tipo: 'audio', texto: '', em: agora(), dur: Math.round(dur) }
+    if (blob) { urls.current.set(r.id, URL.createObjectURL(blob)); void midiaDemo(r.id, blob) }
+    mudarAmb(ambId, (a) => ({ ...a, registros: [...a.registros, r] }))
+  }
+  function escrever(ambId: string, texto: string, quemDisse?: string) {
+    if (!texto.trim()) return
+    const r: Registro = { id: novoId(), tipo: 'texto', texto: texto.trim(), em: agora(), quem: quemDisse || undefined }
+    mudarAmb(ambId, (a) => ({ ...a, registros: [...a.registros, r] }))
+  }
+  function mudarRegistro(ambId: string, r: Registro) { mudarAmb(ambId, (a) => ({ ...a, registros: a.registros.map((x) => (x.id === r.id ? r : x)) })) }
+  function apagarRegistro(ambId: string, id: string) {
+    mudarAmb(ambId, (a) => ({ ...a, registros: a.registros.filter((x) => x.id !== id) }))
+    const u = urls.current.get(id); if (u) { URL.revokeObjectURL(u); urls.current.delete(id) }
+  }
+  /** Fotos ganham o carimbo de hoje (data, hora, ambiente, endereço e GPS; da galeria, o aviso). PDF entra como anexo. */
+  async function anexar(ambId: string, lista: File[]) {
+    if (!lista.length) return
+    const amb = d.ambientes.find((a) => a.id === ambId)
+    if (!amb) return
+    const ruins = lista.filter((f) => !f.type.startsWith('image/') && f.type !== 'application/pdf')
+    if (ruins.length) setErro('Só fotos e PDF entram como anexo.')
+    const bons = lista.filter((f) => !ruins.includes(f))
+    if (!bons.length) return
+    setPreparando((n) => n + bons.length)
+    const onde = (bons.some((f) => f.type.startsWith('image/')) ? await localizacao() : null) ?? (d.chegada ? { lat: d.chegada.lat, lng: d.chegada.lng } : null)
+    for (const f of bons) {
+      try {
+        let arq: Arquivo
+        let blob: Blob = f
+        if (f.type === 'application/pdf') {
+          arq = { id: novoId(), nome: f.name, tipo: f.type, em: agora(), doc: true }
+        } else {
+          const c = await carimbarComDados(f, local.unidade.name, amb.nome, onde, new Date())
+          blob = c.arq
+          arq = { id: novoId(), nome: c.arq.name, tipo: c.arq.type, em: c.quando.toISOString(), lat: c.onde?.lat, lng: c.onde?.lng, galeria: c.galeria, endereco: c.endereco }
+        }
+        urls.current.set(arq.id, URL.createObjectURL(blob))
+        void midiaDemo(arq.id, blob)
+        mudarAmb(ambId, (a) => ({ ...a, arquivos: [...a.arquivos, arq] }))
+      } catch { setErro('Não deu para preparar um dos arquivos. Tente de novo.') }
+      finally { setPreparando((n) => Math.max(0, n - 1)) }
+    }
+  }
+  function apagarArquivo(ambId: string, id: string) {
+    mudarAmb(ambId, (a) => ({ ...a, arquivos: a.arquivos.filter((x) => x.id !== id) }))
+    const u = urls.current.get(id); if (u) { URL.revokeObjectURL(u); urls.current.delete(id) }
+  }
+
+  // ---------------------------------------------------------------- conferência, ficha e apoio
+  const responder = (id: string, r: Resposta) => mudar((x) => {
+    const c = { ...x.conferencia }
+    if (c[id] === r) delete c[id]; else c[id] = r
+    return { ...x, conferencia: c }
+  })
+  const mudarFicha = (id: string, v: string | number) => mudar((x) => ({ ...x, ficha: { ...x.ficha, [id]: v } }))
+  const pedirApoio = (para: string, texto: string) => mudar((x) => ({ ...x, apoios: [...x.apoios, { id: novoId(), para, texto: texto.trim(), em: agora() }] }))
+  const tirarApoio = (id: string) => mudar((x) => ({ ...x, apoios: x.apoios.filter((a) => a.id !== id) }))
+
+  // ---------------------------------------------------------------- nota da IA
+  async function avaliar(): Promise<boolean> {
+    if (!podeAvaliar) return false
+    if (!DEMO) { setErro('A nota da IA entra quando esta etapa for ligada. Neste rascunho nada é enviado.'); return false }
+    const t = d.ambientes.reduce((s, a) => { const c = contar(a); return { f: s.f + c.fotos, a: s.a + c.audios } }, { f: 0, a: 0 })
+    setAvaliando(t.a ? `Ouvindo ${t.a} ${t.a === 1 ? 'áudio' : 'áudios'}…` : 'Lendo o que foi escrito…'); await espera(750)
+    setAvaliando(t.f ? `Olhando ${t.f} ${t.f === 1 ? 'foto' : 'fotos'}…` : 'Cruzando a conferência…'); await espera(750)
+    setAvaliando(`Dando a nota de ${d.ambientes.length === 1 ? '1 ambiente' : `${d.ambientes.length} ambientes`}…`); await espera(650)
+    mudar((x) => {
+      const contra = pesosContra(x.modo, x.conferencia, x.ficha)
+      return {
+        ...x, iaEm: agora(), iaModelo: 'simulada na prévia',
+        ambientes: x.ambientes.map((a) => {
+          // a IA escreve o que foi dito em cada áudio (no app ligado, a transcrição volta do avaliarComIA)
+          const registros = a.registros.map((r) => (r.tipo === 'audio' && !r.texto
+            ? { ...r, texto: r.ouvido || 'Áudio gravado na prévia: no app ligado, a IA escreve aqui o que foi dito.' } : r))
+          return { ...a, registros, ia: notaSimulada({ ...a, registros }, contra) }
+        }),
+      }
+    })
+    setAvaliando(null)
+    return true
+  }
+
+  // ---------------------------------------------------------------- só na prévia
+  function falaDeExemplo(ambId: string) {
+    const amb = d.ambientes.find((a) => a.id === ambId)
+    if (!amb) return
+    const n = amb.registros.length
+    const r: Registro = { id: novoId(), tipo: 'audio', texto: '', em: agora(), dur: 7 + ((amb.nome.length + n) % 9), exemplo: true, ouvido: falaExemplo(d.modo, amb.nome, n) }
+    mudarAmb(ambId, (a) => ({ ...a, registros: [...a.registros, r] }))
+  }
+  async function fotoDeExemplo(ambId: string) {
+    const amb = d.ambientes.find((a) => a.id === ambId)
+    if (amb) await anexar(ambId, [await desenharAmbiente(amb.nome, amb.arquivos.length)])
+  }
+
+  function descartar() {
+    apagarColeta(chave)
+    for (const u of urls.current.values()) URL.revokeObjectURL(u)
+    urls.current.clear()
+  }
+
+  return {
+    d, atual, versao, url: (id: string) => urls.current.get(id), salvoAqui, preparando, avaliando, erro, limparErro: () => setErro(''),
+    perguntas, ficha, quem, prontos, faltam, respondidas, podeAvaliar, notasEmDia,
+    irPara, concluir, adicionar, tirar, gravarAudio, escrever, mudarRegistro, apagarRegistro, anexar, apagarArquivo,
+    responder, mudarFicha, pedirApoio, tirarApoio, avaliar, descartar,
+    previa: DEMO, falaDeExemplo, fotoDeExemplo,
+  }
+}
+export type Coleta = ReturnType<typeof useColeta>
+
+/** Só na prévia: um ambiente desenhado (parede, piso, janela, luminária), para mostrar o carimbo de verdade sem câmera. */
+async function desenharAmbiente(nome: string, n: number): Promise<File> {
+  const c = document.createElement('canvas')
+  c.width = 1200; c.height = 900
+  const g = c.getContext('2d')!
+  let h = n * 7
+  for (const ch of nome) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  const paredes = ['#e8e1d3', '#dfe7ea', '#ece4e0', '#e3e8dc']
+  g.fillStyle = paredes[h % paredes.length]; g.fillRect(0, 0, 1200, 620)
+  const piso = g.createLinearGradient(0, 620, 0, 900)
+  piso.addColorStop(0, '#b9aa92'); piso.addColorStop(1, '#8d7f69')
+  g.fillStyle = piso; g.fillRect(0, 620, 1200, 280)
+  g.strokeStyle = 'rgba(0,0,0,.08)'; g.lineWidth = 3
+  for (let x = -600; x < 1800; x += 120) { g.beginPath(); g.moveTo(600 + (x - 600) * 0.35, 620); g.lineTo(x, 900); g.stroke() }
+  const jx = 140 + (h % 5) * 120
+  g.fillStyle = '#cfe6f6'; g.fillRect(jx, 150, 300, 220)
+  g.strokeStyle = '#f7f7f5'; g.lineWidth = 14; g.strokeRect(jx, 150, 300, 220)
+  g.beginPath(); g.moveTo(jx + 150, 150); g.lineTo(jx + 150, 370); g.stroke()
+  g.fillStyle = '#fafaf7'; g.fillRect(760, 60, 260, 22)
+  g.fillStyle = 'rgba(255,255,230,.5)'; g.beginPath(); g.ellipse(890, 120, 210, 50, 0, 0, Math.PI * 2); g.fill()
+  if (h % 3 === 0) { g.fillStyle = 'rgba(92,74,40,.22)'; g.beginPath(); g.ellipse(940, 210, 120, 70, 0.3, 0, Math.PI * 2); g.fill() }
+  g.fillStyle = '#7a5c43'; g.fillRect(700, 500, 330, 24); g.fillRect(720, 524, 18, 120); g.fillRect(990, 524, 18, 120)
+  const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.86))
+  return new File([blob ?? new Blob()], `ambiente-exemplo-${n + 1}.jpg`, { type: 'image/jpeg', lastModified: Date.now() })
+}

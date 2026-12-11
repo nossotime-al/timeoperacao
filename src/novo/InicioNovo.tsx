@@ -36,7 +36,7 @@ export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPa
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), 3200); return () => clearTimeout(t) }, [aviso])
 
   const pasta = (p: Pasta) => { tocar(); entrarNaPasta(p) }
-  const abrirRascunho = (r: Rascunho) => { tocar(); setFolha(''); retomar(r); setAviso({ t: `Retomando ${r.local}`, d: `${r.feitos} de ${r.total} ambientes feitos` }) }
+  const abrirRascunho = (r: Rascunho) => { tocar(); setFolha(''); retomar(r) }
   const emBreve = (t: string) => { tocar(); setAviso({ t, d: 'Esta tela entra na próxima etapa do rascunho' }) }
   const nRasc = op?.rascunhos.length ?? 0
 

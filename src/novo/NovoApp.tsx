@@ -9,7 +9,7 @@ import { useLinha } from './linha'
 import { useOperacao, type Pasta, type Rascunho } from './operacao'
 
 /*
- * Rascunho do novo layout (etapa 1: Entrada + Início; etapa 2: tipo de visita, local e chegada). Entrada separada: novo.html.
+ * Rascunho do novo layout (etapa 1: Entrada + Início; etapa 2: tipo de visita, local e chegada; etapa 3: coleta por ambiente). Entrada separada: novo.html.
  * O app de hoje (index.html) não muda. Aqui só se LÊ do banco; nada é gravado no servidor.
  *   novo.html?demo           dados de exemplo, sem conta
  *   novo.html?linha=1|2|3    abre direto numa linha (fica guardada neste aparelho)
@@ -43,10 +43,15 @@ export function NovoApp() {
     if (DEMO) { setPerfil(null); return }
     await sairDaConta().catch(() => undefined)
   }
-  // etapa 2: tocar numa pasta abre a nova vistoria nela; retomar o rascunho é da etapa 3 (o Início mostra o aviso)
+  // tocar numa pasta abre a nova vistoria nela; retomar um rascunho abre direto a coleta daquele local (etapa 3)
   const [pasta, setPasta] = useState<Pasta | null>(null)
-  const entrarNaPasta = (p: Pasta) => setPasta(p)
-  const retomar = (_r: Rascunho) => undefined
+  const [retomando, setRetomando] = useState<string | undefined>()
+  const entrarNaPasta = (p: Pasta) => { setRetomando(undefined); setPasta(p) }
+  const retomar = (r: Rascunho) => {
+    const p = op?.pastas.find((x) => x.orgao === r.orgao)
+    if (!p) return
+    setRetomando(r.local); setPasta(p)
+  }
 
   if (carregando || sessao === null) return <Abrindo />
   const problema = sessao && !DEMO ? (!perfil ? 'sem-acesso' : perfil.ativo === false ? 'desativado' : !perfil.approved ? 'sem-acesso' : null) : null
@@ -58,7 +63,7 @@ export function NovoApp() {
       </>
     )
   }
-  if (pasta) return <NovaVistoria key={pasta.orgao} linha={linha} pasta={pasta} uid={DEMO ? undefined : perfil.id} sair={() => setPasta(null)} />
+  if (pasta) return <NovaVistoria key={pasta.orgao} linha={linha} pasta={pasta} uid={DEMO ? undefined : perfil.id} retomar={retomando} sair={() => { setRetomando(undefined); setPasta(null) }} />
   return <InicioNovo linha={linha} mudarLinha={mudarLinha} nome={perfil.name} op={op} erro={erroOp} sair={() => void sair()} entrarNaPasta={entrarNaPasta} retomar={retomar} />
 }
 
