@@ -438,3 +438,80 @@ input.ajn-hora { min-width: 110px }
 .ajn-folha2 .ajn-prim-2 small { text-transform: none; letter-spacing: .02em }
 .acn-seg.tres small { display: none }
 .ajn .ajn-ck-h { margin: 24px 2px 10px } .ajn .ajn-ck-pe { margin-top: 14px } .ajn .ajn-rodape { margin-top: 18px }
+
+/* ---------------------------------------------------------------- onde vai ter acesso (secretarias e vistorias) */
+.acn-onde { margin-top: 20px }
+.acn-onde-cab { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 10px }
+.acn-onde-cab small { display: block; margin-top: 4px; font-size: 12.5px; opacity: .62; line-height: 1.35 }
+.acn-todas { flex: none; height: 32px; padding: 0 13px; border: 0; border-radius: 99px; font: inherit; font-size: 12.5px; font-weight: 800; background: rgba(120,130,150,.12); color: inherit; transition: background .2s, transform .3s var(--mola) }
+.acn-todas:active { transform: scale(.94) }
+.acn-secs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px }
+.acn-sec { position: relative; min-height: 64px; display: flex; align-items: center; gap: 10px; padding: 10px 30px 10px 10px; border: 0; border-radius: 18px; text-align: left; font: inherit; color: inherit; background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(120,130,150,.22); transition: box-shadow .25s, background .25s, transform .38s var(--mola) }
+.acn-sec:active { transform: scale(.97) }
+.acn-sig { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); transition: background .25s, color .25s }
+.acn-sig.mini { width: 32px; height: 32px; border-radius: 10px }
+.acn-sec-t { min-width: 0 } .acn-sec-t b { display: block; font-size: 14.5px; font-weight: 800; letter-spacing: -.01em }
+.acn-sec-t small { display: block; font-size: 11.5px; line-height: 1.25; opacity: .6; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical }
+.acn-chk { position: absolute; top: 9px; right: 9px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: transparent; box-shadow: inset 0 0 0 1.5px rgba(120,130,150,.35); transition: background .25s, box-shadow .25s }
+.acn-chk svg { transform: scale(0); transition: transform .35s var(--mola) }
+.acn-sec.on .acn-sig { background: var(--c); color: #fff }
+.acn-sec.on .acn-chk svg { transform: scale(1) }
+.acn-rot-v { margin: 20px 2px 8px }
+.acn-vg { border-radius: 18px; margin-top: 8px; box-shadow: inset 0 0 0 1px rgba(120,130,150,.2); overflow: hidden; animation: ajn-sobe .3s var(--suave) both }
+.acn-vg-cab { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 10px; border: 0; background: none; text-align: left; font: inherit; color: inherit }
+.acn-vg-cab b { display: block; font-size: 14px; font-weight: 800 } .acn-vg-cab small { display: block; font-size: 11.5px; opacity: .6 }
+.acn-cont { flex: none; font-size: 11.5px; font-weight: 800; padding: 4px 9px; border-radius: 99px; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent) }
+.acn-vg.falta .acn-cont { color: #B45309; background: #FFF4DB }
+.acn-vg-corpo { padding: 0 8px 8px; display: flex; flex-direction: column; gap: 2px; animation: ajn-sobe .28s var(--suave) both }
+.acn-marcar { align-self: flex-end; height: 30px; padding: 0 8px; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 800; color: var(--c) }
+.acn-vrow { display: flex; align-items: flex-start; gap: 11px; padding: 10px; border: 0; border-radius: 12px; background: none; text-align: left; font: inherit; color: inherit; transition: background .2s }
+.acn-vrow b { display: block; font-size: 14px; font-weight: 700; line-height: 1.3 } .acn-vrow small { display: block; font-size: 12px; opacity: .58; line-height: 1.3; margin-top: 1px }
+.acn-vrow.on { background: color-mix(in srgb, var(--c) 7%, transparent) }
+.acn-box { flex: none; margin-top: 1px; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(120,130,150,.45); transition: background .22s, box-shadow .22s }
+.acn-box svg { transform: scale(0) rotate(-20deg); transition: transform .34s var(--mola) }
+.acn-vrow.on .acn-box { background: var(--c); box-shadow: none } .acn-vrow.on .acn-box svg { transform: none }
+.acn-falta { display: flex; align-items: center; gap: 8px; margin: 14px 0 -4px; padding: 10px 12px; border-radius: 12px; font-size: 13px; font-weight: 600; color: #8A5A00; background: #FFF6DE }
+.acn-onde-res { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
+.acn-onde-res li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(120,130,150,.2) }
+.acn-onde-res b { display: block; font-size: 13.5px; font-weight: 800 } .acn-onde-res small { display: block; font-size: 11.5px; opacity: .62; line-height: 1.3 }
+.acn-salvar { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; animation: ajn-sobe .3s var(--suave) both }
+.acn-salvar .acn-falta { margin: 0 }
+.acn-pes .acn-fs .acn-onde { margin-top: 18px }
+
+/* Aurora */
+.ajn-folha1 .acn-sec.on { background: #F4F6FF; box-shadow: inset 0 0 0 1.5px var(--au-acc), 0 10px 22px -16px rgba(61,107,255,.7) }
+.ajn-folha1 .acn-sec.on .acn-chk { background: var(--au-acc); box-shadow: none }
+.ajn-folha1 .acn-todas[aria-pressed="true"] { background: #EEF2FF; color: var(--au-acc) }
+/* Cockpit */
+.ajn-folha2 .acn-sec, .ajn-folha2 .acn-vg, .ajn-folha2 .acn-onde-res li { background: transparent; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--ck-line) }
+.ajn-folha2 .acn-sec-t b, .ajn-folha2 .acn-vg-cab b, .ajn-folha2 .acn-onde-res b { font: 500 13.5px var(--mono); letter-spacing: .06em }
+.ajn-folha2 .acn-sig { border-radius: 9px; background: color-mix(in srgb, var(--c) 18%, transparent); color: color-mix(in srgb, var(--c) 55%, #fff) }
+.ajn-folha2 .acn-sec.on { background: rgba(143,184,255,.06); box-shadow: inset 0 0 0 1px var(--cy), 0 0 22px -8px var(--cy) }
+.ajn-folha2 .acn-sec.on .acn-sig { color: #061630; background: color-mix(in srgb, var(--c) 45%, #fff) }
+.ajn-folha2 .acn-chk { border-radius: 4px; box-shadow: inset 0 0 0 1px var(--ck-line2) } .ajn-folha2 .acn-sec.on .acn-chk { background: var(--cy); color: #061630; box-shadow: none }
+.ajn-folha2 .acn-todas { border-radius: 8px; background: transparent; box-shadow: inset 0 0 0 1px var(--ck-line2); font: 500 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--cy) }
+.ajn-folha2 .acn-cont { border-radius: 6px; font: 500 11px var(--mono); color: var(--cy); background: rgba(143,184,255,.1) }
+.ajn-folha2 .acn-vg.falta .acn-cont { color: var(--warn); background: rgba(251,191,36,.1) }
+.ajn-folha2 .acn-marcar { font: 500 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--cy) }
+.ajn-folha2 .acn-box { border-radius: 4px; box-shadow: inset 0 0 0 1px var(--ck-line2) } .ajn-folha2 .acn-vrow.on { background: rgba(143,184,255,.06) }
+.ajn-folha2 .acn-vrow.on .acn-box { background: var(--cy); color: #061630 }
+.ajn-folha2 .acn-falta { border-radius: 10px; font: 12.5px var(--mono); color: var(--warn); background: rgba(251,191,36,.08); box-shadow: inset 0 0 0 1px rgba(251,191,36,.35) }
+/* Marca */
+.ajn-folha3 .acn-sec { border-radius: 22px; background: #F6F9FC; box-shadow: none }
+.ajn-folha3 .acn-sig { border-radius: 50% }
+.ajn-folha3 .acn-sec.on { background: #fff; box-shadow: inset 0 0 0 2px var(--gold), 0 12px 24px -16px rgba(16,54,86,.6) }
+.ajn-folha3 .acn-sec.on .acn-chk { background: var(--brand); color: var(--gold); box-shadow: none }
+.ajn-folha3 .acn-todas { background: #E6EEF6; color: var(--brand) } .ajn-folha3 .acn-todas[aria-pressed="true"] { background: var(--brand); color: #fff }
+.ajn-folha3 .acn-vg, .ajn-folha3 .acn-onde-res li { border-radius: 22px; background: #F6F9FC; box-shadow: none }
+.ajn-folha3 .acn-vrow { border-radius: 16px } .ajn-folha3 .acn-vrow.on { background: #fff }
+.ajn-folha3 .acn-box { border-radius: 50% } .ajn-folha3 .acn-vrow.on .acn-box { background: var(--brand); color: var(--gold) }
+.ajn-folha3 .acn-marcar { color: var(--brand) }
+@media (min-width: 700px) { .acn-secs { grid-template-columns: repeat(3, 1fr) } }
+.acn-secs { grid-template-columns: repeat(2, minmax(0, 1fr)) } .acn-sec { min-width: 0 }
+@media (min-width: 700px) { .acn-secs { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
+.acn-onde-cab small { white-space: normal; overflow: visible }
+.acn-seta { flex: none; display: grid; place-items: center; opacity: .6; transition: transform .3s var(--suave) }
+.acn-vg.aberta .acn-seta { transform: rotate(180deg) }
+.acn-sec { padding-right: 26px } .acn-sec-t small { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word }
+.acn-sec { padding-right: 10px } .acn-sec-t b { padding-right: 18px } .acn-sec-t small { overflow-wrap: normal; hyphens: manual; -webkit-hyphens: manual }
