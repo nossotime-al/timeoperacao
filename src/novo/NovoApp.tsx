@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Perfil } from '../lib/modelo'
 import { DEMO, aoMudarSessao, carregarPerfil, sair as sairDaConta } from '../lib/armazenamento'
 import { ref, update } from 'firebase/database'
@@ -10,7 +10,7 @@ import { InicioNovo } from './InicioNovo'
 import { NovaVistoria } from './NovaVistoria'
 import { Painel, type Foco } from './Painel'
 import { useLinha } from './linha'
-import { useOperacao, type Pasta, type Rascunho } from './operacao'
+import { semRascunhos, useOperacao, type Pasta, type Rascunho } from './operacao'
 
 /*
  * O Time em Campo, nos três modelos aprovados (Aurora, Cockpit e Marca): entrada, início, nova vistoria, coleta, painel,
@@ -28,7 +28,10 @@ export function NovoApp() {
   const [perfil, setPerfil] = useState<Perfil | null>(null)
   const [carregando, setCarregando] = useState(!DEMO)
   const [erro, setErro] = useState('')
-  const { op, erro: erroOp } = useOperacao(perfil?.approved && !DEMO ? perfil.id : undefined)
+  const { op: opLida, erro: erroOp } = useOperacao(perfil?.approved && !DEMO ? perfil.id : undefined)
+  // rascunhos apagados agora (com a senha): somem da lista sem esperar a próxima leitura
+  const [apagados, setApagados] = useState<Set<string>>(() => new Set())
+  const op = useMemo(() => (opLida ? semRascunhos(opLida, apagados) : opLida), [opLida, apagados])
 
   // convite e primeiro acesso: a tela de criar a conta, com o mesmo endereço
   useEffect(() => { if (params.has('convite') || params.has('primeiro-acesso')) location.replace('./convite.html' + location.search + location.hash) }, [])
@@ -98,7 +101,7 @@ export function NovoApp() {
   if (tela === 'ajustes') return <AjustesNovo linha={linha} mudarLinha={mudarLinha} usuario={usuario} mudarNome={mudarNome} op={op} sair={() => { setTela(''); void sair() }} voltar={() => setTela('')}
     adm={ehAdm ? (DEMO ? { pessoas: 4, convites: 2 } : contaAdm ?? { pessoas: 0, convites: 0 }) : undefined} abrirAcessos={ehAdm ? () => setTela('acessos') : undefined} />
   if (painel && op) return <Painel linha={linha} op={op} usuario={usuario} foco={painel} sair={(mais) => { setPainel(null); if (mais) setTela('ajustes') }} />
-  return <InicioNovo abrirAjustes={() => setTela('ajustes')} abrirPainel={setPainel} abrirMais={maisAoVoltar} aoAbrirMais={() => setMaisAoVoltar(false)} linha={linha} mudarLinha={mudarLinha} nome={usuario.nome} op={op} erro={erroOp} sair={() => void sair()} entrarNaPasta={entrarNaPasta} retomar={retomar} />
+  return <InicioNovo abrirAjustes={() => setTela('ajustes')} abrirPainel={setPainel} abrirMais={maisAoVoltar} aoAbrirMais={() => setMaisAoVoltar(false)} linha={linha} mudarLinha={mudarLinha} nome={usuario.nome} op={op} erro={erroOp} sair={() => void sair()} entrarNaPasta={entrarNaPasta} retomar={retomar} apagouRascunho={(id) => setApagados((s) => new Set(s).add(id))} />
 }
 
 function Abrindo() {

@@ -11,6 +11,14 @@ import {
 } from './painel'
 import { PainelNovo, cls3, type Vista } from './PainelNovo'
 import { codigoDe, dataHora, parecer, resumoTexto, veredito, type Usuario } from './relatorio'
+import { DEMO } from '../lib/firebase'
+import { ApagarComSenha } from './ApagarComSenha'
+import type { Alvo } from './apagar'
+
+// prévia: ?papel=vistoriador mostra o painel como quem não é ADM (sem o apagar da vistoria publicada)
+const DEMO_VISTORIADOR = DEMO && typeof location !== 'undefined' && new URLSearchParams(location.search).get('papel') === 'vistoriador'
+/** id da visita no banco: lida do sistema, ou feita aqui e já gravada */
+const vidDe = (v: Visto) => (v.origem === 'aparelho' ? v.coleta.nuvem?.vid : v.id)
 
 /*
  * Etapa 5 do rascunho (dono 11/12): Painel = ranking, histórico e o consolidado (boletim) de cada pasta.
@@ -34,7 +42,11 @@ export const SIT: Record<string, string> = { Boa: 'bom', Regular: 'regular', 'P�
 export const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 
 export function Painel({ linha, op, usuario, foco, sair, topo, gancho }: Props) {
-  const dados = usePainel(op.pastas, usuario)
+  const lidos = usePainel(op.pastas, usuario)
+  // vistorias apagadas agora pelo ADM (com a senha): saem do painel, do histórico e do boletim na hora
+  const [fora, setFora] = useState<Set<string>>(() => new Set())
+  const dados = useMemo(() => (fora.size ? { ...lidos, vistos: lidos.vistos.filter((v) => !fora.has(`${v.origem}:${v.id}`) && !fora.has(`vid:${vidDe(v) ?? '-'}`)) } : lidos), [lidos, fora])
+  const [apagando, setApagando] = useState<{ v: Visto; alvo: Alvo } | null>(null)
   const [orgao, setOrgao] = useState(foco?.orgao ?? '')
   const [regiao, setRegiao] = useState('')
   const [busca, setBusca] = useState('')
@@ -49,6 +61,21 @@ export function Painel({ linha, op, usuario, foco, sair, topo, gancho }: Props) 
   const escolherPasta = (o: string) => { tocar(); setOrgao(o); setRegiao(''); setBusca('') }
   const escolherRegiao = (r: string) => { tocar(); setRegiao(r) }
   const abrir = (v: Visto) => { tocar(); setFolha({ t: 'visita', v }) }
+  /** Só o ADM da secretaria apaga uma vistoria publicada (o servidor confere de novo, com a senha). */
+  const podeApagar = (v: Visto) => (DEMO ? !DEMO_VISTORIADOR : Boolean(op.pastas.find((p) => p.orgao === v.orgao)?.adm))
+  const pedirApagar = (v: Visto) => {
+    tocar()
+    const sigla = op.pastas.find((p) => p.orgao === v.orgao)?.sigla ?? ''
+    setApagando({ v, alvo: { vid: vidDe(v), orgao: v.orgao, tipo: 'publicada', titulo: v.local.nome, detalhe: [`Relatório nº ${v.id}`, sigla, dataHora(v.data), v.vistoriador].filter(Boolean).join(' · '), chave: v.chave } })
+  }
+  const apagou = () => {
+    const a = apagando
+    setApagando(null)
+    if (!a) return
+    setFora((s) => { const n = new Set(s); n.add(`${a.v.origem}:${a.v.id}`); const vid = vidDe(a.v); if (vid) n.add(`vid:${vid}`); return n })
+    setFolha(null)
+    setAviso('Vistoria apagada. Fica 30 dias na lixeira dos Acessos.')
+  }
 
   // vindo do Início: o histórico, ou o relatório da última visita de um local que pede revisão
   const focou = useRef(false)
@@ -80,13 +107,14 @@ export function Painel({ linha, op, usuario, foco, sair, topo, gancho }: Props) 
     <div className={'nv-pn ' + (topo ? 'r' : cls3(linha) + ' nv-pn-solto')}>
       <PainelNovo k={k} vista={vista} mudarVista={(v) => { tocar(); setVista(v) }} irMais={() => { querMais.current = true; voltar() }} />
       {folha && (
-        <FolhaP fechar={() => setFolha(null)} rotulo={folha.t === 'visita' ? `Relatório ${folha.v.id}` : folha.t === 'boletim' ? 'Boletim consolidado' : folha.t === 'faltam' ? 'Faltam vistoriar' : 'Escolher a pasta'}>
-          {folha.t === 'visita' ? <DocVisita v={folha.v} op={op} usuario={usuario} aviso={setAviso} />
+        <FolhaP fechar={() => setFolha(null)} pausado={Boolean(apagando)} rotulo={folha.t === 'visita' ? `Relatório ${folha.v.id}` : folha.t === 'boletim' ? 'Boletim consolidado' : folha.t === 'faltam' ? 'Faltam vistoriar' : 'Escolher a pasta'}>
+          {folha.t === 'visita' ? <DocVisita v={folha.v} op={op} usuario={usuario} aviso={setAviso} apagar={podeApagar(folha.v) ? () => pedirApagar(folha.v) : undefined} />
             : folha.t === 'boletim' ? <DocBoletim k={k} dados={dados} usuario={usuario} />
             : folha.t === 'faltam' ? <Faltam b={b} pasta={pasta} />
             : <EscolherPasta k={k} fechar={() => setFolha(null)} />}
         </FolhaP>
       )}
+      {apagando && <ApagarComSenha linha={linha} alvo={apagando.alvo} fechar={() => setApagando(null)} apagou={apagou} />}
       {aviso && <div className="nv-aviso" role="status"><span><b>{aviso}</b></span><button type="button" aria-label="Fechar aviso" onClick={() => setAviso('')}><Ic n="fechar" /></button></div>}
     </div>
   )
@@ -169,8 +197,8 @@ function EscolherPasta({ k, fechar }: { k: KP; fechar: () => void }) {
 }
 
 // ---------------------------------------------------------------- folhas
-function FolhaP({ rotulo, fechar, children }: { rotulo: string; fechar: () => void; children: ReactNode }) {
-  useEsc(fechar)
+function FolhaP({ rotulo, fechar, children, pausado }: { rotulo: string; fechar: () => void; children: ReactNode; pausado?: boolean }) {
+  useEsc(fechar, !pausado)
   const ref = useRef<HTMLElement>(null)
   useEffect(() => { ref.current?.focus() }, [])
   return (
@@ -224,7 +252,7 @@ function Acoes({ estado, baixar, copiar, whats, rotulo }: { estado: Baixa; baixa
   )
 }
 
-function DocVisita({ v, op, usuario, aviso }: { v: Visto; op: Op; usuario: Usuario; aviso: (t: string) => void }) {
+function DocVisita({ v, op, usuario, aviso, apagar }: { v: Visto; op: Op; usuario: Usuario; aviso: (t: string) => void; apagar?: () => void }) {
   const pasta = op.pastas.find((p) => p.orgao === v.orgao)!
   const ver = useMemo(() => veredito(v.coleta, v.perguntas), [v])
   const m = modoDe(v.modo)
@@ -267,6 +295,7 @@ function DocVisita({ v, op, usuario, aviso }: { v: Visto; op: Op; usuario: Usuar
       {bons.length > 0 && <p className="nv-p-doc-bons"><Ic n="ok" t={16} />Bom: {bons.map((a) => a.nome).join(', ')}</p>}
       <p className="nv-p-doc-orig">{v.origem === 'aparelho' ? 'Feita neste aparelho: o PDF leva todas as fotos no Anexo I e os documentos no Anexo II.' : v.origem === 'exemplo' ? 'Visita de exemplo da prévia, sem fotos.' : 'Visita lida do sistema: as fotos ficam no relatório original.'}</p>
       <Acoes estado={estado} baixar={() => void baixar()} copiar={() => void copiar()} whats={() => { tocar(); abrirWhatsApp(resumo) }} rotulo="Baixar o relatório em PDF" />
+      {apagar && <button type="button" className="ap-tira ap-tira-adm toque" onClick={apagar} aria-label={`Apagar a vistoria de ${v.local.nome}. Só o ADM vê esta opção.`}><Ic n="lixo" t={16} w={2} />Apagar esta vistoria</button>}
     </div>
   )
 }

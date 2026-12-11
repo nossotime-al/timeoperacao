@@ -169,6 +169,21 @@ async function operacaoReal(uid: string): Promise<Operacao> {
 }
 
 /** Números do Início, lidos uma vez ao abrir. */
+/** A operação sem os rascunhos que a pessoa acabou de apagar (some da lista, do contador e das prioridades). */
+export function semRascunhos(op: Operacao, ids: Set<string>): Operacao {
+  if (!ids.size) return op
+  const fora = op.rascunhos.filter((r) => ids.has(r.id))
+  if (!fora.length) return op
+  const rascunhos = op.rascunhos.filter((r) => !ids.has(r.id))
+  const prioridades = op.prioridades.filter((p) => p.tom !== 'rascunho' || !fora.some((r) => r.local === p.titulo && r.orgao === p.orgao))
+  const r = rascunhos[0]
+  if (r && !prioridades.some((p) => p.tom === 'rascunho')) {
+    const i = prioridades[0]?.tom === 'critico' ? 1 : 0
+    prioridades.splice(i, 0, { tom: 'rascunho', titulo: r.local, detalhe: `${r.sigla} · rascunho, ${r.feitos} de ${r.total} ambientes`, acao: 'Retomar', orgao: r.orgao })
+  }
+  return { ...op, rascunhos, prioridades }
+}
+
 export function useOperacao(uid: string | undefined) {
   const [op, setOp] = useState<Operacao | null>(DEMO ? operacaoDemo() : null)
   const [erro, setErro] = useState('')
