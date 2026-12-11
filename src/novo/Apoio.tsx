@@ -7,6 +7,7 @@ import { tocar } from './linha'
 import { useEsc } from './movimento'
 import { mmss, useGravador } from './useGravador'
 import type { PessoaDestino } from './pedidos'
+import { Ajuda } from './AjudaNova'
 
 /*
  * Apoio de outra secretaria. No escopo do dono é o "Acionar Parceira": escolher a secretaria e escrever a demanda.
@@ -194,7 +195,7 @@ export function FolhaApoio({ k, fechar }: { k: K; fechar: () => void }) {
 
         {c.d.apoios.length > 0 && (
           <section className="nv-ap-feitos">
-            <p className="nv-c-rot">Nesta visita <span className="nv-mono">{c.d.apoios.length}</span></p>
+            <p className="nv-c-rot">Nesta visita <span className="nv-mono">{c.d.apoios.length}</span><Ajuda chave="apoio" /></p>
             <ApoiosLista k={k} />
             {!novo && <button type="button" className="nv-ap-novo toque" onClick={() => { tocar(); setNovo(true) }}><Ic n="somar" t={18} w={2.2} />Novo pedido</button>}
           </section>
@@ -203,7 +204,7 @@ export function FolhaApoio({ k, fechar }: { k: K; fechar: () => void }) {
         {novo && (
           <>
             <fieldset className="nv-ap-parte">
-              <legend className="nv-c-rot">Para qual secretaria</legend>
+              <legend className="nv-c-rot">Para qual secretaria{!c.d.apoios.length && <Ajuda chave="apoio" />}</legend>
               <div className="nv-c-parceiras nv-ap-parceiras" role="radiogroup" aria-label="Para qual secretaria">
                 {c.destinos === null && <span className="nv-ap-dica" role="status">Buscando as secretarias…</span>}
                 {c.destinos !== null && !opcoes.length && <span className="nv-ap-dica" role="status">Sem internet para listar as secretarias agora. Tente de novo em instantes.</span>}
