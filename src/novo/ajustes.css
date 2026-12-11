@@ -1,0 +1,253 @@
+/*
+ * Etapa 6 (dono 11/12): Agendar revisita, Ajustes na aba Mais e a aba Pastas da linha 3.
+ * Cada linha com a sua disposição: 1 Claro lista agrupada, 2 Escuro console, 3 Cor do cliente perfil no cabeçalho e blocos.
+ */
+
+/* ---------------------------------------------------------------- Agendar revisita (folha) */
+.nv-ag { --ag: var(--acc); padding-bottom: calc(env(safe-area-inset-bottom) + 22px) }
+.nv-ag3 { --ag: var(--cli) }
+.nv-ag2 { --ag: #8fb8ff }
+.nv-ag-cab { display: flex; align-items: center; gap: 12px }
+.nv-ag-cab h2 { font-size: 19px; line-height: 1.2; font-weight: 750; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.nv-ag-cab small { font-size: 12px; color: var(--mut); text-transform: uppercase; letter-spacing: .06em; font-weight: 600 }
+.nv-ag-ic { width: 44px; height: 44px; flex: none; border-radius: 14px; display: grid; place-items: center; color: var(--ag); background: color-mix(in srgb, var(--ag) 12%, transparent) }
+.nv-ag-x { width: 38px; height: 38px; flex: none; border: 0; border-radius: 50%; background: var(--line2); color: var(--mut); display: grid; place-items: center }
+.nv-ag-motivo { display: inline-flex; align-items: center; gap: 8px; margin: 12px 0 4px; padding: 6px 12px 6px 10px; border-radius: 999px; background: color-mix(in srgb, #f79009 12%, transparent); color: #b54708; font-size: 13px; font-weight: 600 }
+.nv-ag2 .nv-ag-motivo { color: #fbbf24; background: rgba(251,191,36,.12) }
+.nv-ag-motivo i { width: 8px; height: 8px; border-radius: 50%; background: #f79009 }
+.nv-ag-rot { margin: 18px 2px 8px; font-size: 12px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: .07em }
+.nv-ag2 .nv-ag-rot { font-family: var(--mono); letter-spacing: .1em }
+/* trilho de dias: rola de lado, encaixa, a borda some em degradê */
+.nv-ag-dias { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -20px; padding: 4px 20px 6px; -webkit-mask: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 28px), transparent); mask: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 28px), transparent) }
+.nv-ag-dias::-webkit-scrollbar { display: none }
+.nv-ag-dia { flex: none; scroll-snap-align: center; width: 58px; height: 76px; border-radius: 16px; border: 1px solid var(--line); background: var(--surf); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--ink) }
+.nv-ag-dia small { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--mut); font-weight: 600 }
+.nv-ag-dia b { font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.1 }
+.nv-ag-dia.fds { background: var(--line2); border-style: dashed }
+.nv-ag-dia.on { background: var(--ag); border-color: var(--ag); color: #fff; box-shadow: 0 8px 20px color-mix(in srgb, var(--ag) 35%, transparent); transform: translateY(-2px) }
+.nv-ag-dia.on small { color: rgba(255,255,255,.8) }
+.nv-ag2 .nv-ag-dia.on { color: #061630 } .nv-ag2 .nv-ag-dia.on small { color: rgba(6,22,48,.7) }
+.nv-ag-horas { display: flex; flex-wrap: wrap; gap: 8px }
+.nv-ag-hora { height: 42px; min-width: 64px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surf); font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--ink) }
+input.nv-ag-hora { min-width: 112px; outline: 0 }
+.nv-ag-hora.on { border-color: var(--ag); background: color-mix(in srgb, var(--ag) 10%, var(--surf)); color: var(--ag); box-shadow: inset 0 0 0 1px var(--ag) }
+.nv-ag-tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.nv-ag-tipo { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surf); text-align: left; color: var(--ink) }
+.nv-ag-tipo b { font-size: 15px; font-weight: 700 }
+.nv-ag-tipo.on { border-color: var(--ag); box-shadow: inset 0 0 0 1px var(--ag), 0 6px 16px color-mix(in srgb, var(--ag) 14%, transparent) }
+.nv-ag-tipo.on b { color: var(--ag) }
+.nv-ag-choque { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: var(--badbg, #fef3f2); color: var(--bad); font-size: 13px; font-weight: 600; animation: nv-entra .25s var(--suave) both }
+.nv-ag-prim { width: 100%; min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 18px; border: 0; border-radius: 16px; background: var(--ag); color: #fff; font-size: 16px; font-weight: 700; box-shadow: 0 10px 24px color-mix(in srgb, var(--ag) 30%, transparent) }
+.nv-ag2 .nv-ag-prim { color: #061630; box-shadow: 0 0 22px rgba(143,184,255,.35) }
+.nv-ag-vai { margin-top: 20px }
+.nv-ag-vai svg { transition: transform .3s var(--mola) }
+@media (hover: hover) { .nv-ag-vai:hover svg { transform: translateX(3px) } }
+.nv-ag-sec { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--surf); font-size: 15px; font-weight: 650; color: var(--ink) }
+.nv-ag-cancela { display: block; margin: 12px auto 0; padding: 10px 14px; border: 0; background: none; color: var(--mut); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px }
+/* confirmado: selo que se desenha */
+.nv-ag-ok { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 18px 0 2px; animation: nv-entra .3s var(--suave) both }
+.nv-ag-ok > b { font-size: 18px; font-weight: 750; margin-top: 10px; text-wrap: balance }
+.nv-ag-ok > small { font-size: 14px }
+.nv-ag-selo svg { width: 64px; height: 64px }
+.nv-ag-selo circle { fill: color-mix(in srgb, #12b76a 12%, transparent); stroke: #12b76a; stroke-width: 2.5; stroke-dasharray: 151; stroke-dashoffset: 151; animation: nv-ag-traco .5s var(--suave) forwards }
+.nv-ag-selo path { fill: none; stroke: #12b76a; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: nv-ag-traco .35s .35s var(--suave) forwards }
+@keyframes nv-ag-traco { to { stroke-dashoffset: 0 } }
+.nv-ag-acoes { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 18px }
+/* lista da agenda */
+.nv-ag-lista { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px }
+.nv-ag-item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--surf); text-align: left; color: var(--ink) }
+.nv-ag-item > svg { color: var(--mut) }
+.nv-ag-item b { font-size: 15px; font-weight: 650 }
+.nv-ag-data { width: 52px; height: 52px; flex: none; border-radius: 14px; background: color-mix(in srgb, var(--acc) 10%, transparent); color: var(--acc); display: flex; flex-direction: column; align-items: center; justify-content: center }
+.nv-ag-data small { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: inherit; font-weight: 700 }
+.nv-ag-data b { font-size: 15px; font-weight: 750 }
+.nv-ag-vazio { display: flex; gap: 10px; align-items: flex-start; padding: 16px; border-radius: 16px; background: var(--line2); color: var(--mut); font-size: 14px }
+/* Início linha 3: o local regular já agendado */
+.nv-prio-ag { display: inline-flex !important; align-items: center; gap: 4px; color: var(--cli) !important; font-weight: 600 }
+.nv-prio-b.feito { background: color-mix(in srgb, var(--cli) 8%, #fff); color: var(--cli); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cli) 30%, transparent) }
+
+/* ---------------------------------------------------------------- Ajustes · peças comuns */
+.nv-aj { min-height: 100dvh }
+.nv-aj-tela { width: 100%; max-width: 720px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 40px); animation: nv-entra .35s var(--suave) both }
+.nv-aj-av { width: 52px; height: 52px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 18px; font-weight: 750; letter-spacing: .02em; color: #fff; background: conic-gradient(from 210deg, #1F4FD1, #12b76a, #0A2540, #1F4FD1); box-shadow: inset 0 0 0 3px rgba(255,255,255,.35) }
+.nv-aj-ic { width: 36px; height: 36px; flex: none; border-radius: 11px; display: grid; place-items: center; color: #fff; background: #667085 }
+.nv-aj-ic.azul { background: linear-gradient(145deg, #2f6bff, #1F4FD1) } .nv-aj-ic.verde { background: linear-gradient(145deg, #32d583, #079455) }
+.nv-aj-ic.ambar { background: linear-gradient(145deg, #fdb022, #dc6803) } .nv-aj-ic.roxo { background: linear-gradient(145deg, #9e77ed, #6927da) }
+.nv-aj-st { flex: none; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: var(--line2); color: var(--mut) }
+.nv-aj-st.ativos { background: var(--okbg, #ecfdf3); color: var(--ok) }
+.nv-aj-st.bloqueados { background: var(--badbg, #fef3f2); color: var(--bad) }
+.nv-aj-n { flex: none; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; display: grid; place-items: center; background: var(--acc); color: #fff; font-size: 12px; font-weight: 750 }
+.nv-aj-prim { width: 100%; min-height: 52px; margin-top: 16px; border: 0; border-radius: 16px; background: var(--prim); color: var(--prim-tx); font-size: 16px; font-weight: 700 }
+.nv-aj-passos { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 16px; background: var(--line2); font-size: 15px; line-height: 1.45 }
+.nv-aj-passos svg { flex: none; color: var(--acc); margin-top: 2px }
+.nv-aj-campo { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--mut) }
+.nv-aj-campo input { height: 52px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surf); font-size: 16px; color: var(--ink); outline: 0; transition: border-color .2s, box-shadow .2s }
+.nv-aj-campo input:focus { border-color: var(--acc); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 16%, transparent) }
+.nv-aj-rodape { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 18px; font-size: 12px; color: var(--mut) }
+.nv-aj-ponto { width: 8px; height: 8px; border-radius: 50%; background: #12b76a; animation: nv-pulso 2.4s infinite }
+.nv-aj-ponto.fora { background: #f79009; animation: none }
+/* escolha da linha: miniatura da disposição de verdade */
+.nv-aj-linhas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+.nv-aj-linha { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 10px 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--surf); text-align: left; color: var(--ink); min-width: 0 }
+.nv-aj-linha b { font-size: 14px; font-weight: 700; margin-top: 8px }
+.nv-aj-linha small { font-size: 11px; line-height: 1.3 }
+.nv-aj-linha.on { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc), 0 8px 20px color-mix(in srgb, var(--acc) 16%, transparent) }
+.nv-aj-marca { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--acc); color: #fff; transform: scale(0); transition: transform .35s var(--mola) }
+.nv-aj-linha.on .nv-aj-marca { transform: scale(1) }
+.nv-aj-mini { position: relative; width: 100%; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; display: block; border: 1px solid rgba(16,24,40,.08) }
+.nv-aj-mini i { position: absolute; display: block; border-radius: 4px }
+.nv-aj-mini1 { background: #f4f6f9 }
+.nv-aj-mini1 .a { left: 10%; right: 40%; top: 9%; height: 7%; background: #0A2540 }
+.nv-aj-mini1 .b { left: 10%; right: 10%; top: 22%; height: 22%; background: #fff; box-shadow: 0 2px 6px rgba(16,24,40,.08) }
+.nv-aj-mini1 .c { left: 10%; right: 10%; top: 50%; height: 9%; background: #fff }
+.nv-aj-mini1 .d { left: 10%; right: 10%; top: 62%; height: 9%; background: #fff }
+.nv-aj-mini1 .e { left: 10%; right: 10%; bottom: 6%; height: 8%; background: rgba(255,255,255,.9); border-radius: 999px; box-shadow: 0 2px 6px rgba(16,24,40,.1) }
+.nv-aj-mini2 { background: #061630 }
+.nv-aj-mini2 .a { left: 10%; right: 50%; top: 9%; height: 5%; background: #8fb8ff }
+.nv-aj-mini2 .b { left: 10%; width: 37%; top: 20%; height: 24%; background: #0b1f3f; box-shadow: inset 0 -3px 0 #34d399 }
+.nv-aj-mini2 .c { right: 10%; width: 37%; top: 20%; height: 24%; background: #0b1f3f; box-shadow: inset 0 -3px 0 #fb7185 }
+.nv-aj-mini2 .d { left: 10%; right: 10%; top: 50%; height: 2%; background: #1c3560; box-shadow: 0 10px 0 #1c3560, 0 20px 0 #1c3560 }
+.nv-aj-mini2 .e { left: 10%; right: 10%; bottom: 6%; height: 8%; background: rgba(143,184,255,.18) }
+.nv-aj-mini3 { background: #fff }
+.nv-aj-mini3 .a { left: 0; right: 0; top: 0; height: 34%; border-radius: 0 0 10px 10px; background: #103656 }
+.nv-aj-mini3 .b { left: 10%; width: 37%; top: 40%; height: 18%; background: #f2f4f7 }
+.nv-aj-mini3 .c { right: 10%; width: 37%; top: 40%; height: 18%; background: #f2f4f7 }
+.nv-aj-mini3 .d { left: 10%; right: 10%; top: 63%; height: 9%; background: #fff; border: 1px solid #eaecf0; border-left: 3px solid #f04438 }
+.nv-aj-mini3 .e { left: 10%; right: 10%; bottom: 6%; height: 8%; background: #fff; border-radius: 999px; box-shadow: 0 2px 6px rgba(16,24,40,.12) }
+
+/* ---------------------------------------------------------------- Ajustes · Linha 1 · Claro · lista agrupada */
+.nv-aj1-perfil { width: 100%; display: flex; align-items: center; gap: 14px; padding: 16px; border: 0; border-radius: 22px; background: var(--surf); box-shadow: var(--sombra); text-align: left; color: var(--ink) }
+.nv-aj1-perfil b { font-size: 17px; font-weight: 700 }
+.nv-aj1-edit { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; background: var(--line2); color: var(--acc); font-size: 13px; font-weight: 650 }
+.nv-aj1-grupo { margin-top: 24px }
+.nv-aj1-grupo > h2 { margin: 0 4px 10px; font-size: 13px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: .06em }
+.nv-aj1-cartao { border-radius: 20px; background: var(--surf); box-shadow: var(--sombra); overflow: hidden }
+.nv-aj-item { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 10px 14px; border: 0; background: transparent; text-align: left; color: var(--ink); position: relative }
+.nv-aj-item + .nv-aj-item::before { content: ''; position: absolute; top: 0; left: 62px; right: 0; height: 1px; background: var(--line2) }
+.nv-aj-item b { font-size: 15px; font-weight: 650 }
+.nv-aj-item > svg:last-child { color: var(--ph); flex: none }
+@media (hover: hover) { .nv-aj-item:hover:not(:disabled) { background: var(--line2) } }
+.nv-aj1-sair { width: 100%; min-height: 54px; margin-top: 28px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 18px; background: var(--surf); box-shadow: var(--sombra); color: var(--bad); font-size: 15px; font-weight: 700; transition: background-color .25s, color .25s }
+.nv-aj1-sair.armado, .nv-aj3-sair.armado { background: var(--bad); color: #fff; animation: nv-aj-treme .35s }
+@keyframes nv-aj-treme { 25% { transform: translateX(-3px) } 75% { transform: translateX(3px) } }
+
+/* ---------------------------------------------------------------- Ajustes · Linha 2 · Escuro · console do sistema */
+.nv-aj2 .nv-aj-tela { background: radial-gradient(120% 40% at 50% -12%, rgba(143,184,255,.16), transparent 60%) }
+.nv-aj2 .nv-v-redondo { background: rgba(143,184,255,.08); border-color: rgba(143,184,255,.16) }
+.nv-aj2 .nv-p-topo small { color: #8fb8ff; letter-spacing: .1em; font-size: 11px }
+.nv-aj2-op { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(143,184,255,.06), transparent); text-align: left; color: var(--ink) }
+.nv-aj2-op .nv-aj-av { border-radius: 12px; background: #0b1f3f; color: #8fb8ff; box-shadow: inset 0 0 0 1px #1c3560, 0 0 18px rgba(143,184,255,.18); font-family: var(--mono) }
+.nv-aj2-op small.nv-mono { font-size: 10.5px; letter-spacing: .1em; color: #8fb8ff }
+.nv-aj2-op b { font-size: 16px; font-weight: 650 }
+.nv-aj2-acesso { flex: none; font-size: 10.5px; letter-spacing: .08em; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); color: var(--mut) }
+.nv-aj2-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px }
+.nv-aj2-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; min-height: 86px; border-radius: 14px; border: 1px solid var(--line); background: #0b1f3f; color: var(--ink); text-align: left }
+.nv-aj2-tile:disabled { opacity: 1; cursor: default }
+.nv-aj2-tile > span { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; letter-spacing: .12em; color: var(--mut) }
+.nv-aj2-tile b { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; letter-spacing: .06em }
+.nv-aj2-tile b i { width: 7px; height: 7px; border-radius: 50%; background: var(--mut) }
+.nv-aj2-tile.ok b i { background: #34d399; box-shadow: 0 0 10px #34d399 } .nv-aj2-tile.ok { box-shadow: inset 0 -2px 0 rgba(52,211,153,.5) }
+.nv-aj2-tile.warn b i { background: #fbbf24; box-shadow: 0 0 10px #fbbf24 } .nv-aj2-tile.warn { box-shadow: inset 0 -2px 0 rgba(251,191,36,.5) }
+.nv-aj2-tile.bad b i { background: #fb7185; box-shadow: 0 0 10px #fb7185 }
+.nv-aj2-tile.info b i { background: #8fb8ff; box-shadow: 0 0 10px #8fb8ff } .nv-aj2-tile.info { box-shadow: inset 0 -2px 0 rgba(143,184,255,.5) }
+.nv-aj2-prox { display: flex; gap: 10px; margin-top: 8px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line); font-size: 11.5px; letter-spacing: .05em; color: #dbe7ff; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.nv-aj2-prox span { color: #8fb8ff; flex: none }
+.nv-aj2-h { margin: 26px 2px 10px; font-size: 11px; font-weight: 500; letter-spacing: .12em; color: #8fb8ff }
+.nv-aj2-linhas .nv-aj-linha { background: #0b1f3f; border-radius: 14px }
+.nv-aj2-linhas .nv-aj-linha.on { border-color: #8fb8ff; box-shadow: 0 0 0 1px #8fb8ff, 0 0 24px rgba(143,184,255,.25) }
+.nv-aj2-linhas .nv-aj-marca { background: #8fb8ff; color: #061630 }
+.nv-aj2-linhas .nv-aj-mini { border-color: #1c3560 }
+.nv-aj2-linha { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: #0b1f3f; color: var(--ink); text-align: left }
+.nv-aj2-linha > svg:first-child { color: #34d399 } .nv-aj2-linha > svg:last-child { color: var(--mut) }
+.nv-aj2-sair { width: 100%; height: 52px; margin-top: 26px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 14px; border: 1px solid rgba(251,113,133,.4); background: transparent; color: #fb7185; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; transition: background-color .25s, box-shadow .25s }
+.nv-aj2-sair.armado { background: rgba(251,113,133,.14); box-shadow: 0 0 22px rgba(251,113,133,.35) }
+
+/* ---------------------------------------------------------------- Ajustes · Linha 3 · Cor do cliente */
+.nv-aj3-cab { position: relative; overflow: hidden; background: var(--cli); color: #fff; padding: calc(env(safe-area-inset-top) + 16px) 20px 26px; border-radius: 0 0 28px 28px }
+.nv-aj3-cab::before { content: ''; position: absolute; right: -70px; top: -70px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,255,255,.13), transparent) }
+.nv-aj3-cab > * { position: relative; max-width: 720px; margin-left: auto; margin-right: auto }
+.nv-aj3-a { display: flex; align-items: center; gap: 12px }
+.nv-aj3-a small { flex: 1; font-size: 13px; color: rgba(255,255,255,.75) }
+.nv-aj3-on { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; background: rgba(255,255,255,.12); font-size: 12px; font-weight: 600 }
+.nv-aj3-on i { width: 7px; height: 7px; border-radius: 50%; background: #32d583; animation: nv-pulso 2.4s infinite }
+.nv-aj3-on.fora i { background: #fdb022; animation: none }
+.nv-aj3-perfil { width: 100%; display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 0; border: 0; background: none; color: #fff; text-align: left }
+.nv-aj3-perfil .nv-aj-av { width: 64px; height: 64px; font-size: 22px; background: rgba(255,255,255,.14); box-shadow: inset 0 0 0 2px rgba(255,255,255,.3) }
+.nv-aj3-perfil b { font-size: 21px; font-weight: 750; letter-spacing: -.01em }
+.nv-aj3-perfil small { color: rgba(255,255,255,.72); font-size: 13px }
+.nv-aj3-perfil > svg { opacity: .7 }
+.nv-aj3-corpo { max-width: 720px; margin: 0 auto; padding: 18px 20px calc(env(safe-area-inset-bottom) + 40px); animation: nv-entra .35s var(--suave) both }
+.nv-aj3-blocos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: -40px; position: relative }
+.nv-aj3-bloco { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px; min-height: 112px; border-radius: 20px; border: 1px solid var(--line); background: #fff; box-shadow: 0 10px 28px rgba(16,54,86,.1); text-align: left; color: var(--ink) }
+.nv-aj3-bloco b { font-size: 15px; font-weight: 700; margin-top: auto }
+.nv-aj3-bloco small { font-size: 12.5px }
+.nv-aj3-bic { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: color-mix(in srgb, var(--cli) 9%, #fff); color: var(--cli); margin-bottom: 12px; position: relative }
+.nv-aj3-bloco.ok .nv-aj3-bic::after, .nv-aj3-bloco.tem .nv-aj3-bic::after, .nv-aj3-bloco.pede .nv-aj3-bic::after { content: ''; position: absolute; top: -2px; right: -2px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff; background: #12b76a }
+.nv-aj3-bloco.pede .nv-aj3-bic::after { background: #f79009 }
+.nv-aj3-bloco.tem .nv-aj3-bic::after { background: var(--cli) }
+.nv-aj3-prox { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 12px 14px; border: 0; border-radius: 18px; background: color-mix(in srgb, var(--cli) 7%, #fff); color: var(--cli); text-align: left }
+.nv-aj3-prox small { color: color-mix(in srgb, var(--cli) 70%, #fff) }
+.nv-aj3-prox b { font-size: 14px; font-weight: 650; color: var(--ink) }
+.nv-aj3-pdata { width: 38px; height: 38px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--cli); color: #fff }
+.nv-aj3-linhas .nv-aj-linha.on { border-color: var(--cli); box-shadow: inset 0 0 0 1px var(--cli), 0 8px 20px rgba(16,54,86,.14) }
+.nv-aj3-linhas .nv-aj-marca { background: var(--cli) }
+.nv-aj3-sair { width: 100%; min-height: 54px; margin-top: 26px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 18px; border: 1px solid var(--line); background: #fff; color: var(--bad); font-size: 15px; font-weight: 700; transition: background-color .25s, color .25s }
+
+/* ---------------------------------------------------------------- Suporte */
+.nv-sup { display: flex; flex-direction: column; min-height: min(62dvh, 560px) }
+.nv-sup-cab { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line2) }
+.nv-sup-msgs { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 14px 0; overflow-y: auto }
+.nv-sup-vazio { margin: auto 0; padding: 18px; border-radius: 16px; background: var(--line2); color: var(--mut); font-size: 14px; text-align: center }
+.nv-sup-bolha { max-width: 82%; padding: 9px 12px 6px; border-radius: 18px; animation: nv-entra .22s var(--suave) both }
+.nv-sup-bolha p { font-size: 15px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere }
+.nv-sup-bolha time { display: block; text-align: right; font-size: 10.5px; opacity: .6; margin-top: 2px }
+.nv-sup-bolha.eu { align-self: flex-end; background: var(--prim); color: var(--prim-tx); border-bottom-right-radius: 6px }
+.nv-sup-bolha.adm { align-self: flex-start; background: var(--line2); border-bottom-left-radius: 6px }
+.nv-sup-bolha.adm small { display: block; font-weight: 700; color: var(--acc); margin-bottom: 2px }
+.nv-sup-enviar { display: flex; align-items: flex-end; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line2) }
+.nv-sup-enviar textarea { flex: 1; min-height: 48px; max-height: 140px; field-sizing: content; resize: none; padding: 13px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--surf); color: var(--ink); font: inherit; font-size: 16px; outline: 0 }
+.nv-sup-enviar textarea:focus { border-color: var(--acc) }
+.nv-sup-enviar button { width: 48px; height: 48px; flex: none; border: 0; border-radius: 50%; background: var(--prim); color: var(--prim-tx); display: grid; place-items: center }
+.nv-aj3 .nv-sup-bolha.eu, .nv-aj3 .nv-sup-enviar button { background: var(--cli); color: #fff }
+
+/* ---------------------------------------------------------------- Pastas (aba da linha 3) */
+.nv-ps { min-height: 100dvh; padding-bottom: calc(env(safe-area-inset-bottom) + 40px) }
+.nv-ps-cab { position: relative; overflow: hidden; background: var(--cli); color: #fff; padding: calc(env(safe-area-inset-top) + 16px) 20px 22px; border-radius: 0 0 28px 28px }
+.nv-ps-cab::before { content: ''; position: absolute; right: -70px; top: -70px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,255,255,.13), transparent) }
+.nv-ps-cab > * { position: relative; max-width: 1080px; margin-left: auto; margin-right: auto }
+.nv-ps-a { display: flex; align-items: center; gap: 12px }
+.nv-ps-a small { font-size: 13px; color: rgba(255,255,255,.75) }
+.nv-ps-cab h1 { font-size: 28px; font-weight: 750; letter-spacing: -.02em; margin-top: 14px }
+.nv-ps-cab p { margin-top: 4px; font-size: 14px; color: rgba(255,255,255,.8) }
+.nv-ps-cab p b { color: #fda29b; font-size: 15px }
+.nv-ps-corpo { max-width: 1080px; margin: 0 auto; padding: 18px 20px 0; animation: nv-entra .35s var(--suave) both }
+.nv-ps-busca:focus-within { border-color: var(--cli); box-shadow: 0 0 0 4px rgba(16,54,86,.12) }
+.nv-ps-ordem { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px 14px; padding: 0 20px }
+.nv-ps-ordem .nv-p-chip.on { background: var(--cli); border-color: var(--cli); color: #fff }
+.nv-ps-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
+.nv-ps-lista > li { animation: nv-entra .4s var(--suave) both }
+.nv-ps-item { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 14px 14px 16px; border-radius: 20px; border: 1px solid var(--line); background: #fff; text-align: left; color: var(--ink); position: relative; overflow: hidden }
+.nv-ps-item::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0; background: var(--c) }
+@media (hover: hover) { .nv-ps-item:hover { box-shadow: 0 10px 26px rgba(16,54,86,.1); border-color: color-mix(in srgb, var(--c) 35%, var(--line)) } }
+.nv-ps-ic { width: 46px; height: 46px; flex: none; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 12%, #fff); color: var(--c) }
+.nv-ps-t { display: flex; align-items: center; gap: 8px; min-width: 0 }
+.nv-ps-t b { font-size: 16px; font-weight: 750; letter-spacing: .01em }
+.nv-ps-t em { font-style: normal; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #fef3f2; color: #d92d20; white-space: nowrap }
+.nv-ps-nome { font-size: 13px !important; color: var(--ink) !important; opacity: .75 }
+.nv-ps-barra { display: flex; gap: 2px; height: 6px; margin: 8px 0 6px; border-radius: 999px; overflow: hidden; background: var(--line2) }
+.nv-ps-barra i { display: block; min-width: 0; transform-origin: left; animation: nv-p-cresce .7s var(--suave) both }
+.nv-ps-barra i.b { background: #12b76a } .nv-ps-barra i.r { background: #f79009 } .nv-ps-barra i.p { background: #f04438 } .nv-ps-barra i.z { flex: 1; background: transparent }
+.nv-ps-anel { flex: none; color: var(--ink) }
+.nv-ps-arco { animation: nv-traco .9s var(--suave) both }
+@media (min-width: 768px) {
+  .nv-aj-tela { padding-left: 32px; padding-right: 32px }
+  .nv-aj3-cab, .nv-ps-cab { padding-left: 32px; padding-right: 32px }
+  .nv-aj3-corpo, .nv-ps-corpo { padding-left: 32px; padding-right: 32px }
+  .nv-aj3-blocos { grid-template-columns: repeat(4, 1fr) }
+  .nv-ps-lista { grid-template-columns: 1fr 1fr }
+  .nv-ag-dias { margin: 0; padding: 4px 0 6px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-ag-selo circle, .nv-ag-selo path { animation: none; stroke-dashoffset: 0 }
+  .nv-ps-lista > li, .nv-ps-barra i, .nv-ps-arco, .nv-aj1-sair.armado, .nv-aj3-sair.armado { animation: none }
+}

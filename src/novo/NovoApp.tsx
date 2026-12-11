@@ -6,12 +6,15 @@ import { EntradaNova } from './EntradaNova'
 import { InicioNovo } from './InicioNovo'
 import { NovaVistoria } from './NovaVistoria'
 import { Painel, type Foco } from './Painel'
+import { Ajustes } from './Ajustes'
+import { Pastas } from './Pastas'
 import { useLinha } from './linha'
 import { useOperacao, type Pasta, type Rascunho } from './operacao'
 
 /*
  * Rascunho do novo layout (etapa 1: Entrada + Início; etapa 2: tipo de visita, local e chegada; etapa 3: coleta por ambiente). Entrada separada: novo.html.
- * O app de hoje (index.html) não muda. Aqui só se LÊ do banco; nada é gravado no servidor.
+ * O app de hoje (index.html) não muda. Aqui só se LÊ do banco; nada é gravado no servidor (fora do exemplo, só o Suporte
+ * escreve, na mesma conversa com o Time ADM do app de hoje).
  *   novo.html?demo           dados de exemplo, sem conta
  *   novo.html?linha=1|2|3    abre direto numa linha (fica guardada neste aparelho)
  * Convite e primeiro acesso continuam na tela de hoje: o endereço é passado para ela.
@@ -48,7 +51,12 @@ export function NovoApp() {
   const [pasta, setPasta] = useState<Pasta | null>(null)
   const [retomando, setRetomando] = useState<string | undefined>()
   const [painel, setPainel] = useState<Foco | null>(null)
-  const entrarNaPasta = (p: Pasta) => { setRetomando(undefined); setPasta(p) }
+  // etapa 6: Ajustes (aba Mais) e Pastas (aba da linha 3) são telas inteiras, como o Painel
+  const [tela, setTela] = useState<'' | 'ajustes' | 'pastas'>('')
+  // nome editado nos Ajustes: neste rascunho fica neste aparelho (nada é gravado no servidor)
+  const [nomeLocal, setNomeLocal] = useState(() => { try { return localStorage.getItem('nv-nome') || '' } catch { return '' } })
+  const mudarNome = (n: string) => { setNomeLocal(n); try { localStorage.setItem('nv-nome', n) } catch { /* sem armazenamento */ } }
+  const entrarNaPasta = (p: Pasta) => { setRetomando(undefined); setTela(''); setPasta(p) }
   const retomar = (r: Rascunho) => {
     const p = op?.pastas.find((x) => x.orgao === r.orgao)
     if (!p) return
@@ -65,10 +73,12 @@ export function NovoApp() {
       </>
     )
   }
-  if (pasta) return <NovaVistoria key={pasta.orgao} linha={linha} pasta={pasta} uid={DEMO ? undefined : perfil.id} usuario={{ nome: perfil.name || perfil.email, email: perfil.email }} retomar={retomando} sair={() => { setRetomando(undefined); setPasta(null) }} />
-  const usuario = { nome: perfil.name || perfil.email, email: perfil.email }
+  const usuario = { nome: nomeLocal || perfil.name || perfil.email, email: perfil.email }
+  if (pasta) return <NovaVistoria key={pasta.orgao} linha={linha} pasta={pasta} uid={DEMO ? undefined : perfil.id} usuario={usuario} retomar={retomando} sair={() => { setRetomando(undefined); setPasta(null) }} />
   if (painel && op) return <Painel linha={linha} op={op} usuario={usuario} foco={painel} sair={() => setPainel(null)} />
-  return <InicioNovo abrirPainel={setPainel} linha={linha} mudarLinha={mudarLinha} nome={perfil.name} op={op} erro={erroOp} sair={() => void sair()} entrarNaPasta={entrarNaPasta} retomar={retomar} />
+  if (tela === 'ajustes') return <Ajustes linha={linha} mudarLinha={mudarLinha} usuario={usuario} mudarNome={mudarNome} op={op} sair={() => { setTela(''); void sair() }} voltar={() => setTela('')} />
+  if (tela === 'pastas' && op) return <Pastas op={op} entrar={(p) => { setRetomando(undefined); setPasta(p) }} sair={() => setTela('')} />
+  return <InicioNovo abrirPainel={setPainel} abrirAjustes={() => setTela('ajustes')} abrirPastas={() => setTela('pastas')} linha={linha} mudarLinha={mudarLinha} nome={nomeLocal || perfil.name} op={op} erro={erroOp} sair={() => void sair()} entrarNaPasta={entrarNaPasta} retomar={retomar} />
 }
 
 function Abrindo() {
