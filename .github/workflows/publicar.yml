@@ -45,14 +45,14 @@ jobs:
       - run: sleep 15
       - id: deploy
         continue-on-error: true
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
       - if: steps.deploy.outcome == 'failure'
         run: sleep 60
       - id: deploy2
         if: steps.deploy.outcome == 'failure'
         continue-on-error: true
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
       - if: steps.deploy.outcome == 'failure' && steps.deploy2.outcome == 'failure'
         run: sleep 120
       - if: steps.deploy.outcome == 'failure' && steps.deploy2.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
