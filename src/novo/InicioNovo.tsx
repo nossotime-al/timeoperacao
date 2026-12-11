@@ -35,7 +35,7 @@ export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPa
   const online = useOnline()
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), 3200); return () => clearTimeout(t) }, [aviso])
 
-  const pasta = (p: Pasta) => { tocar(); setAviso({ t: `Entrando em ${p.sigla} · ${p.nome}`, d: 'O app assume a cor e só os locais desta pasta' }); entrarNaPasta(p) }
+  const pasta = (p: Pasta) => { tocar(); entrarNaPasta(p) }
   const abrirRascunho = (r: Rascunho) => { tocar(); setFolha(''); retomar(r); setAviso({ t: `Retomando ${r.local}`, d: `${r.feitos} de ${r.total} ambientes feitos` }) }
   const emBreve = (t: string) => { tocar(); setAviso({ t, d: 'Esta tela entra na próxima etapa do rascunho' }) }
   const nRasc = op?.rascunhos.length ?? 0

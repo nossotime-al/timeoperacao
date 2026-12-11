@@ -4,11 +4,12 @@ import { DEMO, aoMudarSessao, carregarPerfil, sair as sairDaConta } from '../lib
 import { traduzirErro } from '../lib/firebase'
 import { EntradaNova } from './EntradaNova'
 import { InicioNovo } from './InicioNovo'
+import { NovaVistoria } from './NovaVistoria'
 import { useLinha } from './linha'
 import { useOperacao, type Pasta, type Rascunho } from './operacao'
 
 /*
- * Rascunho do novo layout (etapa 1: Entrada + Início). Entrada separada: novo.html.
+ * Rascunho do novo layout (etapa 1: Entrada + Início; etapa 2: tipo de visita, local e chegada). Entrada separada: novo.html.
  * O app de hoje (index.html) não muda. Aqui só se LÊ do banco; nada é gravado no servidor.
  *   novo.html?demo           dados de exemplo, sem conta
  *   novo.html?linha=1|2|3    abre direto numa linha (fica guardada neste aparelho)
@@ -42,8 +43,9 @@ export function NovoApp() {
     if (DEMO) { setPerfil(null); return }
     await sairDaConta().catch(() => undefined)
   }
-  // a próxima etapa abre a pasta e o rascunho; nesta etapa o Início mostra o aviso
-  const entrarNaPasta = (_p: Pasta) => undefined
+  // etapa 2: tocar numa pasta abre a nova vistoria nela; retomar o rascunho é da etapa 3 (o Início mostra o aviso)
+  const [pasta, setPasta] = useState<Pasta | null>(null)
+  const entrarNaPasta = (p: Pasta) => setPasta(p)
   const retomar = (_r: Rascunho) => undefined
 
   if (carregando || sessao === null) return <Abrindo />
@@ -56,6 +58,7 @@ export function NovoApp() {
       </>
     )
   }
+  if (pasta) return <NovaVistoria key={pasta.orgao} linha={linha} pasta={pasta} uid={DEMO ? undefined : perfil.id} sair={() => setPasta(null)} />
   return <InicioNovo linha={linha} mudarLinha={mudarLinha} nome={perfil.name} op={op} erro={erroOp} sair={() => void sair()} entrarNaPasta={entrarNaPasta} retomar={retomar} />
 }
 
