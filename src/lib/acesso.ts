@@ -2,7 +2,7 @@ import { get, ref, set, update, serverTimestamp } from 'firebase/database'
 import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile, type MultiFactorResolver } from 'firebase/auth'
 import { comTrava } from './trava'
 import { pedeSegundaEtapa, resolvedorDe } from './duasEtapas'
-import { auth, caminho, db, limpo, no, resumo, ORGAO } from './firebase'
+import { auth, db, limpo, no, resumo, ORGAO } from './firebase'
 import { papelDosModulos, type EscopoTela, type Modulos, type Papel, type TelaInspecao, type Unidade } from './modelo'
 import escolasSemed from '../data/escolas-semed.json'
 
@@ -18,6 +18,12 @@ export type Convite = {
   tela_inspecao?: TelaInspecao
   /** B3-04: formulários liberados no convite (Time ADM) */
   formularios?: Record<string, boolean>
+  /** Modelo novo: tipos de visita liberados nesta secretaria. */
+  vistorias?: Record<string, boolean>
+  /** Modelo novo: o mesmo convite vale em várias secretarias (o mesmo código gravado em cada uma). */
+  secretarias?: Record<string, boolean>
+  principal?: string
+  nomes?: Record<string, string>
 }
 
 const tokenAleatorio = () => {
@@ -67,20 +73,31 @@ export async function lerConvite(token: string): Promise<(Convite & { token: str
 export async function aceitarConvite(token: string, nome: string, email: string, senha: string) {
   const c = await lerConvite(token)
   if (!conviteValido(c)) throw new Error('Este convite não vale mais (já foi usado, venceu ou foi revogado). Peça um novo ao ADM.')
+  // convite de várias secretarias: o mesmo código está em cada uma; a pessoa entra em todas as que ainda valem
+  const outras = Object.keys(c!.secretarias ?? {}).filter((o) => c!.secretarias![o] && o !== ORGAO && /^[a-z0-9-]{3,40}$/.test(o))
+  const validas = (await Promise.all(outras.map(async (o) => {
+    const s = await get(ref(db, `orgaos/${o}/convites/${c!.hash}`)).catch(() => null)
+    const x = (s?.val() ?? null) as Convite | null
+    return conviteValido(x) ? { o, x: { ...x!, hash: c!.hash } } : null
+  }))).filter(Boolean) as { o: string; x: Convite }[]
+  const todas = [{ o: ORGAO, x: c! as Convite }, ...validas]
+  const outros = todas.length > 1 ? Object.fromEntries(todas.map(({ o }) => [o, c!.nomes?.[o] || o])) : undefined
   const cred = await createUserWithEmailAndPassword(auth, email.trim(), senha)
   await updateProfile(cred.user, { displayName: nome.trim() }).catch(() => undefined)
   const uid = cred.user.uid
-  try {
-    await update(ref(db), {
-      [caminho('usuarios', uid)]: {
-        nome: nome.trim(), email: cred.user.email, role: c!.role, escopo_tela: c!.escopo_tela, unidade_id: null, ...(c!.modulos ? { modulos: c!.modulos } : {}), ...(c!.tela_inspecao ? { tela_inspecao: c!.tela_inspecao } : {}), ...(c!.formularios ? { formularios: c!.formularios } : {}),
-        ativo: true, criado_em: serverTimestamp(), convite: c!.hash,
-      },
-      [`usuarios_orgao/${uid}`]: ORGAO,
-      [caminho('convites', c!.hash, 'usado')]: true,
-      [caminho('convites', c!.hash, 'usado_por')]: uid,
-      [caminho('convites', c!.hash, 'usado_em')]: serverTimestamp(),
+  const mud: Record<string, unknown> = { [`usuarios_orgao/${uid}`]: ORGAO }
+  for (const { o, x } of todas) {
+    mud[`orgaos/${o}/usuarios/${uid}`] = limpo({
+      nome: nome.trim(), email: cred.user.email, role: x.role, escopo_tela: x.escopo_tela, unidade_id: null, ...(x.modulos ? { modulos: x.modulos } : {}), ...(x.tela_inspecao ? { tela_inspecao: x.tela_inspecao } : {}), ...(x.formularios ? { formularios: x.formularios } : {}),
+      ...(x.vistorias ? { vistorias: x.vistorias } : {}), ...(outros ? { outros_orgaos: outros } : {}),
+      ativo: true, convite: x.hash, criado_em: serverTimestamp(),
     })
+    mud[`orgaos/${o}/convites/${x.hash}/usado`] = true
+    mud[`orgaos/${o}/convites/${x.hash}/usado_por`] = uid
+    mud[`orgaos/${o}/convites/${x.hash}/usado_em`] = serverTimestamp()
+  }
+  try {
+    await update(ref(db), mud)
   } catch (e) {
     // não deixa conta solta sem perfil
     await cred.user.delete().catch(() => undefined)

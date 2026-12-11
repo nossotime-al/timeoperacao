@@ -7,5 +7,7 @@ const VERSAO = new Date().toISOString()
 export default defineConfig({
   base: './',
   define: { __VERSAO__: JSON.stringify(VERSAO) },
+  // index.html é o Time em Campo nos três modelos; convite.html cria a conta pelo convite; novo.html só leva ao index (endereço antigo da prévia).
+  build: { rollupOptions: { input: { main: 'index.html', convite: 'convite.html', novo: 'novo.html' } } },
   plugins: [seguranca(), { name: 'versao', generateBundle() { this.emitFile({ type: 'asset', fileName: 'versao.json', source: JSON.stringify({ v: VERSAO }) }) } }],
 })

@@ -1,0 +1,145 @@
+/*
+ * Proposta 2 · Cockpit (linha 2), aprovada pelo dono em 11/12 com as cores de hoje da linha 2.
+ * Painel de comando: grade ao fundo, medidor, painéis com cantos marcados e barra de comando. Vale só dentro de .ck.
+ */
+.ck {
+  --ck-bg: #061630; --s1: #0b1f3f; --s2: #12294f; --ck-line: rgba(140,170,255,.10); --ck-line2: rgba(140,170,255,.18);
+  --ck-ink: #f5f8ff; --ck-mut: #8ea3c4; --ck-mut2: #5b6b85; --cy: #8fb8ff; --lime: #f5f8ff; --ok: #34d399; --warn: #fbbf24; --bad: #fb7185; --nada: #5b6b85;
+  background: var(--ck-bg); color: var(--ck-ink); min-height: 100dvh; position: relative; overflow-x: clip;
+}
+.ck-tela { padding: calc(env(safe-area-inset-top) + 14px) 18px 24px }
+.ck-grade { position: absolute; inset: 0; pointer-events: none; opacity: .55; background-size: 26px 26px;
+  background-image: linear-gradient(var(--ck-line) 1px, transparent 1px), linear-gradient(90deg, var(--ck-line) 1px, transparent 1px);
+  -webkit-mask-image: radial-gradient(120% 60% at 50% 0%, #000 10%, transparent 70%); mask-image: radial-gradient(120% 60% at 50% 0%, #000 10%, transparent 70%) }
+.ck-brilho { position: absolute; left: 50%; top: -160px; width: 520px; height: 340px; transform: translateX(-50%); pointer-events: none; background: radial-gradient(closest-side, rgba(143,184,255,.18), transparent) }
+
+.ck-topo { position: relative; display: flex; align-items: center; gap: 10px }
+.ck-logo { width: 38px; height: 38px; border-radius: 11px; flex: none; box-shadow: 0 0 0 1px var(--ck-line2) }
+.ck-topo > .nv-cresce > b { font-size: 15px }
+.ck-hud { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; color: var(--ck-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ck-hud b { color: var(--ck-ink); font-weight: 500 }
+.ck-led { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--cy); box-shadow: 0 0 8px var(--cy) }
+.ck-led.lime { background: var(--lime); box-shadow: 0 0 8px var(--lime) }
+.ck-led.bad { background: var(--bad); box-shadow: 0 0 8px var(--bad); animation: ck-pisca 1.6s ease-in-out infinite }
+.ck-led.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn) }
+.ck-led.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok) }
+@keyframes ck-pisca { 50% { opacity: .35 } }
+.ck-lbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ck-mut) }
+.ck .ck-ibt { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--ck-line2); background: var(--s1); color: var(--ck-ink); box-shadow: none }
+.ck .nv-rasc-n { top: -6px; right: -6px; background: var(--lime); color: #061630; font: 700 10.5px var(--mono); border: 0; box-shadow: 0 0 10px rgba(245,248,255,.5) }
+
+.ck-grid { position: relative; display: flex; flex-direction: column }
+.ck-col { min-width: 0 }
+.ck-pn { position: relative; border: 1px solid var(--ck-line2); border-radius: 18px; background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01)) }
+.ck-pn.glow { border-color: rgba(143,184,255,.35); box-shadow: 0 0 0 1px rgba(143,184,255,.06), 0 0 40px -10px rgba(143,184,255,.35), inset 0 1px 0 rgba(255,255,255,.06) }
+.cant::before, .cant::after { content: ''; position: absolute; width: 10px; height: 10px; border: 1.5px solid var(--cy) }
+.cant::before { left: -1px; top: -1px; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0 }
+.cant::after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; border-radius: 0 0 6px 0 }
+
+.ck-hero { margin-top: 16px; padding: 14px 16px 10px; display: flex; align-items: center; gap: 6px; animation: nv-entra .5s var(--suave) both }
+.ck-gauge { position: relative; width: 176px; height: 176px; margin-left: -8px; flex: none }
+.ck-medidor { display: block }
+.ck-arco { animation: ck-arco 1.2s .15s var(--suave) both }
+@keyframes ck-arco { from { stroke-dasharray: 0 999 } to { stroke-dasharray: 999 0 } }
+.ck-gauge-tx { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px }
+.ck-gauge-tx > b { font-size: 46px; font-weight: 600; letter-spacing: -.05em; line-height: 1.05 }
+.ck-gauge-tx > b small { font-size: 20px; color: var(--ck-mut) }
+.ck-gauge-tx .ck-lbl { font-size: 9px }
+.ck-gauge-tx .ck-tag { height: 20px; font-size: 10px; margin-top: 4px }
+.ck-kpis { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px }
+.ck-kpi { border-left: 2px solid var(--ck-ink); padding-left: 10px }
+.ck-kpi .ck-lbl { font-size: 9.5px }
+.ck-kpi b { display: block; font-size: 26px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums }
+.ck-kpi.bad { border-color: var(--bad) } .ck-kpi.bad b { color: var(--bad) }
+.ck-kpi.warn { border-color: var(--warn) } .ck-kpi.warn b { color: var(--warn) }
+.ck-tag { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 7px; flex: none; white-space: nowrap; font: 600 11px var(--mono); letter-spacing: .02em; border: 1px solid var(--ck-line2); color: var(--ck-mut) }
+.ck-tag.ok { color: var(--ok); border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.07) }
+.ck-tag.bad { color: var(--bad); border-color: rgba(251,113,133,.4); background: rgba(251,113,133,.08) }
+.ck-tag.warn { color: var(--warn); border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.07) }
+
+.ck-rasc { margin-top: 10px; padding: 12px 12px 12px 14px; display: flex; align-items: center; gap: 12px; animation: nv-entra .5s .1s var(--suave) both }
+.ck-rasc > .nv-cresce > b { font-size: 14.5px; margin-top: 4px }
+.ck-rasc .ck-med { margin-top: 8px }
+.ck-med { display: flex; gap: 2px; height: 10px }
+.ck-med i { flex: 1; border-radius: 1.5px; background: rgba(140,170,255,.12); animation: nv-some .3s both }
+.ck-bt { height: 56px; width: 100%; border: 0; border-radius: 14px; position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap;
+  font-size: 15.5px; font-weight: 600; color: #061630; background: linear-gradient(180deg, #b3cfff, #6f9ff0); box-shadow: 0 0 0 1px rgba(143,184,255,.5), 0 10px 30px -8px rgba(143,184,255,.55), inset 0 1px 0 rgba(255,255,255,.5) }
+.ck-bt.lime { background: linear-gradient(180deg, #ffffff, #dbe6ff); box-shadow: 0 0 0 1px rgba(245,248,255,.5), 0 10px 30px -8px rgba(245,248,255,.5), inset 0 1px 0 rgba(255,255,255,.5) }
+.ck-rasc .ck-bt { width: auto; height: 48px; padding: 0 14px; font-size: 14px; flex: none }
+.ck-bt.bad { background: rgba(251,113,133,.06); color: var(--bad); box-shadow: inset 0 0 0 1px rgba(251,113,133,.4) }
+.ck-bt:focus-visible { outline: 2px solid var(--cy); outline-offset: 3px }
+.ck-k { position: absolute; right: 10px; height: 26px; padding: 0 8px; border-radius: 7px; background: rgba(6,22,48,.14); font: 600 11px var(--mono); display: grid; place-items: center }
+
+.ck-sec { display: flex; align-items: center; gap: 10px; margin: 20px 0 10px }
+.ck-sec .ck-lbl { flex: 1 }
+.ck-matriz { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
+.ck-pasta { --t: var(--ok); border: 1px solid color-mix(in srgb, var(--t) 22%, transparent); border-radius: 14px; padding: 11px 11px 10px; text-align: left; color: var(--ck-ink); display: flex; flex-direction: column; min-width: 0;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--t) 10%, transparent), transparent 70%); animation: nv-entra .45s var(--suave) both }
+.ck-pasta.warn { --t: var(--warn); background: linear-gradient(160deg, color-mix(in srgb, var(--t) 14%, transparent), transparent 70%) }
+.ck-pasta.bad { --t: var(--bad); border-color: color-mix(in srgb, var(--t) 40%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--t) 14%, transparent), transparent 70%) }
+.ck-pasta.nada { --t: var(--ck-mut2) }
+.ck-pasta:focus-visible { outline: 2px solid var(--cy); outline-offset: 2px }
+.ck-pasta-a { display: flex; align-items: center; gap: 6px }
+.ck-pasta-ic { color: color-mix(in srgb, var(--c) 60%, #c8d6ee); display: grid }
+.ck-pasta-a b { flex: 1; font-size: 11.5px; font-weight: 600 }
+.ck-pasta-n { margin: 6px 0 6px; font-weight: 700; font-size: 24px; font-weight: 600; letter-spacing: -.04em; color: var(--t) }
+.ck-pasta-n small { font-size: 12px; color: var(--ck-mut) }
+.ck-pasta > small { display: block; margin-top: 6px; font-size: 10px; color: var(--ck-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ck-bar { height: 4px; border-radius: 2px; background: rgba(140,170,255,.12) }
+.ck-row2 { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--ck-line) }
+.ck-row2 .nv-cresce > b { font-size: 13.5px; font-weight: 600 }
+.ck-row2 small { font-size: 11.5px; color: var(--ck-mut) }
+.ck-num { width: 18px; font-size: 13px }
+.ck-num.ok { color: var(--ok) }
+
+/* barra de comando: o item ativo acende uma linha azul no topo */
+.ck-cmd { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; display: flex; padding: 0 10px calc(env(safe-area-inset-bottom) + 12px); height: calc(env(safe-area-inset-bottom) + 84px);
+  background: rgba(6,22,48,.86); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top: 1px solid var(--ck-line2) }
+.ck-cmd .nv-aba { position: relative; justify-content: center; gap: 5px; color: var(--ck-mut2); font: 500 10.5px var(--mono); letter-spacing: .06em; text-transform: uppercase }
+.ck-cmd .nv-aba[aria-current="page"] { color: var(--cy); font-weight: 500 }
+.ck-cmd .nv-aba[aria-current="page"]::before { content: ''; position: absolute; top: 0; width: 44px; height: 2px; border-radius: 2px; background: var(--cy); box-shadow: 0 0 12px 2px rgba(143,184,255,.6) }
+.ck-cmd .nv-aba[aria-current="page"]::after { content: ''; position: absolute; top: 2px; width: 70px; height: 46px; pointer-events: none; background: radial-gradient(closest-side, rgba(143,184,255,.16), transparent) }
+.ck-cmd .nv-aba:focus-visible { outline: 1px solid var(--cy); outline-offset: -4px; border-radius: 10px }
+
+/* gavetas da direita: rascunhos e mais */
+.ck-veu { position: fixed; inset: 0; z-index: 20; display: flex; justify-content: flex-end; background: rgba(0,0,0,.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: nv-some .25s both }
+.ck-folha { width: min(340px, calc(100% - 44px)); height: 100%; overflow-y: auto; display: flex; flex-direction: column; background: #0a1c3c; color: var(--ck-ink); border-left: 1px solid var(--ck-line2);
+  padding: calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 22px); box-shadow: -30px 0 60px rgba(0,0,0,.6); animation: ck-gaveta .38s var(--suave) both }
+@keyframes ck-gaveta { from { transform: translateX(100%) } to { transform: none } }
+.ck-gav-cab { display: flex; align-items: center; gap: 12px }
+.ck-gav-cab .nv-cresce > b { font-size: 22px; letter-spacing: -.03em; margin-top: 2px }
+.ck-gav-cab .ck-logo { width: 46px; height: 46px; border-radius: 14px }
+.ck-folha:has(.ck-mais-t) .ck-gav-cab .nv-cresce > b { font-size: 16px }
+.ck-volta { width: 40px; height: 40px; flex: none; border: 1px solid var(--ck-line2); border-radius: 12px; background: transparent; color: var(--ck-ink); display: grid; place-items: center }
+.ck-aviso { display: flex; align-items: center; gap: 8px; margin: 14px 0 18px; padding: 10px 12px; border-radius: 12px; border: 1px dashed rgba(143,184,255,.3); color: var(--cy); font: 11px/1.5 var(--mono); letter-spacing: .02em }
+.ck-aviso svg { flex: none }
+.ck-rasc-card { padding: 16px; display: flex; flex-direction: column; gap: 8px }
+.ck-rasc-card + .ck-rasc-card { margin-top: 10px }
+.ck-rasc-card > b { font-size: 16px; line-height: 1.3 }
+.ck-rasc-n { font-size: 11px; color: var(--ck-mut); letter-spacing: .08em }
+.ck-rasc-card .ck-bt { margin-top: 10px }
+.ck-mais-t { margin: 26px 0 10px }
+.ck-linhas { display: flex; flex-direction: column; gap: 8px }
+.ck-linha { padding: 10px; display: flex; align-items: center; gap: 12px; border-radius: 14px; text-align: left; color: var(--ck-ink) }
+.ck-linha .nv-cresce > b { font-size: 14.5px } .ck-linha small { font-size: 11px; color: var(--ck-mut) }
+.ck-mini { width: 54px; height: 54px; flex: none; border-radius: 11px; border: 1px solid var(--ck-line2); position: relative; overflow: hidden }
+.ck-mini i:nth-child(1) { left: 8px; top: 10px; width: 24px; height: 5px; border-radius: 3px }
+.ck-mini i:nth-child(2) { left: 8px; right: 8px; top: 22px; height: 9px; border-radius: 3px }
+.ck-mini i:nth-child(3) { left: 8px; right: 8px; top: 35px; height: 9px; border-radius: 3px }
+.ck-mini i:nth-child(4) { display: none }
+.ck-radio { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 1.5px solid var(--ck-line2); display: grid; place-items: center }
+.ck-linha[aria-checked="true"] .ck-radio { border-color: var(--cy); box-shadow: 0 0 12px -2px var(--cy) }
+.ck-linha[aria-checked="true"] .ck-radio::after { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--cy) }
+.ck-gav-pe { margin-top: auto; padding-top: 24px }
+.ck-gav-pe .ck-hud { justify-content: center; margin-top: 10px; letter-spacing: .02em }
+
+@media (min-width: 768px) {
+  .ck-tela { padding: calc(env(safe-area-inset-top) + 24px) 32px 24px }
+  .ck-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: start }
+  .ck-grid > .ck-col:last-child > .ck-sec:first-child { margin-top: 16px }
+  .ck-cmd { left: 50%; right: auto; transform: translateX(-50%); width: 480px; bottom: calc(env(safe-area-inset-bottom) + 14px); height: 70px; padding: 0 10px; border: 1px solid var(--ck-line2); border-radius: 18px; box-shadow: 0 20px 40px -14px rgba(0,0,0,.6) }
+  .ck-folha { width: 380px }
+}
+.ck .nv-mono { letter-spacing: -.01em }
+.ck .ck-hud, .ck .ck-lbl { letter-spacing: .08em }
+.ck .ck-lbl { letter-spacing: .14em }

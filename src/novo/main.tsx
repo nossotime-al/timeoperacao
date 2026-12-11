@@ -1,0 +1,35 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { NovoApp } from './NovoApp'
+import { registrarAplicativo } from '../lib/pwa'
+import { vigiarAtualizacoes } from '../lib/atualizar'
+import { auth, db, ORGAO } from '../lib/firebase'
+import { ligarSentinela } from '../lib/sentinela'
+import { sairPorInatividade } from '../lib/inatividade'
+import { entrarComPasse } from '../lib/passe'
+import { Protecao } from '../Protecao'
+import './novo.css'
+import './vistoria.css'
+import './coleta.css'
+import './aurora.css'
+import './cockpit.css'
+import './marca.css'
+import './pasta.css'
+import './paineln.css'
+import './colecn.css'
+import './notarel.css'
+import './fabnova.css'
+import './relatorio.css'
+import './painel.css'
+import './ajnovo.css'
+
+// O Time em Campo nos três modelos (Aurora, Cockpit e Marca). Só o CSS novo entra aqui.
+// Mesma proteção do app de antes: sentinela de erros, entrada pelo passe do Nosso Time, saída por inatividade e atualização sozinha.
+ligarSentinela({ app: 'OP', db, auth, org: () => ORGAO })
+registrarAplicativo()
+void entrarComPasse()
+// enquanto uma coleta está aberta (body data-ocupado), não sai nem recarrega sozinho
+const ocupado = () => document.body.dataset.ocupado === 'sim'
+sairPorInatividade(auth, 8, false, ocupado)
+vigiarAtualizacoes(ocupado)
+createRoot(document.getElementById('root')!).render(<StrictMode><Protecao><NovoApp /></Protecao></StrictMode>)
