@@ -286,6 +286,8 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
   })
   const mudarFicha = (id: string, v: string | number) => mudar((x) => ({ ...x, ficha: { ...x.ficha, [id]: v } }))
   const pedirApoio = (n: NovoApoio) => mudar((x) => ({ ...x, apoios: [...x.apoios, { ...n, texto: n.texto.trim(), onde: n.onde || undefined, pessoa: n.pessoa?.trim() || undefined, id: novoId(), em: agora() }] }))
+  // pedidos que estão saindo agora (para não tirar no meio do envio)
+  const enviando = useRef(new Set<string>())
   /**
    * Tira o pedido da visita. Já enviado: cancela lá enquanto ninguém aceitou. Aceito ou recusado lá, o pedido fica
    * (a outra secretaria já respondeu) e devolve o motivo para o aviso.
@@ -293,6 +295,7 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
   async function tirarApoio(id: string): Promise<string | null> {
     const a = dRef.current.apoios.find((x) => x.id === id)
     if (!a) return null
+    if (enviando.current.has(id)) return `O pedido para ${a.para} está saindo agora. Tente tirar de novo em instantes.`
     if (a.enviado && (a.recebido || a.recusado) && !DEMO) return a.recusado ? `A ${a.para} já respondeu a este pedido; ele fica no relatório.` : `A ${a.para} já aceitou este pedido; ele segue lá.`
     if (a.enviado && !(await cancelarPedido(a, inst.current))) return `Não deu para cancelar agora: a ${a.para} pode ter respondido. Tente de novo em instantes.`
     if (a.audio) { const u = urls.current.get(a.audio.id); if (u) { URL.revokeObjectURL(u); urls.current.delete(a.audio.id) } }
@@ -313,7 +316,6 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
     return () => { vivo = false }
   }, [pasta.orgao])
   // Cada pedido sai assim que é feito; sem internet, sai quando ela voltar. O banco recusar fica avisado uma vez.
-  const enviando = useRef(new Set<string>())
   const avisouRecusa = useRef(false)
   async function enviarPendentes() {
     const x = dRef.current
