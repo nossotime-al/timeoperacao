@@ -23,6 +23,7 @@ import './relatorio.css'
 import './painel.css'
 import './ajnovo.css'
 import './atualizar.css'
+import './agrupar.css'
 import './ajudanova.css'
 
 // O Time em Campo nos três modelos (Aurora, Cockpit e Marca). Só o CSS novo entra aqui.

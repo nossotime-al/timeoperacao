@@ -176,7 +176,7 @@ export const AJUDA = {
   },
   historico: {
     t: 'Histórico',
-    p: 'Todas as visitas, da mais nova para a mais antiga. Busque por local, número, nota ou vistoriador, ou filtre pela nota. Toque numa visita para ver e baixar o relatório.',
+    p: 'As vistorias prontas, agrupadas por secretaria, assunto (o tipo de visita) e unidade. Toque num grupo para descer um nível; a trilha no alto leva de volta. Em "Por data" ficam todas, da mais nova para a mais antiga. Busque por local, número, nota ou vistoriador, ou filtre pela nota. Toque numa visita para ver e baixar o relatório.',
   },
   boletim: {
     t: 'Boletim',
