@@ -3,6 +3,11 @@ name: Publicar interface
 
 on:
   workflow_dispatch:
+    inputs:
+      versao:
+        description: 'Commit a publicar (vazio = o mais novo). A Guarda da publicação usa para voltar atrás sozinha.'
+        required: false
+        default: ''
   push:
     branches: [main]
     paths: ["src/**", "public/**", "index.html", "package.json", "package-lock.json", "vite.config.ts", "tsconfig.json", "modelo.config.json", "scripts/aplicar_config.py", ".github/workflows/publicar.yml"]
@@ -24,6 +29,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.versao || github.sha }}" }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - name: Aplicar a identidade (nomes, cores)

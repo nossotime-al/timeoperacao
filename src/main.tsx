@@ -6,7 +6,9 @@ import { aplicarTema } from './Aparencia'
 import { vigiarAtualizacoes } from './lib/atualizar'
 import { enviandoAgora } from './lib/drive'
 import { fotosSoNaMemoria } from './lib/armazenamento'
-import { auth } from './lib/firebase'
+import { auth, db, ORGAO } from './lib/firebase'
+import { ligarSentinela } from './lib/sentinela'
+import { Protecao } from './Protecao'
 import { sairPorInatividade } from './lib/inatividade'
 import { entrarComPasse } from './lib/passe'
 import './estilo.css'
@@ -17,10 +19,11 @@ import './foco.css'
 import './insp-nova.css'
 import './estilos.css'
 
+ligarSentinela({ app: 'OP', db, auth, org: () => ORGAO })
 registrarAplicativo()
 aplicarTema()
 void entrarComPasse()
 sairPorInatividade(auth, 8, false, () => document.querySelector('[data-pendente="sim"]') !== null || enviandoAgora() || fotosSoNaMemoria())
 // só recarrega sozinho se não houver vistoria com alteração ainda não salva
 vigiarAtualizacoes(() => document.querySelector('[data-pendente="sim"]') !== null || enviandoAgora() || fotosSoNaMemoria() || document.body.dataset.ocupado === 'sim')
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><Protecao><App /></Protecao></StrictMode>)
