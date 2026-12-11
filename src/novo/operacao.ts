@@ -127,7 +127,7 @@ export function operacaoDemo(): Operacao {
 }
 
 // ---------------------------------------------------------------- dados de verdade (só leitura)
-async function lerOrgao(orgao: string) {
+export async function lerOrgao(orgao: string) {
   const ler = <T,>(no: string) => comTempo(get(ref(db, `orgaos/${orgao}/${no}`)), 15000).then((s) => lista<T>(s.val())).catch(() => [] as T[])
   const [vistorias, unidades] = await Promise.all([ler<Vistoria>('inspecoes'), ler<Unidade>('unidades')])
   return { vistorias: vistorias.map((v) => ({ ...v, rooms: lista<Vistoria['rooms'][number]>(v.rooms) })), unidades: unidades.filter((u) => !u.arquivada) }
