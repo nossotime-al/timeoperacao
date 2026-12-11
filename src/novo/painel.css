@@ -299,3 +299,53 @@
   .nv-p1-barra { left: auto; right: 32px; bottom: 24px; width: 380px; padding: 0; background: none }
 }
 @media (prefers-reduced-motion: reduce) { .nv-p *, .nv-p { animation: none !important; transition: none !important } }
+
+/* ---------------------------------------------------------------- abas da pasta, antes da vistoria (dono 11/12) */
+.nv-ab { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 14px 0 6px; padding: 4px; border-radius: 16px; background: var(--line2); isolation: isolate }
+.nv-ab-marca { position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 12px; background: var(--surf); box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 12px rgba(16,24,40,.08); transition: transform .38s var(--mola) }
+.nv-ab[data-aba="ranking"] .nv-ab-marca { transform: translateX(100%) }
+.nv-ab-b { position: relative; height: 44px; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 14px; font-weight: 650; color: var(--mut); border-radius: 12px; transition: color .25s; white-space: nowrap; min-width: 0 }
+.nv-ab-b > span { overflow: hidden; text-overflow: ellipsis }
+.nv-ab-b.on { color: var(--ink) }
+.nv-ab-b:active { transform: scale(.97) }
+.nv-ab-alerta { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; background: #f04438; color: #fff; font-size: 11px; font-weight: 750; box-shadow: 0 0 0 3px color-mix(in srgb, #f04438 18%, transparent); animation: nv-ab-pulso 2.4s ease-in-out 3 }
+@keyframes nv-ab-pulso { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, #f04438 8%, transparent) } }
+/* 2 Escuro: trilho mono com a linha acesa embaixo */
+.nv-ab2 { background: transparent; padding: 0; border-radius: 0; border-bottom: 1px solid var(--line); margin-top: 16px }
+.nv-ab2 .nv-ab-marca { top: auto; bottom: -1px; left: 0; width: 50%; height: 2px; border-radius: 2px; background: var(--c, #8fb8ff); box-shadow: 0 0 14px var(--c, #8fb8ff) }
+.nv-ab2 .nv-ab-b { height: 46px; border-radius: 0; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase }
+.nv-ab2 .nv-ab-b.on { color: #f5f8ff }
+.nv-ab2 .nv-ab-alerta { background: #fb7185; color: #061630; box-shadow: 0 0 10px rgba(251,113,133,.5) }
+/* 3 Cor do cliente: cápsula branca flutuando na borda do cabeçalho */
+.nv-ab3 { margin: -24px 8px 8px; z-index: 2; background: var(--surf); border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(16,54,86,.16) }
+.nv-ab3 .nv-ab-marca { background: var(--cli); box-shadow: 0 4px 12px color-mix(in srgb, var(--cli) 40%, transparent) }
+.nv-ab3 .nv-ab-b.on { color: #fff }
+@media (hover: hover) { .nv-ab-b:not(.on):hover { color: var(--ink) } .nv-ab3 .nv-ab-b:not(.on):hover { color: var(--cli) } }
+
+/* aba Ranking e histórico dentro da pasta: o cabeçalho é o da pasta */
+.nv-vr { min-height: 100dvh }
+.nv-vr .nv-v1, .nv-vr .nv-v2, .nv-vr .nv-v3 { background: none; padding: 0; min-height: 0 }
+.nv-vr .nv-v1, .nv-vr .nv-v2 { margin-bottom: 14px }
+.nv-vr .nv-p.fixo { padding-top: calc(env(safe-area-inset-top) + 12px) }
+.nv-vr .nv-p2.fixo { background: radial-gradient(120% 40% at 50% -10%, color-mix(in srgb, var(--c) 22%, transparent), transparent 60%) }
+.nv-vr .nv-p3.fixo { padding-top: 0 }
+.nv-vr .nv-v3-topo { margin: 0; border-radius: 0 0 28px 28px }
+.nv-vr .nv-v3 > .nv-ab3 { margin-left: 20px; margin-right: 20px }
+.nv-p3-cab.fixo { margin: 8px 20px 0; padding: 16px; border-radius: 22px; background: var(--surf); color: var(--ink); border: 1px solid var(--line) }
+.nv-p3-cab.fixo::before { display: none }
+.nv-p3-cab.fixo .nv-p3-num { margin-top: 0; padding-top: 0; border-top: 0 }
+.nv-p3-cab.fixo .nv-p-rosca { color: var(--ink) }
+.nv-p3-cab.fixo .nv-p3-num span { color: var(--mut) }
+.nv-p3-cab.fixo .nv-p3-num b { color: var(--ink) }
+.nv-p3-cab.fixo .nv-p3-num b.rosa { color: #d92d20 }
+.nv-p3-cab.fixo .nv-p3-reg .nv-p-chip { background: var(--surf); border-color: var(--line); color: var(--mut) }
+.nv-p3-cab.fixo .nv-p3-reg .nv-p-chip.on { background: var(--cli); border-color: var(--cli); color: #fff }
+.nv-p2-exp-fixo { width: 100%; justify-content: center; margin-bottom: 12px }
+@media (min-width: 768px) {
+  .nv-ab { max-width: 460px }
+  .nv-ab3 { margin-left: 32px }
+  .nv-vr .nv-v3 > .nv-ab3 { margin-left: 32px }
+  .nv-p3-cab.fixo { margin: 8px 32px 0 }
+  .nv-p2-exp-fixo { width: auto; justify-content: flex-start }
+}
+@media (prefers-reduced-motion: reduce) { .nv-ab-marca, .nv-ab-alerta { transition: none; animation: none } }
