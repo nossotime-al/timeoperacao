@@ -42,7 +42,7 @@ export const AJUDA = {
   },
   rascunhos: {
     t: 'Rascunhos',
-    p: 'Vistoria começada e não concluída vira rascunho. Fica no celular e na nuvem e não gasta crédito da IA. Toque para voltar do ambiente em que parou.',
+    p: 'Vistoria começada e não concluída vira rascunho. Fica no celular e na nuvem e não gasta crédito da IA. Toque para voltar do ambiente em que parou. Apagar pede sua senha de 6 dígitos, e o rascunho fica 30 dias na lixeira.',
   },
   aparencia: {
     t: 'Aparência deste celular',
@@ -112,8 +112,15 @@ export const AJUDA = {
     p: 'Medidas e dados que este tipo de visita pede. Vão no relatório como você preencher.',
   },
   apoio: {
-    t: 'Apoio de outra secretaria',
-    p: 'Quando o problema é de outra secretaria (um buraco, uma poda, um poste apagado), peça daqui. O pedido vai com o relatório para o painel dela e você acompanha: registrado, recebido, resolvido.',
+    t: 'Acionar outra secretaria',
+    p: 'Quando o problema é de outra secretaria, peça daqui. O pedido chega na hora ao painel dela e ao secretário da sua, e você acompanha nesta visita.',
+    itens: [
+      ['Demanda', 'Já vem pronta para cada secretaria. Se não estiver na lista, escreva em Outra demanda.'],
+      ['Prioridade', 'Normal, alta ou urgente. Urgente vai para o topo do painel de quem recebe.'],
+      ['Prova', 'Fotos com carimbo, um áudio gravado ali e o ponto no mapa vão junto com o pedido.'],
+      ['Quem recebe', 'Marque uma pessoa da secretaria de destino. O pedido vai para ela e para o secretário de lá.'],
+      ['Andamento', 'Registrado, recebido e resolvido, ou recusado com o motivo. Quem pediu ou quem foi marcado pode dar por resolvido.'],
+    ],
   },
 
 
