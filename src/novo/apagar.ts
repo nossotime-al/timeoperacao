@@ -15,6 +15,8 @@ import { lerColeta } from './coleta'
  */
 const URL_APAGAR = 'https://us-central1-timeoperacao-eb6d2.cloudfunctions.net/apagarVistoria'
 const CHAVE_DEMO = 'nv-demo-senha6'
+let senhaDemo = '' // na prévia, quando o navegador não guarda nada
+const lerSenhaDemo = () => { try { return localStorage.getItem(CHAVE_DEMO) || senhaDemo } catch { return senhaDemo } }
 
 export type Alvo = {
   /** id da vistoria no banco (vazio: só existe neste aparelho) */
@@ -31,7 +33,7 @@ export { formatoPin }
 
 /** A pessoa já tem a senha de 6 dígitos? */
 export async function jaTemSenha(): Promise<boolean> {
-  if (DEMO) { try { return Boolean(localStorage.getItem(CHAVE_DEMO)) } catch { return false } }
+  if (DEMO) return Boolean(lerSenhaDemo())
   const uid = auth.currentUser?.uid
   if (!uid) throw new Error('Entre de novo no app.')
   return temPin(db, uid)
@@ -42,6 +44,7 @@ export async function criarSenha(pin: string) {
   if (DEMO) {
     if (!formatoPin(pin)) throw new Error('A senha tem que ter 6 números.')
     if (/^(\d)\1{5}$/.test(pin) || '0123456789'.includes(pin) || '9876543210'.includes(pin)) throw new Error('Escolha uma senha menos óbvia (sem 111111 nem 123456).')
+    senhaDemo = pin
     try { localStorage.setItem(CHAVE_DEMO, pin) } catch { /* sem armazenamento */ }
     return
   }
@@ -56,9 +59,7 @@ export async function apagarVistoria(a: Alvo, pin: string): Promise<void> {
   if (!formatoPin(pin)) throw new Error('Digite os 6 números da senha.')
   if (DEMO) {
     await new Promise((ok) => setTimeout(ok, 700))
-    let certa = ''
-    try { certa = localStorage.getItem(CHAVE_DEMO) || '' } catch { /* idem */ }
-    if (pin !== certa) { errosDemo++; throw new Error(`Senha de 6 dígitos errada. Faltam ${Math.max(0, 5 - errosDemo)} tentativas.`) }
+    if (pin !== lerSenhaDemo()) { errosDemo++; throw new Error(`Senha de 6 dígitos errada. Faltam ${Math.max(0, 5 - errosDemo)} tentativas.`) }
     errosDemo = 0
     tirarDoAparelho(a)
     return
