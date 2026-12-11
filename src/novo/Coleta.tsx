@@ -9,7 +9,7 @@ import { modoDe, type Local, type ModoId } from './locais'
 import { comTransicao, useEsc } from './movimento'
 import type { Pasta } from './operacao'
 import { ApoiosLista, FolhaApoio } from './Apoio'
-import { Fabrica } from './Fabrica'
+import { FabricaNova } from './FabricaNova'
 import { NotaNova, RelNova } from './RelNova'
 import { ColetaAu, ColetaCk, ColetaMc } from './ColetaNova'
 import { clsDa } from './PastaNova'
@@ -91,12 +91,12 @@ export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho, usuar
   useEffect(() => { const h = document.documentElement; h.style.setProperty('--m', m.cor); return () => { h.style.removeProperty('--m') } }, [m.cor])
 
   return (
-    <div className={`nv-c nv-c${linha}` + (!c.montando ? ' nv-cn ' + clsDa(linha) : '')} style={estilo}>
+    <div className={`nv-c nv-c${linha} nv-cn ` + clsDa(linha)} style={estilo}>
       {vista === 'relatorio' && c.notasEmDia
         ? <RelNova linha={linha} k={k} usuario={usuario} voltar={() => comTransicao(() => { setVista('nota'); scrollTo({ top: 0 }) })} />
         : vista !== 'coleta'
         ? <NotaNova linha={linha} k={k} voltar={() => comTransicao(() => setVista('coleta'))} seguir={() => { tocar(); comTransicao(() => { setVista('relatorio'); scrollTo({ top: 0 }) }) }} />
-        : c.montando ? <Fabrica linha={linha} k={k} />
+        : c.montando ? <FabricaNova linha={linha} k={k} />
         : linha === 2 ? <ColetaCk k={k} /> : linha === 3 ? <ColetaMc k={k} /> : <ColetaAu k={k} />}
       {folha?.t === 'escrever' && <FolhaEscrever k={k} amb={folha.amb} fechar={() => setFolha(null)} />}
       {folha?.t === 'apoio' && <FolhaApoio k={k} fechar={() => setFolha(null)} />}

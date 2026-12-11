@@ -11,6 +11,7 @@ import './pasta.css'
 import './paineln.css'
 import './colecn.css'
 import './notarel.css'
+import './fabnova.css'
 import './relatorio.css'
 import './painel.css'
 
