@@ -59,12 +59,18 @@ export const PRIORIDADES: { id: Prioridade; nome: string; desc: string }[] = [
 export type Apoio = {
   id: string; para: string; texto: string; em: string; onde?: string
   tipo?: string; prioridade?: Prioridade; pessoa?: string
+  /** quem vai receber, escolhida na lista da secretaria de destino (id da pessoa no Nosso Time), e o nome da secretaria */
+  pessoaId?: string; destinoNome?: string
   fotos?: string[]; audio?: { id: string; dur: number }; ponto?: { lat: number; lng: number; origem: 'aparelho' | 'chegada' | 'cadastro' }
   recebido?: string; resolvido?: string; resolvidoPor?: string
+  /** a secretaria de destino no banco (id do órgão) e quando o pedido chegou lá (pedidos.ts) */
+  destino?: string; enviado?: string
+  /** resposta de lá: quem recebeu, recusa com a justificativa e o Chamado fechado no Nosso Time */
+  recebidoPor?: string; recusado?: string; motivo?: string; resolvidoLa?: string
 }
-export type NovoApoio = Omit<Apoio, 'id' | 'em' | 'recebido' | 'resolvido' | 'resolvidoPor'>
-export type EstadoApoio = 'Registrado' | 'Recebido' | 'Resolvido'
-export const estadoApoio = (a: Apoio): EstadoApoio => (a.resolvido ? 'Resolvido' : a.recebido ? 'Recebido' : 'Registrado')
+export type NovoApoio = Omit<Apoio, 'id' | 'em' | 'recebido' | 'resolvido' | 'resolvidoPor' | 'enviado' | 'recebidoPor' | 'recusado' | 'motivo' | 'resolvidoLa'>
+export type EstadoApoio = 'Registrado' | 'Recebido' | 'Resolvido' | 'Recusado'
+export const estadoApoio = (a: Apoio): EstadoApoio => (a.resolvido ? 'Resolvido' : a.recusado ? 'Recusado' : a.recebido ? 'Recebido' : 'Registrado')
 export type ChegadaResumo = { em: string; lat: number; lng: number; fora?: boolean; distancia_m?: number }
 export type ColetaDados = {
   versao: 1; orgao: string; localId: string; localNome: string; modo: ModoId; iniciada: string; salva: string
