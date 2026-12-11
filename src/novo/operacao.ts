@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { tendenciaDe } from './tendencia'
 import { get, ref } from 'firebase/database'
 import { db, DEMO, ORGAO, lista } from '../lib/firebase'
 import { minhasSecretarias } from '../lib/armazenamento'
@@ -82,13 +83,7 @@ function montar(base: Omit<Pasta, 'vistorias' | 'bom' | 'regular' | 'pessimo' | 
   const bom = feitas.filter((x) => x.nota === 'Bom').length
   const regular = feitas.filter((x) => x.nota === 'Regular').length
   const pessimo = feitas.filter((x) => x.nota === 'Péssimo').length
-  // conformidade acumulada em cada um dos últimos 7 dias; só a partir do dia em que já havia 3 vistorias,
-  // para uma nota isolada não virar um salto falso de tendência
-  const tendencia: number[] = []
-  for (let i = 6; i >= 0; i--) {
-    const ate = feitas.filter((x) => x.data <= diasAtras(i))
-    if (ate.length >= Math.min(3, total)) tendencia.push(Math.round((ate.filter((x) => x.nota === 'Bom').length / ate.length) * 100))
-  }
+  const tendencia = tendenciaDe(feitas)
   const sig = (o: string) => base.find((p) => p.orgao === o)?.sigla ?? ''
   const recentes = [...feitas].sort((a, b) => b.data.localeCompare(a.data))
   const prioridades: Prioridade[] = []
