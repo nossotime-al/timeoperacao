@@ -200,8 +200,8 @@ export function apagarColeta(chave: string) { try { localStorage.removeItem(chav
  * dito e escrito, das respostas da conferência e da ficha. No app ligado, este passo chama avaliarComIA (lib/iaVistoria),
  * que hoje dá a nota de todos os ambientes numa vez só, quando a pessoa pede (rascunho não gasta crédito).
  */
-const PESSIMO = /infiltra|desab|risco|expost|fissur|vazament|alag|rachad|interdi|inconsist|não isolad|nao isolad|queda|curto|sem isolamento|larvas|foco confirmad|trancad|chorume|não entra|sozinho|rejeitar|negado/i
-const REGULAR = /desgast|queimad|parad|quebrad|falt|diverg|sujo|sujeira|atras|pend[eê]n|manuten|razo[aá]vel|vencid|mofo|rasgad|apagad|sem tela|acaband|ajuste|vazio|glosa|sem o |sem luva|água parada/i
+const PESSIMO = /infiltra|desab|risco|expost|fissur|vazament|alag|rachad|interdi|inconsist|não isolad|nao isolad|queda|curto|sem isolamento|larvas|foco confirmad|trancad|chorume|não entra|sozinho|rejeitar|negado|queimando|céu aberto/i
+const REGULAR = /desgast|queimad|parad|quebrad|falt|diverg|sujo|sujeira|atras|pend[eê]n|manuten|razo[aá]vel|vencid|mofo|rasgad|apagad|sem tela|acaband|ajuste|vazio|glosa|sem o |sem luva|água parada|sem caçamba|não mostrou/i
 const CATEGORIA: [RegExp, string][] = [
   [/infiltra|telhado|forro|rachad|fissur|desab|estrutur|viga/i, 'Estrutura / Telhado'],
   [/vazament|água|agua|esgoto|alag|hidr/i, 'Hidráulica'],
