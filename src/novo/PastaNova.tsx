@@ -45,7 +45,7 @@ function destaqueDe(gr: Grupos, sugerido: ModoId) {
 }
 
 /** Ditado da busca (reconhecimento de voz do próprio aparelho). Some quando o navegador não tem. */
-function Microfone({ ouvir, cls, rotulo }: { ouvir: (t: string) => void; cls: string; rotulo?: string }) {
+export function Microfone({ ouvir, cls, rotulo, aria = 'Falar o nome do local' }: { ouvir: (t: string) => void; cls: string; rotulo?: string; aria?: string }) {
   const [on, setOn] = useState(false)
   const rec = useRef<{ stop: () => void } | null>(null)
   useEffect(() => () => rec.current?.stop(), [])
@@ -67,7 +67,7 @@ function Microfone({ ouvir, cls, rotulo }: { ouvir: (t: string) => void; cls: st
     } catch { setOn(false) }
   }
   return (
-    <button type="button" className={cls + ' toque' + (on ? ' on' : '')} aria-pressed={on} aria-label={on ? 'Parar de ouvir' : 'Falar o nome do local'} onClick={ligar}>
+    <button type="button" className={cls + ' toque' + (on ? ' on' : '')} aria-pressed={on} aria-label={on ? 'Parar de ouvir' : aria} onClick={ligar}>
       <Ic n="microfone" t={18} w={2} />{rotulo && <span>{on ? 'Ouvindo' : rotulo}</span>}
     </button>
   )

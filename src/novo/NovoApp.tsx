@@ -48,6 +48,7 @@ export function NovoApp() {
   const [pasta, setPasta] = useState<Pasta | null>(null)
   const [retomando, setRetomando] = useState<string | undefined>()
   const [painel, setPainel] = useState<Foco | null>(null)
+  const [maisAoVoltar, setMaisAoVoltar] = useState(false)
   const entrarNaPasta = (p: Pasta) => { setRetomando(undefined); setPasta(p) }
   const retomar = (r: Rascunho) => {
     const p = op?.pastas.find((x) => x.orgao === r.orgao)
@@ -67,8 +68,8 @@ export function NovoApp() {
   }
   if (pasta) return <NovaVistoria key={pasta.orgao} linha={linha} pasta={pasta} uid={DEMO ? undefined : perfil.id} usuario={{ nome: perfil.name || perfil.email, email: perfil.email }} retomar={retomando} sair={() => { setRetomando(undefined); setPasta(null) }} />
   const usuario = { nome: perfil.name || perfil.email, email: perfil.email }
-  if (painel && op) return <Painel linha={linha} op={op} usuario={usuario} foco={painel} sair={() => setPainel(null)} />
-  return <InicioNovo abrirPainel={setPainel} linha={linha} mudarLinha={mudarLinha} nome={perfil.name} op={op} erro={erroOp} sair={() => void sair()} entrarNaPasta={entrarNaPasta} retomar={retomar} />
+  if (painel && op) return <Painel linha={linha} op={op} usuario={usuario} foco={painel} sair={(mais) => { setPainel(null); setMaisAoVoltar(Boolean(mais)) }} />
+  return <InicioNovo abrirPainel={setPainel} abrirMais={maisAoVoltar} aoAbrirMais={() => setMaisAoVoltar(false)} linha={linha} mudarLinha={mudarLinha} nome={perfil.name} op={op} erro={erroOp} sair={() => void sair()} entrarNaPasta={entrarNaPasta} retomar={retomar} />
 }
 
 function Abrindo() {

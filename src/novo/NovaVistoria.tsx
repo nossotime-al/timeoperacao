@@ -149,7 +149,7 @@ export function NovaVistoria({ linha, pasta, uid, usuario, sair, retomar }: Prop
   }
   if (aba === 'ranking' && passo === 'modo') {
     return (
-      <div className={`nv-vr nv-vr${linha}`} style={estilo}>
+      <div className={`nv-vr ${clsDa(linha)}`} style={estilo}>
         <Painel linha={linha} op={{ pastas: [pasta], conformidade: pasta.vistorias ? Math.round((pasta.bom / pasta.vistorias) * 100) : 0 }}
           usuario={usuario ?? { nome: 'Vistoriador', email: '' }} foco={{ orgao: pasta.orgao }} sair={fechar} gancho={ganchoPainel}
           topo={<TopoPastaNovo linha={linha} pasta={pasta} fechar={fechar} abas={abas} usuario={usuario} />} />

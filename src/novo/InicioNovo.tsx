@@ -11,7 +11,7 @@ import type { Foco } from './Painel'
  * conformidade / alertas, retomar o rascunho, as pastas com nota, entrar na pasta, menu de quatro itens e Mais
  * (aparência deste celular e sair). Cada linha tem a sua disposição, não só a cor.
  */
-type Props = { linha: Linha; mudarLinha: (l: Linha) => void; nome?: string; op: Operacao | null; erro?: string; sair: () => void; entrarNaPasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; abrirPainel?: (f: Foco) => void }
+type Props = { linha: Linha; mudarLinha: (l: Linha) => void; nome?: string; op: Operacao | null; erro?: string; sair: () => void; entrarNaPasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; abrirPainel?: (f: Foco) => void; abrirMais?: boolean; aoAbrirMais?: () => void }
 type Folha = '' | 'rascunhos' | 'mais'
 export type Aba = { ic: NomeIcone; t: string; ir: () => void }
 
@@ -32,8 +32,10 @@ function useOnline() {
   return on
 }
 
-export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPasta, retomar, abrirPainel }: Props) {
-  const [folha, setFolha] = useState<Folha>('')
+export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPasta, retomar, abrirPainel, abrirMais, aoAbrirMais }: Props) {
+  // vindo do Mais do painel: o Início abre já com a folha Mais
+  const [folha, setFolha] = useState<Folha>(abrirMais ? 'mais' : '')
+  useEffect(() => { if (abrirMais) aoAbrirMais?.() }, [])
   const [aviso, setAviso] = useState<{ t: string; d: string } | null>(null)
   const online = useOnline()
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), 3200); return () => clearTimeout(t) }, [aviso])

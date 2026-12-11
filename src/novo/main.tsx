@@ -8,6 +8,7 @@ import './aurora.css'
 import './cockpit.css'
 import './marca.css'
 import './pasta.css'
+import './paineln.css'
 import './relatorio.css'
 import './painel.css'
 
