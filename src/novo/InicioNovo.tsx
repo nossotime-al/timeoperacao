@@ -4,6 +4,9 @@ import { Ic, type NomeIcone } from './icones'
 import { LINHAS, tocar, type Linha } from './linha'
 import { type Operacao, type Pasta, type Rascunho } from './operacao'
 import type { Foco } from './Painel'
+import { DEMO } from '../lib/firebase'
+import { ApagarComSenha } from './ApagarComSenha'
+import { chaveDoRascunhoDemo, type Alvo } from './apagar'
 
 /*
  * Início das propostas aprovadas pelo dono em 11/12 (13:09): 1 Aurora (claro), 2 Cockpit (escuro, cores da linha 2),
@@ -11,7 +14,7 @@ import type { Foco } from './Painel'
  * conformidade / alertas, retomar o rascunho, as pastas com nota, entrar na pasta, menu de quatro itens e Mais
  * (aparência deste celular e sair). Cada linha tem a sua disposição, não só a cor.
  */
-type Props = { linha: Linha; mudarLinha: (l: Linha) => void; nome?: string; op: Operacao | null; erro?: string; sair: () => void; entrarNaPasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; abrirPainel?: (f: Foco) => void; abrirMais?: boolean; aoAbrirMais?: () => void; abrirAjustes?: () => void }
+type Props = { linha: Linha; mudarLinha: (l: Linha) => void; nome?: string; op: Operacao | null; erro?: string; sair: () => void; entrarNaPasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; abrirPainel?: (f: Foco) => void; abrirMais?: boolean; aoAbrirMais?: () => void; abrirAjustes?: () => void; apagouRascunho?: (id: string) => void }
 type Folha = '' | 'rascunhos' | 'mais'
 export type Aba = { ic: NomeIcone; t: string; ir: () => void }
 
@@ -32,7 +35,7 @@ function useOnline() {
   return on
 }
 
-export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPasta, retomar, abrirPainel, abrirMais, aoAbrirMais, abrirAjustes }: Props) {
+export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPasta, retomar, abrirPainel, abrirMais, aoAbrirMais, abrirAjustes, apagouRascunho }: Props) {
   // vindo do Mais do painel: o Início abre já com a folha Mais
   const [folha, setFolha] = useState<Folha>(abrirMais ? 'mais' : '')
   useEffect(() => { if (abrirMais) aoAbrirMais?.() }, [])
@@ -40,17 +43,31 @@ export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPa
   const online = useOnline()
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), 3200); return () => clearTimeout(t) }, [aviso])
   // folha aberta: Esc fecha (teclado e leitor de tela)
+  // apagar um rascunho: a janela da senha abre por cima da folha
+  const [apagando, setApagando] = useState<Alvo | null>(null)
   useEffect(() => {
-    if (!folha) return
+    if (!folha || apagando) return
     const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setFolha('') }
     addEventListener('keydown', f); return () => removeEventListener('keydown', f)
-  }, [folha])
+  }, [folha, apagando])
 
   const pasta = (p: Pasta) => { tocar(); entrarNaPasta(p) }
   const abrirRascunho = (r: Rascunho) => { tocar(); setFolha(''); retomar(r) }
   const emBreve = (t: string) => { tocar(); setAviso({ t, d: 'Abre assim que os dados da secretaria carregarem' }) }
   const painel = (f: Foco, t: string) => { if (!abrirPainel || !op) return emBreve(t); tocar(); abrirPainel(f) }
   const nRasc = op?.rascunhos.length ?? 0
+  const pedirApagar = (r: Rascunho) => {
+    tocar()
+    setApagando({ vid: r.id, orgao: r.orgao, tipo: 'rascunho', titulo: r.local, detalhe: `${r.sigla} · ${r.feitos} de ${r.total} ambientes · salvo às ${r.salvo}`, chave: DEMO ? chaveDoRascunhoDemo(r.orgao, r.local) : undefined })
+  }
+  const apagou = () => {
+    const a = apagando
+    setApagando(null)
+    if (!a?.vid) return
+    apagouRascunho?.(a.vid)
+    if ((op?.rascunhos.length ?? 0) <= 1) setFolha('')
+    setAviso({ t: 'Rascunho apagado', d: 'Fica 30 dias na lixeira dos Acessos' })
+  }
   const abrirFolha = (f: Folha) => { tocar(); setFolha(f) }
 
   const abas: Aba[] = [
@@ -86,11 +103,12 @@ export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPa
         <div className={`${cls}-veu`} onClick={() => setFolha('')}>
           <section className={`${cls}-folha`} role="dialog" aria-modal="true" aria-label={folha === 'rascunhos' ? 'Rascunhos' : 'Mais opções'} onClick={(e) => e.stopPropagation()}>
             {folha === 'rascunhos'
-              ? <FolhaRascunhos linha={linha} op={op} abrir={abrirRascunho} fechar={() => setFolha('')} />
+              ? <FolhaRascunhos linha={linha} op={op} abrir={abrirRascunho} apagar={pedirApagar} fechar={() => setFolha('')} />
               : <FolhaMais linha={linha} nome={nome} mudar={(l) => { tocar(); mudarLinha(l) }} sair={() => { tocar(); sair() }} fechar={() => setFolha('')} />}
           </section>
         </div>
       )}
+      {apagando && <ApagarComSenha linha={linha} alvo={apagando} fechar={() => setApagando(null)} apagou={apagou} />}
     </div>
   )
 }
@@ -366,7 +384,8 @@ function Marca({ op, nome, rasc, pasta, retomar }: { op: Operacao; nome?: string
 }
 
 // ---------------------------------------------------------------- folhas: rascunhos e mais
-function FolhaRascunhos({ linha, op, abrir, fechar }: { linha: Linha; op: Operacao; abrir: (r: Rascunho) => void; fechar: () => void }) {
+function FolhaRascunhos({ linha, op, abrir, apagar, fechar }: { linha: Linha; op: Operacao; abrir: (r: Rascunho) => void; apagar: (r: Rascunho) => void; fechar: () => void }) {
+  const tira = (r: Rascunho) => <button type="button" className="ap-tira toque" aria-label={`Apagar o rascunho de ${r.local}`} onClick={() => apagar(r)}><Ic n="lixo" t={16} w={2} />Apagar rascunho</button>
   const n = op.rascunhos.length
   if (linha === 2) return (
     <>
@@ -379,6 +398,7 @@ function FolhaRascunhos({ linha, op, abrir, fechar }: { linha: Linha; op: Operac
           <span className="ck-rasc-n nv-mono">{r.feitos} DE {r.total} AMBIENTES</span>
           <Segmentos p={r.total ? (r.feitos / r.total) * 100 : 0} n={25} />
           <button type="button" className="ck-bt toque" onClick={() => abrir(r)}>Retomar do ambiente {Math.min(r.feitos + 1, r.total)}<span className="ck-k">↵</span></button>
+          {tira(r)}
         </div>
       ))}
     </>
@@ -396,6 +416,7 @@ function FolhaRascunhos({ linha, op, abrir, fechar }: { linha: Linha; op: Operac
             <span className="mc-pista">{Array.from({ length: r.total }, (_, k) => <i key={k} className={k < r.feitos ? 'on' : ''} />)}</span>
           </div>
           <button type="button" className="mc-bt br toque" onClick={() => abrir(r)}>Retomar agora<span className="mc-cir"><Ic n="seta" t={20} w={2.4} /></span></button>
+          {tira(r)}
         </div>
       ))}
     </>
@@ -411,6 +432,7 @@ function FolhaRascunhos({ linha, op, abrir, fechar }: { linha: Linha; op: Operac
           <div className="au-rasc-a"><Anel p={r.total ? (r.feitos / r.total) * 100 : 0} cor="#3D6BFF" t={56} w={6} trilho="#EDF0F6"><b className="nv-mono">{r.feitos}/{r.total}</b></Anel><span className="nv-cresce"><b>{r.local}</b><small>{r.sigla} · salvo às {r.salvo} · {r.feitos} de {r.total} ambientes</small></span></div>
           <span className="au-steps">{Array.from({ length: r.total }, (_, k) => <i key={k} className={k < r.feitos ? 'on' : ''} />)}</span>
           <button type="button" className="au-btn toque" onClick={() => abrir(r)}>Retomar de onde parou<span className="au-bola"><Ic n="seta" t={20} w={2.2} /></span></button>
+          {tira(r)}
         </div>
       ))}
     </>

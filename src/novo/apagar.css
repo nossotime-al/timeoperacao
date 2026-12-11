@@ -1,0 +1,115 @@
+/* Janela de apagar com a senha de 6 dígitos (pedido do dono, 11/12). Uma base e três peles: Aurora (ap-au),
+   Cockpit (ap-ck) e Marca (ap-mc), com as mesmas medidas de botão de cada linha. */
+.ap-fundo { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; animation: nv-some .22s both;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); background: rgba(10,21,48,.4) }
+.ap-janela { position: relative; width: calc(100% - 16px); max-width: 440px; max-height: calc(100dvh - 24px); overflow-y: auto; margin-bottom: calc(env(safe-area-inset-bottom) + 8px);
+  padding: 10px 22px 22px; border-radius: 30px; display: flex; flex-direction: column; align-items: center; text-align: center; animation: nv-folha .38s var(--suave) both }
+.ap-alca { width: 40px; height: 5px; border-radius: 3px; margin-bottom: 14px; background: currentColor; opacity: .14 }
+.ap-selo { width: 60px; height: 60px; border-radius: 20px; display: grid; place-items: center; color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--bad) 6%, transparent); animation: ap-pulso 2.4s ease-in-out infinite }
+.ap-janela.feito .ap-selo { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--ok) 7%, transparent); animation: ap-ok .5s var(--mola) both }
+.ap-t { margin: 14px 0 0; font-size: 21px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2 }
+.ap-alvo { width: 100%; margin-top: 14px; padding: 12px 14px; border-radius: 16px; display: flex; flex-direction: column; gap: 3px; text-align: left }
+.ap-alvo b { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere }
+.ap-alvo small { font-size: 13px; opacity: .72 }
+.ap-nota { margin: 12px 0 0; font-size: 13.5px; line-height: 1.45; opacity: .78; max-width: 34ch }
+.ap-senha { width: 100%; margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px }
+.ap-senha.treme { animation: ap-treme .42s both }
+.ap-rot { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; letter-spacing: .01em }
+.ap-dica { font-size: 12px; line-height: 1.4; opacity: .66; max-width: 32ch }
+/* seis caixas: um campo de verdade por cima (teclado numérico, colar, leitor de tela), o desenho embaixo */
+.ap-caixas { position: relative; display: block; width: 100%; max-width: 330px }
+.ap-caixas input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; font-size: 16px; caret-color: transparent; color: transparent; cursor: text }
+.ap-caixas input:disabled { cursor: default }
+.ap-desenho { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; width: 100%; max-width: 330px }
+.ap-desenho i { height: 52px; border-radius: 14px; display: grid; place-items: center; position: relative; transition: box-shadow .2s, background-color .2s, transform .3s var(--mola) }
+.ap-desenho i.on::after { content: ''; width: 12px; height: 12px; border-radius: 50%; background: currentColor; animation: ap-ponto .28s var(--mola) both }
+.ap-desenho i.cur::before { content: ''; width: 2px; height: 22px; border-radius: 1px; background: currentColor; animation: ap-pisca 1s step-end infinite }
+.ap-caixas:has(input:focus-visible) .ap-desenho i.cur { transform: translateY(-2px) }
+.ap-esq i { animation: ap-esq 1.2s ease-in-out infinite }
+.ap-erro { min-height: 20px; margin: 10px 0 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--bad); line-height: 1.35 }
+.ap-erro:empty { margin-top: 4px; min-height: 0 }
+.ap-botoes { width: 100%; margin-top: 14px; display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px }
+.ap-bt { height: 56px; border: 0; padding: 0 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15.5px; font-weight: 700; white-space: nowrap }
+.ap-bt:disabled { cursor: not-allowed }
+.ap-apagar { color: #fff; background: linear-gradient(135deg, #E5484D, #C9343A); box-shadow: 0 14px 26px -12px rgba(201,52,58,.8), inset 0 1px 0 rgba(255,255,255,.2) }
+.ap-apagar:disabled { background: color-mix(in srgb, var(--bad) 22%, transparent); box-shadow: none; color: color-mix(in srgb, var(--bad) 70%, currentColor) }
+.ap-apagar[aria-busy='true'] { background: linear-gradient(135deg, #E5484D, #C9343A); color: #fff; cursor: progress }
+.ap-gira { width: 18px; height: 18px; border-radius: 50%; border: 2.4px solid rgba(255,255,255,.35); border-top-color: #fff; animation: nv-gira .8s linear infinite }
+.ap-bt:focus-visible { outline: 2px solid currentColor; outline-offset: 3px }
+.ap-apagar:focus-visible { outline-color: #C9343A }
+
+/* Aurora: vidro claro, cantos de 18 */
+.ap-au { --au-ink: #0A1530; --au-bg: #F3F5FA; --au-prim: #0A1F4E; --au-acc: #3D6BFF; --ok: #10B36A; --bad: #EF4444; background: rgba(10,21,48,.34) }
+.ap-au .ap-janela { background: #fff; color: var(--au-ink); box-shadow: 0 -20px 60px -20px rgba(10,21,48,.45) }
+.ap-au .ap-alvo { background: var(--au-bg) }
+.ap-au .ap-desenho i { background: #F3F5FA; box-shadow: inset 0 0 0 1.5px #E3E8F2; color: var(--au-prim) }
+.ap-au .ap-desenho i.on { background: #fff; box-shadow: inset 0 0 0 1.5px var(--au-acc), 0 6px 14px -8px rgba(61,107,255,.6) }
+.ap-au .ap-desenho i.cur { box-shadow: inset 0 0 0 2px var(--au-acc), 0 0 0 4px rgba(61,107,255,.12); color: var(--au-acc) }
+.ap-au .ap-bt { border-radius: 18px }
+.ap-au .ap-cancelar { background: #EEF2FA; color: var(--au-prim) }
+.ap-au .ap-cancelar:focus-visible { outline-color: var(--au-acc) }
+
+/* Cockpit: painel escuro com borda luminosa, números em mono */
+.ap-ck { --ck-ink: #f5f8ff; --ck-line: rgba(140,170,255,.10); --ck-line2: rgba(140,170,255,.18); --cy: #8fb8ff; --ok: #34d399; --bad: #fb7185; background: rgba(0,0,0,.62); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px) }
+.ap-ck .ap-janela { background: #0a1c3c; color: var(--ck-ink); border-radius: 22px; box-shadow: 0 0 0 1px var(--ck-line2), 0 30px 60px -20px rgba(0,0,0,.8), 0 0 40px -18px rgba(143,184,255,.35) }
+.ap-ck .ap-selo { border-radius: 16px; box-shadow: inset 0 0 0 1px rgba(251,113,133,.4), 0 0 24px -6px rgba(251,113,133,.5) }
+.ap-ck .ap-janela.feito .ap-selo { box-shadow: inset 0 0 0 1px rgba(52,211,153,.4), 0 0 24px -6px rgba(52,211,153,.5) }
+.ap-ck .ap-t { font-family: var(--mono); font-size: 18px; letter-spacing: .01em; text-transform: uppercase }
+.ap-ck .ap-alvo { background: #0b1f3f; box-shadow: inset 0 0 0 1px var(--ck-line) }
+.ap-ck .ap-alvo small, .ap-ck .ap-rot { font-family: var(--mono); letter-spacing: .04em }
+.ap-ck .ap-rot { color: var(--cy); text-transform: uppercase; font-size: 11.5px }
+.ap-ck .ap-desenho i { border-radius: 10px; background: #071731; box-shadow: inset 0 0 0 1px var(--ck-line2); color: var(--ck-ink) }
+.ap-ck .ap-desenho i.on { box-shadow: inset 0 0 0 1px rgba(143,184,255,.55), 0 0 16px -6px rgba(143,184,255,.7) }
+.ap-ck .ap-desenho i.cur { box-shadow: inset 0 0 0 1.5px var(--cy), 0 0 18px -4px rgba(143,184,255,.7); color: var(--cy) }
+.ap-ck .ap-bt { border-radius: 14px }
+.ap-ck .ap-cancelar { background: transparent; color: var(--ck-ink); box-shadow: inset 0 0 0 1px var(--ck-line2) }
+.ap-ck .ap-cancelar:focus-visible { outline-color: var(--cy) }
+.ap-ck .ap-apagar { background: rgba(251,113,133,.14); color: #fecdd3; box-shadow: inset 0 0 0 1px rgba(251,113,133,.6), 0 0 26px -8px rgba(251,113,133,.6) }
+.ap-ck .ap-apagar:disabled { background: rgba(251,113,133,.05); color: rgba(251,113,133,.55); box-shadow: inset 0 0 0 1px rgba(251,113,133,.22) }
+.ap-ck .ap-apagar[aria-busy='true'] { background: rgba(251,113,133,.14); color: #fecdd3 }
+.ap-ck .ap-apagar:focus-visible { outline-color: var(--bad) }
+
+/* Marca: cartão branco, botões em pílula com a cor do cliente */
+.ap-mc { --brand: #103656; --gold: #FFC857; --gold2: #F4A62A; --mc-bg: #EEF2F6; --mc-ink: #0D2238; --mc-line: #E3E9F0; --ok: #16A36A; --bad: #E5484D; background: rgba(8,26,44,.55); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px) }
+.ap-mc .ap-janela { width: 100%; max-width: 560px; margin-bottom: 0; border-radius: 32px 32px 0 0; background: #fff; color: var(--mc-ink); padding-bottom: calc(env(safe-area-inset-bottom) + 24px); animation: nv-sobe .4s var(--suave) both }
+.ap-mc .ap-selo { border-radius: 50% }
+.ap-mc .ap-alvo { background: var(--mc-bg); border-left: 4px solid var(--gold) }
+.ap-mc .ap-desenho i { border-radius: 16px; background: var(--mc-bg); box-shadow: inset 0 0 0 1.5px var(--mc-line); color: var(--brand) }
+.ap-mc .ap-desenho i.on { background: #fff; box-shadow: inset 0 0 0 2px var(--brand) }
+.ap-mc .ap-desenho i.cur { box-shadow: inset 0 0 0 2px var(--gold2), 0 0 0 4px rgba(255,200,87,.25); color: var(--brand) }
+.ap-mc .ap-bt { height: 58px; border-radius: 29px }
+.ap-mc .ap-cancelar { background: #fff; color: var(--brand); box-shadow: inset 0 0 0 1.5px #D6E0EA }
+.ap-mc .ap-cancelar:focus-visible { outline-color: var(--brand) }
+
+/* tablet: no meio da tela */
+@media (min-width: 700px) {
+  .ap-fundo { align-items: center }
+  .ap-janela, .ap-mc .ap-janela { margin-bottom: 0; border-radius: 30px; padding: 26px 30px 28px }
+  .ap-mc .ap-janela { border-radius: 32px; max-width: 460px }
+  .ap-ck .ap-janela { border-radius: 22px }
+  .ap-alca { display: none }
+}
+@media (max-width: 360px) {
+  .ap-desenho { gap: 6px }
+  .ap-desenho i { height: 46px }
+  .ap-botoes { grid-template-columns: 1fr }
+}
+
+@keyframes ap-pulso { 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--bad) 3%, transparent) } }
+@keyframes ap-ok { from { transform: scale(.6) rotate(-12deg) } }
+@keyframes ap-ponto { from { transform: scale(0) } }
+@keyframes ap-treme { 20%, 60% { transform: translateX(-7px) } 40%, 80% { transform: translateX(7px) } }
+@keyframes ap-esq { 50% { opacity: .45 } }
+@keyframes ap-pisca { 50% { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) {
+  .ap-fundo, .ap-janela, .ap-selo, .ap-senha.treme, .ap-desenho i, .ap-desenho i.on::after, .ap-esq i { animation: none !important; transition: none !important }
+}
+
+/* botão "Apagar rascunho" na lista de rascunhos e "Apagar esta vistoria" (ADM) na ficha: discretos, em vermelho */
+.ap-tira { margin-top: 8px; width: 100%; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; gap: 7px;
+  font-size: 14px; font-weight: 700; color: var(--bad); border-radius: 14px }
+.ap-tira:focus-visible { outline: 2px solid var(--bad); outline-offset: 2px }
+@media (hover: hover) { .ap-tira:hover { background: color-mix(in srgb, var(--bad) 8%, transparent) } }
+.ck .ap-tira { font-family: var(--mono); font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(251,113,133,.3) }
+.mc .ap-tira { height: 48px; border-radius: 24px; color: #C9343A }
