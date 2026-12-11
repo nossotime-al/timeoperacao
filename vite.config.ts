@@ -7,5 +7,7 @@ const VERSAO = new Date().toISOString()
 export default defineConfig({
   base: './',
   define: { __VERSAO__: JSON.stringify(VERSAO) },
+  // Rascunho do novo layout (dono 11/12): novo.html é uma entrada separada; o index.html de hoje não muda.
+  build: { rollupOptions: { input: { main: 'index.html', novo: 'novo.html' } } },
   plugins: [seguranca(), { name: 'versao', generateBundle() { this.emitFile({ type: 'asset', fileName: 'versao.json', source: JSON.stringify({ v: VERSAO }) }) } }],
 })
