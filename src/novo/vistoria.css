@@ -392,3 +392,39 @@
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root), ::view-transition-new(root) { animation: none }
 }
+
+/* ---------------------------------------------------------------- Vigilância Sanitária (dono 11/12): qualquer estabelecimento */
+.nv-v-visa > svg:last-child, .nv-v-visa .nv-v1-modo-fim > svg { transition: transform .3s var(--mola); color: var(--mut) }
+.nv-v-visa.aberto > svg:last-child, .nv-v-visa.aberto .nv-v1-modo-fim > svg { transform: rotate(180deg) }
+.nv-v1-modo-fim:has(> svg) { flex-direction: row; align-items: center; gap: 8px }
+.nv-v-visas { grid-column: 1 / -1; display: grid; gap: 8px; animation: nv-entra .3s var(--suave) both }
+.nv-v-visas-tit { margin: 2px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--mut) }
+.nv-v-visa-item { animation: nv-entra .3s var(--suave) both }
+.nv-v-visa-item.on { border-color: var(--m); box-shadow: 0 0 0 2px color-mix(in srgb, var(--m) 30%, transparent) }
+/* 1 Claro: uma trilha recuada sob a Vigilância */
+.nv-v-visas1 { margin-left: 12px; padding-left: 12px; border-left: 2px solid color-mix(in srgb, #0E9384 35%, transparent) }
+.nv-v-visas1 .nv-v1-modo.geral { margin-left: 0 }
+/* 2 Escuro: chips largos em duas colunas */
+.nv-v-visas2 { grid-template-columns: 1fr 1fr }
+.nv-v-visas2 .nv-v-visas-tit { grid-column: 1 / -1; text-transform: uppercase; letter-spacing: .08em; font-size: 11px }
+.nv-v-visas2 .nv-v2-modo.geral { min-height: 0; flex-direction: row; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px }
+.nv-v-visas2 .nv-v2-modo-ic { flex: none }
+.nv-v2-modo.nv-v-visa > svg:last-child { position: absolute; right: 14px; bottom: 14px }
+/* 3 Cor do cliente: lista em uma coluna, faixa da cor do cliente */
+.nv-v-visas3 { padding: 10px; border-radius: 16px; background: color-mix(in srgb, var(--cli) 5%, transparent) }
+.nv-v-visas3 .nv-v3-modo.geral { min-height: 0; flex-direction: row; align-items: center; padding: 12px }
+.nv-v3-modo.nv-v-visa > svg:last-child { position: absolute; right: 12px; top: 12px }
+@media (min-width: 720px) {
+  .nv-v-visas1 { grid-template-columns: 1fr 1fr }
+  .nv-v-visas1 .nv-v-visas-tit { grid-column: 1 / -1 }
+  .nv-v-visas2, .nv-v-visas3 { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .nv-v-visas3 .nv-v-visas-tit { grid-column: 1 / -1 }
+}
+/* cadastrar na hora o estabelecimento que não está na lista */
+.nv-v-novo { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 12px 14px; border: 1px dashed color-mix(in srgb, #0E9384 55%, transparent); border-radius: 16px; background: color-mix(in srgb, #0E9384 6%, var(--surf)); color: var(--ink); text-align: left; animation: nv-entra .25s var(--suave) both }
+.nv-v-novo b { font-size: 15px; font-weight: 650 }
+.nv-v-novo small { font-size: 12.5px; color: var(--mut) }
+.nv-v-novo .nv-col { flex: 1; min-width: 0 }
+.nv-v-novo-ic { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px; color: #0E9384; background: color-mix(in srgb, #0E9384 12%, transparent) }
+.nv-v2-novo { grid-column: 1 / -1; margin-top: 0; border-radius: 22px }
+.nv-v3-novo { margin: 8px 0 4px }

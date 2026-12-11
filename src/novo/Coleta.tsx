@@ -6,7 +6,7 @@ import type { Situacao } from '../lib/modelo'
 import { PARCEIRAS, RESPOSTAS, contar, prontoAmb, type AmbienteC, type Arquivo, type Registro } from './coleta'
 import { Ic, type NomeIcone } from './icones'
 import { tocar, type Linha } from './linha'
-import { modoDe, type Local, type ModoId } from './locais'
+import { modoDe, nomeDoLocal, type Local, type ModoId } from './locais'
 import { roteiroDe } from './roteiros'
 import { comTransicao, useEsc } from './movimento'
 import type { Pasta } from './operacao'
@@ -365,7 +365,7 @@ function Coleta1({ k }: { k: K }) {
         <button type="button" className="nv-v-redondo toque" onClick={k.sair} aria-label="Sair. O rascunho fica salvo neste aparelho"><Ic n="voltar" /></button>
         <div className="nv-c1-tit">
           <p><span className="nv-v-ponto" />{m.nome}</p>
-          <h1>{k.local.avulso ? `Ponto avulso · ${k.pasta.sigla}` : k.local.nome}</h1>
+          <h1>{nomeDoLocal(k.local, k.pasta.sigla)}</h1>
         </div>
         <Salvo c={c} />
       </header>
@@ -458,7 +458,7 @@ function Coleta2({ k }: { k: K }) {
         <button type="button" className="nv-v-redondo toque" onClick={k.sair} aria-label="Sair. O rascunho fica salvo neste aparelho"><Ic n="voltar" /></button>
         <div className="nv-c2-tit">
           <p className="nv-mono">{k.pasta.sigla} · {m.curto.toUpperCase()}</p>
-          <h1>{k.local.avulso ? `Ponto avulso · ${k.pasta.sigla}` : k.local.nome}</h1>
+          <h1>{nomeDoLocal(k.local, k.pasta.sigla)}</h1>
         </div>
         <span className="nv-c2-anel" style={{ '--p': pct / 100 } as CSSProperties} role="img" aria-label={`${pct}% pronto`}>
           <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" /><circle cx="22" cy="22" r="19" pathLength="100" strokeDasharray={`${pct} 100`} /></svg>
@@ -576,7 +576,7 @@ function Coleta3({ k }: { k: K }) {
       <header className="nv-c3-topo">
         <div className="nv-c3-topo-l1">
           <button type="button" className="nv-c3-redondo toque" onClick={k.sair} aria-label="Sair. O rascunho fica salvo neste aparelho"><Ic n="voltar" /></button>
-          <div className="nv-c3-tit"><b>{k.local.avulso ? `Ponto avulso · ${k.pasta.sigla}` : k.local.nome}</b><small>{m.nome}</small></div>
+          <div className="nv-c3-tit"><b>{nomeDoLocal(k.local, k.pasta.sigla)}</b><small>{m.nome}</small></div>
           <BotaoApoio k={k} classe="nv-c3-apoio" t={18} />
           <Salvo c={c} />
         </div>
@@ -825,7 +825,7 @@ function Nota({ linha, k, voltar }: { linha: Linha; k: K; voltar: () => void }) 
   const resumo: [Situacao, number][] = [['Bom', conta('Bom')], ['Regular', conta('Regular')], ['Péssimo', conta('Péssimo')]]
   const chegada = c.d.chegada
   const seguir = () => { tocar(); k.aviso('O relatório e a nota final da visita são a etapa 4 do rascunho.') }
-  const titulo = k.local.avulso ? `Ponto avulso · ${k.pasta.sigla}` : k.local.nome
+  const titulo = nomeDoLocal(k.local, k.pasta.sigla)
   const fonte = roteiroDe(c.d.modo)?.fonte
   const cartao = (a: AmbienteC, i: number) => a.ia && (
     <li key={a.id} className={'nv-c-n ' + SIT[a.ia.situacao]} style={{ animationDelay: `${i * 70}ms` }}>

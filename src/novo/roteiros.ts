@@ -12,6 +12,7 @@ export type RoteiroId =
   | 'coleta' | 'descarte'
   | 'farmacia' | 'endemias'
   | 'terceirizado' | 'acessibilidade' | 'incendio'
+  | 'visa-alimentos' | 'visa-farmacia' | 'visa-beleza' | 'visa-saude' | 'visa-outro'
 
 export type PerguntaR = { id: string; t: string }
 export type CampoFicha =
@@ -28,6 +29,28 @@ export type Roteiro = {
   quem: string[]
   falas: string[]
   fonte: string
+  /**
+   * Onde a visita acontece (dono 11/12: "vc tá focando tudo em unidade de saúde"):
+   *  unidade (padrão)  a lista de unidades da secretaria
+   *  ponto             na rua: o ponto pelo GPS vem primeiro, a lista fica como opção
+   *  estabelecimento   qualquer estabelecimento da cidade, por nome ou CNPJ, ou cadastrado na hora
+   */
+  alvo?: 'unidade' | 'ponto' | 'estabelecimento'
+  /** Vigilância Sanitária: o tipo de estabelecimento (filtra a lista de estabelecimentos) */
+  segmento?: string
+}
+
+/** Termo da inspeção sanitária, igual para todo estabelecimento (Lei federal 6.437/1977, art. 13; Decreto municipal 9.991/2025, arts. 5 e 11). */
+const TERMO_VISA: { titulo: string; campos: CampoFicha[] } = {
+  titulo: 'Termo da inspeção',
+  campos: [
+    { id: 'licenca', rotulo: 'Alvará ou licença sanitária', tipo: 'opcoes', opcoes: ['Válida e à vista', 'Vencida', 'Não tem'], ruim: ['Vencida', 'Não tem'] },
+    { id: 'resultado', rotulo: 'Resultado da inspeção', tipo: 'opcoes', opcoes: ['Satisfatória', 'Com exigências', 'Insatisfatória'], ruim: ['Com exigências', 'Insatisfatória'] },
+    { id: 'medida', rotulo: 'Medida aplicada', tipo: 'opcoes', opcoes: ['Nenhuma', 'Orientação com prazo', 'Termo de intimação', 'Auto de infração', 'Interdição'], ruim: ['Auto de infração', 'Interdição'] },
+    { id: 'dispositivo', rotulo: 'Norma descumprida', tipo: 'texto', dica: 'Ex.: RDC 216, item 4.3.1' },
+    { id: 'prazo', rotulo: 'Prazo para corrigir', tipo: 'texto', dica: 'Ex.: 30 dias' },
+    { id: 'termo', rotulo: 'Número do termo ou do auto', tipo: 'texto', dica: 'Ex.: Auto 052/2026' },
+  ],
 }
 
 export const ROTEIROS: Roteiro[] = [
@@ -90,6 +113,7 @@ export const ROTEIROS: Roteiro[] = [
       'Van com vinte e quatro alunos para vinte lugares e sem tacógrafo. Risco para as crianças.',
     ],
     fonte: 'Código de Trânsito Brasileiro, artigos 136 a 139',
+    alvo: 'ponto',
   },
 
   // ------------------------------------------------------------------ Infraestrutura
@@ -173,6 +197,7 @@ export const ROTEIROS: Roteiro[] = [
       'Galeria entupida e canal com entulho até a metade. Risco de alagar com a primeira chuva forte.',
     ],
     fonte: 'Prefeitura de Belo Horizonte, ações do período chuvoso 2026-2027',
+    alvo: 'ponto',
   },
 
   // ------------------------------------------------------------------ Assistência social
@@ -287,6 +312,7 @@ export const ROTEIROS: Roteiro[] = [
       'Três ruas do roteiro sem coleta desde segunda, lixo espalhado e chorume na sarjeta.',
     ],
     fonte: 'Termo de referência da SLUM Maceió para coleta e transporte de resíduos (itens 7.2, 7.16 e 13.1)',
+    alvo: 'ponto',
   },
 
   {
@@ -317,6 +343,7 @@ export const ROTEIROS: Roteiro[] = [
       'Terreno baldio sem muro, com lixo queimando e chorume descendo para o canal.',
     ],
     fonte: 'Código de Limpeza Urbana de Maceió, Lei municipal 6.933/2019 (arts. 18, 28, 30 e 57)',
+    alvo: 'ponto',
   },
 
   // ------------------------------------------------------------------ Saúde
@@ -375,6 +402,7 @@ export const ROTEIROS: Roteiro[] = [
       'Pneus acumulados no fundo do terreno com larvas em quatro deles. Foco confirmado.',
     ],
     fonte: 'Ministério da Saúde, Diretrizes nacionais para prevenção e controle das arboviroses urbanas (2025)',
+    alvo: 'ponto',
   },
 
   // ------------------------------------------------------------------ Em qualquer secretaria
@@ -462,7 +490,121 @@ export const ROTEIROS: Roteiro[] = [
     ],
     fonte: 'Corpo de Bombeiros de Alagoas, Portaria CBMAL 178/2013 (arts. 8, 9, 15, 25, 37, 38, 53, 57 a 60) e Lei estadual 7.456/2013',
   },
+  // ------------------------------------------------------------------ Vigilância Sanitária (dono 11/12): qualquer estabelecimento da cidade
+  // Escolhe-se primeiro o tipo de estabelecimento; cada um tem o seu roteiro e todos fecham no mesmo termo da inspeção.
+  {
+    id: 'visa-alimentos', nome: 'Vigilância Sanitária · Alimentação', curto: 'Alimentação', sub: 'Restaurante, lanchonete, padaria e cantina', icone: 'talher', blocos: 'pontos da inspeção', cor: '#0E9384',
+    siglas: ['SMS'], alvo: 'estabelecimento', segmento: 'alimentos',
+    itens: ['Licença e documentos', 'Manipuladores', 'Cozinha e lavatório', 'Temperatura dos alimentos', 'Pragas, água e lixo'],
+    conferencia: [
+      { id: 'licenca', t: 'A licença sanitária está válida e à vista?' },
+      { id: 'manual', t: 'Há Manual de Boas Práticas e POP assinados, e o responsável tem curso de boas práticas?' },
+      { id: 'manipulador', t: 'Os manipuladores estão de uniforme limpo, cabelo protegido e sem adornos?' },
+      { id: 'lavatorio', t: 'Há lavatório só para as mãos na área de preparo, com sabonete antisséptico e papel?' },
+      { id: 'temperatura', t: 'A comida quente fica acima de 60 °C e a geladeira tem a temperatura registrada?' },
+      { id: 'pragas', t: 'Sem sinal de pragas, com controle por empresa especializada e telas nas aberturas?' },
+      { id: 'agua', t: 'O reservatório é tampado e foi limpo nos últimos seis meses, com registro?' },
+      { id: 'lixo', t: 'As lixeiras da cozinha têm tampa que abre sem usar a mão?' },
+    ],
+    ficha: TERMO_VISA,
+    quem: ['Proprietário(a)', 'Responsável pela cozinha', 'Manipulador(a)', 'Cliente'],
+    falas: [
+      'Cozinha limpa, equipe de touca e uniforme, geladeira com planilha de temperatura em dia.',
+      'Lavatório da cozinha sem papel toalha e lixeira sem tampa. Manual de Boas Práticas desatualizado.',
+      'Baratas na despensa, carne descongelando na pia e reservatório sem tampa.',
+    ],
+    fonte: 'Anvisa RDC 216/2004 (itens 4.1 a 4.12), Decreto municipal 9.991/2025 e Lei federal 6.437/1977',
+  },
+  {
+    id: 'visa-farmacia', nome: 'Vigilância Sanitária · Farmácia e drogaria', curto: 'Drogaria', sub: 'Farmacêutico, controlados, validade e serviços', icone: 'pilula', blocos: 'pontos da inspeção', cor: '#0E9384',
+    siglas: ['SMS'], alvo: 'estabelecimento', segmento: 'farmacia',
+    itens: ['Licença e cartaz', 'Farmacêutico', 'Estoque e temperatura', 'Controlados', 'Sala de serviços', 'Resíduos'],
+    conferencia: [
+      { id: 'licenca', t: 'A licença sanitária e a certidão de regularidade estão à vista do público?' },
+      { id: 'farmaceutico', t: 'Há farmacêutico, ou o substituto, presente durante todo o horário?' },
+      { id: 'geladeira', t: 'A temperatura da geladeira é registrada todos os dias?' },
+      { id: 'chao', t: 'Nada fica direto no chão, encostado na parede ou no teto?' },
+      { id: 'controlados', t: 'Os controlados ficam trancados, sob guarda do farmacêutico?' },
+      { id: 'vencidos', t: 'Vencidos e avariados estão separados da área de venda e identificados?' },
+      { id: 'sala', t: 'Pressão, glicemia e furo de orelha são feitos em sala separada, com pia, sabonete e papel?' },
+      { id: 'residuos', t: 'Há plano de resíduos (PGRSS) e caixa para perfurocortantes?' },
+    ],
+    ficha: TERMO_VISA,
+    quem: ['Farmacêutico(a)', 'Proprietário(a)', 'Balconista', 'Cliente'],
+    falas: [
+      'Farmacêutica presente, controlados no armário trancado, geladeira com registro diário.',
+      'Sala de serviços sem papel toalha e dois vencidos ainda na prateleira. Ajuste pedido.',
+      'Sem farmacêutico no turno da noite e controlados soltos no balcão.',
+    ],
+    fonte: 'Anvisa RDC 44/2009 (arts. 2, 3, 15, 35 a 38, 73 e 97) e Decreto municipal 9.991/2025',
+  },
+  {
+    id: 'visa-beleza', nome: 'Vigilância Sanitária · Beleza e estética', curto: 'Beleza', sub: 'Salão, barbearia, manicure e estética', icone: 'tesoura', blocos: 'pontos da inspeção', cor: '#0E9384',
+    siglas: ['SMS'], alvo: 'estabelecimento', segmento: 'beleza',
+    itens: ['Licença', 'Esterilização', 'Descartáveis', 'Higiene das mãos', 'Produtos', 'Resíduos'],
+    conferencia: [
+      { id: 'licenca', t: 'O termo de licenciamento sanitário está à vista?' },
+      { id: 'esteril', t: 'Alicates, tesouras e pinças vão para estufa ou autoclave com termômetro?' },
+      { id: 'kit', t: 'Os kits esterilizados têm data e são abertos na frente do cliente?' },
+      { id: 'descartavel', t: 'Lâminas, lixas e espátulas são de uso único?' },
+      { id: 'toalha', t: 'Toalhas e lençóis são trocados a cada cliente?' },
+      { id: 'maos', t: 'Há sabonete líquido e papel toalha para lavar as mãos?' },
+      { id: 'produtos', t: 'Os produtos têm registro na Anvisa, estão na validade e sem formol adicionado?' },
+      { id: 'perfuro', t: 'As lâminas usadas vão para caixa rígida e as lixeiras têm pedal?' },
+    ],
+    ficha: TERMO_VISA,
+    quem: ['Proprietário(a)', 'Cabeleireiro(a)', 'Manicure', 'Cliente'],
+    falas: [
+      'Autoclave funcionando, kits com data e abertos na frente da cliente.',
+      'Alicates guardados em estufa sem termômetro e toalha reaproveitada. Precisa de ajuste.',
+      'Lâminas reaproveitadas e alicates sem esterilização, guardados numa gaveta.',
+    ],
+    fonte: 'Vigilância Sanitária de Maceió, orientações para salões de beleza, barbearias e estética; Decreto municipal 9.991/2025',
+  },
+  {
+    id: 'visa-saude', nome: 'Vigilância Sanitária · Serviço de saúde', curto: 'Serviço de saúde', sub: 'Clínica, consultório, laboratório e unidade', icone: 'sanitaria', blocos: 'itens de inspeção', cor: '#0E9384',
+    siglas: ['SMS'], alvo: 'estabelecimento', segmento: 'saude',
+    itens: ['Licença e responsável técnico', 'Estrutura física e manutenção', 'Água, limpeza e controle de pragas', 'Medicamentos e vacinas', 'Esterilização de materiais', 'Resíduos de saúde'],
+    conferencia: [
+      { id: 'licenca', t: 'A licença sanitária está válida e à vista?' },
+      { id: 'rt', t: 'Há responsável técnico identificado, com substituto?' },
+      { id: 'frio', t: 'Onde há vacina ou remédio na geladeira, a temperatura é registrada e fica entre 2 °C e 8 °C?' },
+      { id: 'validade', t: 'Medicamentos e insumos estão na validade, longe de calor e umidade?' },
+      { id: 'pgrss', t: 'Os resíduos são separados por tipo, com plano (PGRSS) e coleta contratada?' },
+      { id: 'agua', t: 'Limpeza do reservatório de água e controle de pragas têm comprovante em dia?' },
+    ],
+    ficha: TERMO_VISA,
+    quem: ['Responsável técnico', 'Coordenação', 'Enfermagem', 'Paciente'],
+    falas: [
+      'Licença à vista, responsável técnico presente, autoclave com registro de cada ciclo.',
+      'Geladeira sem planilha de temperatura desde segunda e lixeira de infectante sem tampa.',
+      'Perfurocortantes em garrafa pet e sala de esterilização com infiltração.',
+    ],
+    fonte: 'Anvisa RDC 63/2011, 50/2002, 197/2017 e 222/2018; Decreto municipal 9.991/2025',
+  },
+  {
+    id: 'visa-outro', nome: 'Vigilância Sanitária · Outro estabelecimento', curto: 'Outro', sub: 'Academia, hotel, creche, mercado e outros', icone: 'loja', blocos: 'pontos da inspeção', cor: '#0E9384',
+    siglas: ['SMS'], alvo: 'estabelecimento', segmento: 'outro',
+    itens: ['Licença e atividade', 'Instalações', 'Limpeza e resíduos', 'Pendências anteriores'],
+    conferencia: [
+      { id: 'licenca', t: 'A licença sanitária está válida e à vista?' },
+      { id: 'atividade', t: 'A atividade que funciona no local é a mesma declarada na licença?' },
+      { id: 'acesso', t: 'O responsável deu acesso e as informações pedidas pela fiscalização?' },
+      { id: 'limpeza', t: 'As áreas estão limpas, sem acúmulo de lixo e sem sinais de pragas?' },
+      { id: 'pendencia', t: 'O que foi apontado na última orientação foi corrigido no prazo de 30 dias?' },
+    ],
+    ficha: TERMO_VISA,
+    quem: ['Proprietário(a)', 'Gerente', 'Funcionário(a)', 'Cliente'],
+    falas: [
+      'Licença válida e à vista, atividade igual à declarada, pendência da última visita corrigida.',
+      'Licença vencida há dois meses e a pendência da última orientação ainda em ajuste.',
+      'Funcionando como clínica com licença de baixo risco e o gerente negou acesso à sala dos fundos.',
+    ],
+    fonte: 'Decreto municipal 9.991/2025 (arts. 5, 11, 23 a 26) e Lei federal 6.437/1977',
+  },
 ]
 
 export const roteiroDe = (id: string) => ROTEIROS.find((r) => r.id === id)
+/** Os tipos de estabelecimento da Vigilância Sanitária, na ordem da escolha. */
+export const VISA = ROTEIROS.filter((r) => r.segmento)
 export const ehRoteiro = (id: string): id is RoteiroId => ROTEIROS.some((r) => r.id === id)

@@ -6,12 +6,12 @@ import { distanciaM, type Situacao } from '../lib/modelo'
 import { Ic } from './icones'
 import { tocar, type Linha } from './linha'
 import {
-  gruposDa, filtrar, itensDoModo, modoDe, modoSugerido, reincidencia, sugeridos, ultima, useLocais,
+  alvoDo, gruposDa, filtrar, itensDoModo, locaisDoModo, modoDe, modoSugerido, nomeDoLocal, novoEstabelecimento, reincidencia, sugeridos, ultima, useLocais,
   type Local, type Locais, type ModoId, type Ponto, type Sugestao,
 } from './locais'
 import { dataCurta, haQuanto, type Pasta } from './operacao'
 import { useChegada, type Chegada } from './useChegada'
-import { roteiroDe } from './roteiros'
+import { VISA, roteiroDe } from './roteiros'
 import { comTransicao, useEsc } from './movimento'
 import { Coleta } from './Coleta'
 import { acharColeta } from './useColeta'
@@ -23,12 +23,39 @@ import { acharColeta } from './useColeta'
 function useGrupos(sigla: string, modo: ModoId | null) {
   const g = useMemo(() => gruposDa(sigla), [sigla])
   const [mais, setMais] = useState(() => g.gerais.some((x) => x.id === modo))
+  // Vigilância Sanitária (dono 11/12): o tipo de estabelecimento vem antes do local; abre sozinho se um deles estiver escolhido
+  const [visa, setVisa] = useState(() => g.visa.some((x) => x.id === modo))
   const nomes = g.gerais.map((x) => x.curto).join(', ')
-  return { g, mais, nomes, alternar: () => { tocar(); setMais((v) => !v) } }
+  const lista = [...g.proprios, ...(mais ? g.gerais : []), g.branco]
+  return {
+    g, mais, nomes, lista, visa, alternar: () => { tocar(); setMais((v) => !v) }, alternarVisa: () => { tocar(); setVisa((v) => !v) },
+    /** a Vigilância fica marcada quando um tipo de estabelecimento está escolhido */
+    marcado: (id: ModoId) => modo === id || (id === 'sanitaria' && g.visa.some((x) => x.id === modo)),
+  }
+}
+type Grupos = ReturnType<typeof useGrupos>
+/** O que a lista de locais diz em cada caso: unidades, ponto na rua ou estabelecimentos da cidade. */
+function textosDo(modo: ModoId | null) {
+  const alvo = alvoDo(modo)
+  if (alvo === 'estabelecimento') return { alvo, coisas: 'estabelecimentos', busca: 'Nome ou CNPJ', avulso: 'Ponto livre pelo GPS', avulsoSub: 'Estabelecimento sem cadastro: vale o GPS de agora' }
+  if (alvo === 'ponto') return { alvo, coisas: 'locais', busca: 'Local, código ou bairro', avulso: 'Ponto na rua pelo GPS', avulsoSub: 'Rua, quarteirão ou trecho onde você está agora' }
+  return { alvo, coisas: 'locais', busca: 'Local, código ou bairro', avulso: 'Ponto avulso', avulsoSub: 'Registrar onde você está agora, sem local cadastrado' }
+}
+/** Não achou o estabelecimento? Segue com o nome ou o CNPJ digitado e o GPS de agora (nada vai para o banco). */
+function Cadastrar({ busca, p, classe }: { busca: string; p: FluxoProps; classe: string }) {
+  const t = busca.trim()
+  if (alvoDo(p.modo) !== 'estabelecimento' || t.length < 3) return null
+  return (
+    <button type="button" className={'nv-v-novo toque ' + classe} onClick={() => p.escolherLocal(novoEstabelecimento(t, p.pasta))}>
+      <span className="nv-v-novo-ic" aria-hidden="true"><Ic n="alvo" t={20} /></span>
+      <span className="nv-col"><b>Cadastrar “{t}” na hora</b><small>Segue com o que você digitou e o GPS de agora</small></span>
+      <Ic n="seta" t={18} />
+    </button>
+  )
 }
 
 /** Quantos blocos o tipo traz; a vistoria em branco não traz nenhum: o vistoriador monta. */
-const qtos = (id: ModoId, blocos: string, sigla: string) => (id === 'livre' ? 'monta na hora' : `${itensDoModo(id, sigla).length} ${blocos}`)
+const qtos = (id: ModoId, blocos: string, sigla: string) => (id === 'livre' ? 'monta na hora' : id === 'sanitaria' ? `${VISA.length} tipos de estabelecimento` : `${itensDoModo(id, sigla).length} ${blocos}`)
 
 /*
  * Etapa 2 do rascunho (dono 11/12): ao tocar numa pasta do Início, a visita começa aqui.
@@ -56,7 +83,14 @@ export function NovaVistoria({ linha, pasta, uid, sair, retomar }: Props) {
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(''), 3200); return () => clearTimeout(t) }, [aviso])
 
   const ir = (p: Passo) => comTransicao(() => { setPasso(p); if (linha !== 3) scrollTo({ top: 0 }) })
-  const escolherModo = (m: ModoId) => { tocar(); setModo(m); ir(local ? 'chegada' : 'local') }
+  // trocou para um tipo que visita outro tipo de lugar (unidade, rua ou estabelecimento): o local é escolhido de novo
+  const escolherModo = (m: ModoId) => {
+    tocar(); setModo(m)
+    const vale = local && locaisDoModo(m, dados, pasta).locais.some((x) => x.id === local.id)
+    if (local && !vale) setLocal(null)
+    ir(vale ? 'chegada' : 'local')
+  }
+  const dadosDoModo = useMemo(() => locaisDoModo(modo, dados, pasta), [modo, dados, pasta])
   const escolherLocal = (l: Local) => { tocar(); setLocal(l); ir('chegada') }
   const abrir = (d: DadosChegada | null) => { if (!d) return; tocar(); setFim(d); ir('pronto') }
   const emBreve = (t: string) => { tocar(); setAviso(t) }
@@ -71,6 +105,7 @@ export function NovaVistoria({ linha, pasta, uid, sair, retomar }: Props) {
   useEffect(() => {
     if (!esperando.current || dados.carregando) return
     const l = dados.locais.find((x) => x.nome === esperando.current)
+      ?? VISA.flatMap((v) => locaisDoModo(v.id, dados, pasta).locais).find((x) => x.nome === esperando.current)
     esperando.current = undefined
     if (l) abrirColeta(l); else setAviso('Esse rascunho não está mais na lista de locais')
   }, [dados.carregando, dados.locais])
@@ -98,7 +133,7 @@ export function NovaVistoria({ linha, pasta, uid, sair, retomar }: Props) {
   const fechar = () => { tocar(); saindo.current = true; try { history.back() } catch { sair() } }
   const voltar = () => { tocar(); if (!voltarUm()) fechar() }
 
-  const props: FluxoProps = { pasta, dados, sugerido, passo, modo, local, escolherModo, escolherLocal, abrir, voltar, fechar, emBreve, ir, retomarLocal }
+  const props: FluxoProps = { pasta, dados: dadosDoModo, sugerido, passo, modo, local, escolherModo, escolherLocal, abrir, voltar, fechar, emBreve, ir, retomarLocal }
   const estilo = { '--c': pasta.cor } as CSSProperties
   if (passo === 'coleta' && local && modo) {
     return <Coleta key={local.id + modo} linha={linha} pasta={pasta} local={local} modo={modo} chegada={fim} sair={fechar} gancho={gancho} />
@@ -124,6 +159,22 @@ type FluxoProps = {
   pasta: Pasta; dados: Locais; sugerido: ModoId; passo: Passo; modo: ModoId | null; local: Local | null
   escolherModo: (m: ModoId) => void; escolherLocal: (l: Local) => void; abrir: (d: DadosChegada | null) => void
   voltar: () => void; fechar: () => void; emBreve: (t: string) => void; ir: (p: Passo) => void; retomarLocal: (l: Local) => void
+}
+
+/** Os tipos de estabelecimento da Vigilância, logo abaixo dela; cada linha usa o desenho dos tipos da sua linha. */
+function Visa({ gr, modo, escolher, classe, linha }: { gr: Grupos; modo: ModoId | null; escolher: (m: ModoId) => void; classe: string; linha: 1 | 2 | 3 }) {
+  return (
+    <div className={`nv-v-visas nv-v-visas${linha}`} role="radiogroup" aria-label="Tipo de estabelecimento">
+      <p className="nv-v-visas-tit">Que tipo de estabelecimento?</p>
+      {gr.g.visa.map((v, i) => (
+        <button key={v.id} type="button" role="radio" aria-checked={modo === v.id} className={classe + ' toque geral nv-v-visa-item' + (modo === v.id ? ' on' : '')}
+          style={{ '--m': v.cor, animationDelay: `${i * 35}ms` } as CSSProperties} onClick={() => escolher(v.id)}>
+          <span className={linha === 3 ? undefined : `nv-v${linha}-modo-ic`}><Ic n={v.icone} t={linha === 3 ? 20 : 22} /></span>
+          <span className="nv-col nv-cresce"><b>{v.curto}</b><small>{v.sub}</small></span>
+        </button>
+      ))}
+    </div>
+  )
 }
 
 // ---------------------------------------------------------------- peças comuns
@@ -292,8 +343,8 @@ function Fluxo1(p: FluxoProps) {
         {passo === 'modo' && <>
           <h1 className="nv-v1-h1">Que tipo de visita?</h1>
           <div className="nv-v1-modos" role="radiogroup" aria-label="Tipo de visita">
-            {[...gr.g.proprios, ...(gr.mais ? gr.g.gerais : []), gr.g.branco].map((m, i) => {
-              const geral = gr.g.gerais.includes(m)
+            {gr.lista.map((m, i) => {
+              const geral = gr.g.gerais.includes(m), visa = m.id === 'sanitaria'
               return (<Fragment key={m.id}>
                 {m === gr.g.branco && (
                   <button type="button" className={'nv-v1-mais toque' + (gr.mais ? ' aberto' : '')} aria-expanded={gr.mais} onClick={gr.alternar}>
@@ -302,15 +353,18 @@ function Fluxo1(p: FluxoProps) {
                     <span className="nv-v1-mais-n">{gr.mais ? 'Recolher' : `+${gr.g.gerais.length}`}<Ic n="baixo" t={16} /></span>
                   </button>
                 )}
-                <button type="button" role="radio" aria-checked={modo === m.id} className={'nv-v1-modo toque' + (modo === m.id ? ' on' : '') + (geral ? ' geral' : '')}
-                  style={{ '--m': m.cor, animationDelay: `${(geral ? 0 : i) * 40}ms` } as CSSProperties} onClick={() => p.escolherModo(m.id)}>
+                <button type="button" role={visa ? undefined : 'radio'} aria-checked={visa ? undefined : modo === m.id} aria-expanded={visa ? gr.visa : undefined}
+                  className={'nv-v1-modo toque' + (gr.marcado(m.id) ? ' on' : '') + (geral ? ' geral' : '') + (visa ? ' nv-v-visa' + (gr.visa ? ' aberto' : '') : '')}
+                  style={{ '--m': m.cor, animationDelay: `${(geral ? 0 : i) * 40}ms` } as CSSProperties} onClick={() => (visa ? gr.alternarVisa() : p.escolherModo(m.id))}>
                   <span className="nv-v1-modo-ic"><Ic n={m.icone} t={22} /></span>
-                  <span className="nv-cresce"><b>{m.nome}</b><small>{m.sub}</small></span>
+                  <span className="nv-cresce"><b>{m.nome}</b><small>{visa ? 'Qualquer estabelecimento da cidade' : m.sub}</small></span>
                   <span className="nv-v1-modo-fim">
                     {p.sugerido === m.id && <em>Mais usado aqui</em>}
                     <small className="nv-mono">{qtos(m.id, m.blocos, pasta.sigla)}</small>
+                    {visa && <Ic n="baixo" t={16} />}
                   </span>
                 </button>
+                {visa && gr.visa && <Visa gr={gr} modo={modo} escolher={p.escolherModo} classe="nv-v1-modo" linha={1} />}
               </Fragment>)
             })}
           </div>
@@ -340,23 +394,25 @@ function Fluxo1(p: FluxoProps) {
 
 function Lista1(p: FluxoProps & { abrirFicha: (l: Local) => void; fichaAberta: Local | null }) {
   const lista = useLista(p.dados)
+  const tx = textosDo(p.modo)
   if (p.dados.carregando) return <Esqueleto />
   if (p.dados.erro) return <p className="nv-msg nv-msg-erro" role="alert">Não deu para ler os locais agora. {p.dados.erro}</p>
   return (
     <>
       <div className="nv-v1-busca-fixa">
-        <CampoBusca lista={lista} classe="nv-v1-busca" rotulo={`Buscar entre ${lista.total} locais`} />
+        <CampoBusca lista={lista} classe="nv-v1-busca" rotulo={tx.alvo === 'estabelecimento' ? `${tx.busca} entre ${lista.total} ${tx.coisas}` : `Buscar entre ${lista.total} ${tx.coisas}`} />
         <Chips lista={lista} regioes={p.dados.regioes} classe="nv-v1-chips" />
       </div>
       {lista.erroPerto && <p className="nv-v-nota">{lista.erroPerto}</p>}
       {lista.avulso && !lista.busca && (
         <button type="button" className="nv-v1-avulso toque" onClick={() => p.abrirFicha(lista.avulso!)}>
           <span className="nv-v1-avulso-ic"><Ic n="alvo" t={22} /></span>
-          <span className="nv-cresce"><b>Ponto avulso</b><small>Registrar onde você está agora, sem local cadastrado</small></span>
+          <span className="nv-cresce"><b>{tx.avulso}</b><small>{tx.avulsoSub}</small></span>
           <Ic n="direita" t={18} />
         </button>
       )}
-      <p className="nv-v1-conta" aria-live="polite">{lista.resto.length === lista.total ? `${lista.total} locais` : `${lista.resto.length} de ${lista.total} locais`}{lista.perto ? ' · mais perto primeiro' : ''}</p>
+      <Cadastrar busca={lista.busca} p={p} classe="nv-v1-novo" />
+      <p className="nv-v1-conta" aria-live="polite">{tx.alvo === 'ponto' ? 'Ou um local cadastrado · ' : ''}{lista.resto.length === lista.total ? `${lista.total} ${tx.coisas}` : `${lista.resto.length} de ${lista.total} ${tx.coisas}`}{lista.perto ? ' · mais perto primeiro' : ''}</p>
       <ul className="nv-v1-lista">
         {lista.resto.map((l, i) => {
           const u = ultima(l), d = lista.distDe(l)
@@ -377,7 +433,7 @@ function Lista1(p: FluxoProps & { abrirFicha: (l: Local) => void; fichaAberta: L
           )
         })}
       </ul>
-      {!lista.resto.length && <p className="nv-v-vazio">Nenhum local com "{lista.busca}"{lista.regiao ? ` em ${lista.regiao}` : ''}.</p>}
+      {!lista.resto.length && <p className="nv-v-vazio">{tx.alvo === 'estabelecimento' && !lista.busca ? 'Nenhum estabelecimento cadastrado ainda. Busque pelo nome ou CNPJ para cadastrar na hora, ou use o ponto pelo GPS.' : `Nada com "${lista.busca}"${lista.regiao ? ` em ${lista.regiao}` : ''}.`}</p>}
     </>
   )
 }
@@ -388,8 +444,8 @@ function Chegada1({ l, p }: { l: Local; p: FluxoProps }) {
   const falta = !c.gps ? 'Esperando o GPS' : !c.foto ? 'Falta a foto do local' : c.fora ? 'Abre com o aviso de fora do local' : 'Tudo certo'
   return (
     <>
-      <h1 className="nv-v1-h1">{l.avulso ? 'Registrar o ponto' : 'Confirme a chegada'}</h1>
-      <p className="nv-v1-lead">{l.avulso ? `Ponto avulso · ${p.pasta.sigla}` : l.nome}</p>
+      <h1 className="nv-v1-h1">{l.avulso && l.nome === 'Ponto avulso' ? 'Registrar o ponto' : 'Confirme a chegada'}</h1>
+      <p className="nv-v1-lead">{nomeDoLocal(l, p.pasta.sigla)}</p>
       <section className={'nv-v1-check' + (c.gps ? (c.fora && !l.avulso ? ' aviso' : ' ok') : '')}>
         <header><span className="nv-v1-check-n">{c.gps ? <Ic n={c.fora && !l.avulso ? 'alerta' : 'ok'} t={16} w={2.4} /> : 1}</span><b>Localização</b><span className="nv-v1-check-st">{textoGps(c, l.avulso)}</span></header>
         {!l.avulso && <Medidor1 c={c} />}
@@ -444,8 +500,8 @@ function Fluxo2(p: FluxoProps) {
           <p className="nv-v2-rotulo nv-mono">Nova vistoria · {pasta.nome}</p>
           <h1 className="nv-v2-h1">O que você<br />vai fazer?</h1>
           <div className="nv-v2-modos" role="radiogroup" aria-label="Tipo de visita">
-            {[...gr.g.proprios, ...(gr.mais ? gr.g.gerais : []), gr.g.branco].map((m, i) => {
-              const geral = gr.g.gerais.includes(m)
+            {gr.lista.map((m, i) => {
+              const geral = gr.g.gerais.includes(m), visa = m.id === 'sanitaria'
               return (<Fragment key={m.id}>
                 {m === gr.g.branco && (
                   <button type="button" className={'nv-v2-mais toque' + (gr.mais ? ' aberto' : '')} aria-expanded={gr.mais} onClick={gr.alternar}>
@@ -454,13 +510,16 @@ function Fluxo2(p: FluxoProps) {
                     <Ic n="baixo" t={18} />
                   </button>
                 )}
-                <button type="button" role="radio" aria-checked={modo === m.id} className={'nv-v2-modo toque' + (p.sugerido === m.id ? ' sug' : '') + (modo === m.id ? ' on' : '') + (geral ? ' geral' : '')}
-                  style={{ '--m': m.cor, animationDelay: `${geral ? 0 : 60 + i * 50}ms` } as CSSProperties} onClick={() => p.escolherModo(m.id)}>
+                <button type="button" role={visa ? undefined : 'radio'} aria-checked={visa ? undefined : modo === m.id} aria-expanded={visa ? gr.visa : undefined}
+                  className={'nv-v2-modo toque' + (p.sugerido === m.id ? ' sug' : '') + (gr.marcado(m.id) ? ' on' : '') + (geral ? ' geral' : '') + (visa ? ' nv-v-visa' + (gr.visa ? ' aberto' : '') : '')}
+                  style={{ '--m': m.cor, animationDelay: `${geral ? 0 : 60 + i * 50}ms` } as CSSProperties} onClick={() => (visa ? gr.alternarVisa() : p.escolherModo(m.id))}>
                   <span className="nv-v2-modo-ic"><Ic n={m.icone} t={24} /></span>
                   <b>{m.nome}</b>
-                  <small>{m.sub}</small>
+                  <small>{visa ? 'Qualquer estabelecimento da cidade' : m.sub}</small>
                   <span className="nv-v2-modo-fim nv-mono">{qtos(m.id, m.blocos, pasta.sigla)}{p.sugerido === m.id ? ' · sugerido' : ''}</span>
+                  {visa && <Ic n="baixo" t={18} />}
                 </button>
+                {visa && gr.visa && <Visa gr={gr} modo={modo} escolher={p.escolherModo} classe="nv-v2-modo" linha={2} />}
               </Fragment>)
             })}
           </div>
@@ -496,6 +555,7 @@ function Fluxo2(p: FluxoProps) {
 
 function Lista2(p: FluxoProps & { abrirLocal: (l: Local) => void }) {
   const lista = useLista(p.dados)
+  const tx = textosDo(p.modo)
   const m = p.modo ? modoDe(p.modo) : null
   if (p.dados.carregando) return <Esqueleto />
   if (p.dados.erro) return <p className="nv-msg nv-msg-erro" role="alert">Não deu para ler os locais agora. {p.dados.erro}</p>
@@ -504,7 +564,7 @@ function Lista2(p: FluxoProps & { abrirLocal: (l: Local) => void }) {
       <p className="nv-v2-rotulo nv-mono">{m?.nome}</p>
       <h1 className="nv-v2-h1">Onde?</h1>
       <div className="nv-v2-comando">
-        <CampoBusca lista={lista} classe="nv-v2-busca" rotulo="Local, código ou bairro" />
+        <CampoBusca lista={lista} classe="nv-v2-busca" rotulo={tx.alvo === 'estabelecimento' ? 'Nome, CNPJ ou bairro' : tx.busca} />
         <span className="nv-v2-conta nv-mono" aria-live="polite">{lista.resto.length}/{lista.total}</span>
       </div>
       <Chips lista={lista} regioes={p.dados.regioes} classe="nv-v2-chips" />
@@ -513,9 +573,10 @@ function Lista2(p: FluxoProps & { abrirLocal: (l: Local) => void }) {
         {lista.avulso && !lista.busca && (
           <button type="button" className="nv-v2-avulso toque" onClick={() => p.abrirLocal(lista.avulso!)}>
             <span className="nv-v2-mira" aria-hidden="true"><Ic n="alvo" t={28} w={1.6} /></span>
-            <span className="nv-col"><b>Ponto avulso</b><small>Sem local cadastrado: vale o GPS de agora</small></span>
+            <span className="nv-col"><b>{tx.avulso}</b><small>{tx.alvo === 'unidade' ? 'Sem local cadastrado: vale o GPS de agora' : tx.avulsoSub}</small></span>
           </button>
         )}
+        <Cadastrar busca={lista.busca} p={p} classe="nv-v2-novo" />
         {lista.resto.map((l, i) => {
           const u = ultima(l), d = lista.distDe(l)
           return (
@@ -531,7 +592,7 @@ function Lista2(p: FluxoProps & { abrirLocal: (l: Local) => void }) {
           )
         })}
       </div>
-      {!lista.resto.length && <p className="nv-v-vazio">Nada com "{lista.busca}"{lista.regiao ? ` em ${lista.regiao}` : ''}.</p>}
+      {!lista.resto.length && <p className="nv-v-vazio">{tx.alvo === 'estabelecimento' && !lista.busca ? 'Nenhum estabelecimento cadastrado ainda. Busque pelo nome ou CNPJ para cadastrar na hora, ou use o ponto pelo GPS.' : `Nada com "${lista.busca}"${lista.regiao ? ` em ${lista.regiao}` : ''}.`}</p>}
     </>
   )
 }
@@ -541,8 +602,8 @@ function Chegada2({ l, p }: { l: Local; p: FluxoProps }) {
   const entrada = useRef<HTMLInputElement>(null)
   return (
     <>
-      <p className="nv-v2-rotulo nv-mono">{l.avulso ? `Ponto avulso · ${p.pasta.sigla}` : l.tipo}</p>
-      <h1 className="nv-v2-h1 nv-v2-h1-p">{l.avulso ? 'Onde você está' : l.nome}</h1>
+      <p className="nv-v2-rotulo nv-mono">{l.avulso ? nomeDoLocal(l, p.pasta.sigla) : l.tipo}</p>
+      <h1 className="nv-v2-h1 nv-v2-h1-p">{l.avulso && l.nome === 'Ponto avulso' ? 'Onde você está' : l.nome}</h1>
       <Medidor2 c={c} avulso={l.avulso} />
       <Enderecos c={c} l={l} classe="nv-v2-end" />
       <button type="button" className={'nv-v2-foto toque' + (c.foto ? ' tem' : '')} disabled={!c.gps || c.preparando} onClick={() => entrada.current?.click()}
@@ -594,6 +655,7 @@ function Fluxo3(p: FluxoProps) {
   const sug = useMemo(() => sugeridos(p.dados.locais).slice(0, 3), [p.dados.locais])
   const m = modo ? modoDe(modo) : null
   const avulso = p.dados.locais.find((l) => l.avulso)
+  const tx = textosDo(modo)
   const [chegada, setChegada] = useState<Chegada | null>(null)
   const botao = passo === 'modo' ? 'Escolha o tipo de visita' : passo === 'local' ? 'Escolha o local'
     : !chegada?.gps ? 'Esperando o GPS' : !chegada.foto ? 'Tire a foto do local' : 'Abrir a vistoria'
@@ -612,7 +674,7 @@ function Fluxo3(p: FluxoProps) {
           <h2>Tipo de visita</h2>
           {passo === 'modo'
             ? <div className="nv-v3-modos" role="radiogroup" aria-label="Tipo de visita">
-              {[...gr.g.proprios, ...(gr.mais ? gr.g.gerais : []), gr.g.branco].map((x) => (
+              {gr.lista.map((x) => (
                 <Fragment key={x.id}>
                   {x === gr.g.branco && (
                     <button type="button" className={'nv-v3-mais toque' + (gr.mais ? ' aberto' : '')} aria-expanded={gr.mais} onClick={gr.alternar}>
@@ -620,11 +682,18 @@ function Fluxo3(p: FluxoProps) {
                       <Ic n="baixo" t={18} />
                     </button>
                   )}
-                  <button type="button" role="radio" aria-checked={modo === x.id} className={'nv-v3-modo toque' + (modo === x.id ? ' on' : '') + (gr.g.gerais.includes(x) ? ' geral' : '')} style={{ '--m': x.cor } as CSSProperties} onClick={() => p.escolherModo(x.id)}>
-                    <Ic n={x.icone} t={20} />
-                    <span className="nv-col"><b>{x.curto}</b><small>{x.sub}</small></span>
-                    {p.sugerido === x.id && <em>Sugerido</em>}
-                  </button>
+                  {x.id === 'sanitaria'
+                    ? <button type="button" aria-expanded={gr.visa} className={'nv-v3-modo toque nv-v-visa' + (gr.marcado(x.id) ? ' on' : '') + (gr.visa ? ' aberto' : '')} style={{ '--m': x.cor } as CSSProperties} onClick={gr.alternarVisa}>
+                      <Ic n={x.icone} t={20} />
+                      <span className="nv-col"><b>{x.curto}</b><small>Qualquer estabelecimento da cidade</small></span>
+                      <Ic n="baixo" t={16} />
+                    </button>
+                    : <button type="button" role="radio" aria-checked={modo === x.id} className={'nv-v3-modo toque' + (modo === x.id ? ' on' : '') + (gr.g.gerais.includes(x) ? ' geral' : '')} style={{ '--m': x.cor } as CSSProperties} onClick={() => p.escolherModo(x.id)}>
+                      <Ic n={x.icone} t={20} />
+                      <span className="nv-col"><b>{x.curto}</b><small>{x.sub}</small></span>
+                      {p.sugerido === x.id && <em>Sugerido</em>}
+                    </button>}
+                  {x.id === 'sanitaria' && gr.visa && <Visa gr={gr} modo={modo} escolher={p.escolherModo} classe="nv-v3-modo" linha={3} />}
                 </Fragment>
               ))}
             </div>
@@ -641,13 +710,15 @@ function Fluxo3(p: FluxoProps) {
               {sug.map((s) => <Sugerido3 key={s.local.id} s={s} escolher={p.escolherLocal} />)}
             </div>
             <div className="nv-v3-mais">
-              <button type="button" className="nv-v-sec toque" onClick={() => { tocar(); setTodos(true) }}><Ic n="busca" t={18} />Todos os {p.dados.locais.filter((l) => !l.avulso).length} locais</button>
-              {avulso && <button type="button" className="nv-v-sec toque" onClick={() => p.escolherLocal(avulso)}><Ic n="alvo" t={18} />Ponto avulso</button>}
+              {tx.alvo === 'unidade'
+                ? <button type="button" className="nv-v-sec toque" onClick={() => { tocar(); setTodos(true) }}><Ic n="busca" t={18} />Todos os {p.dados.locais.filter((l) => !l.avulso).length} locais</button>
+                : <button type="button" className="nv-v-sec toque" onClick={() => { tocar(); setTodos(true) }}><Ic n="busca" t={18} />{tx.alvo === 'estabelecimento' ? 'Buscar por nome ou CNPJ' : `Todos os ${p.dados.locais.filter((l) => !l.avulso).length} locais`}</button>}
+              {avulso && <button type="button" className={(tx.alvo === 'unidade' ? 'nv-v-sec' : 'nv-v-prim') + ' toque'} onClick={() => p.escolherLocal(avulso)}><Ic n="alvo" t={18} />{tx.avulso}</button>}
             </div>
           </>)}
           {passo === 'chegada' && local && (
             <button type="button" className="nv-v3-resumo toque" onClick={() => { tocar(); p.ir('local') }}>
-              <span className="nv-col"><b>{local.avulso ? 'Ponto avulso' : local.nome}</b><small>{local.avulso ? 'Vale o GPS de agora' : [local.horario, statusDe(local)].filter(Boolean).join(' · ')}</small></span><span className="nv-v3-trocar">Trocar</span>
+              <span className="nv-col"><b>{local.avulso && local.nome === 'Ponto avulso' ? tx.avulso : local.nome}</b><small>{local.avulso ? 'Vale o GPS de agora' : [local.horario, tx.alvo === 'estabelecimento' ? local.codigo : '', statusDe(local)].filter(Boolean).join(' · ')}</small></span><span className="nv-v3-trocar">Trocar</span>
             </button>
           )}
         </li>
@@ -701,14 +772,16 @@ function Chegada3({ l, aoMudar }: { l: Local; aoMudar: (c: Chegada) => void }) {
 
 function Todos3({ p, fechar }: { p: FluxoProps; fechar: () => void }) {
   const lista = useLista(p.dados)
+  const tx = textosDo(p.modo)
   const campo = useRef<HTMLDivElement>(null)
   useEsc(fechar)
   useEffect(() => { campo.current?.querySelector('input')?.focus() }, [])
   return (
     <div className="nv-folha-fundo" onClick={fechar}>
-      <section className="nv-folha nv-v3-todos" role="dialog" aria-modal="true" aria-label="Todos os locais" onClick={(e) => e.stopPropagation()}>
-        <header><h2>Todos os locais</h2><button type="button" className="nv-v-redondo toque" aria-label="Fechar" onClick={fechar}><Ic n="fechar" /></button></header>
-        <div ref={campo}><CampoBusca lista={lista} classe="nv-v3-busca" rotulo="Nome, código ou bairro" /></div>
+      <section className="nv-folha nv-v3-todos" role="dialog" aria-modal="true" aria-label={tx.alvo === 'estabelecimento' ? 'Estabelecimentos' : 'Todos os locais'} onClick={(e) => e.stopPropagation()}>
+        <header><h2>{tx.alvo === 'estabelecimento' ? 'Estabelecimentos' : 'Todos os locais'}</h2><button type="button" className="nv-v-redondo toque" aria-label="Fechar" onClick={fechar}><Ic n="fechar" /></button></header>
+        <div ref={campo}><CampoBusca lista={lista} classe="nv-v3-busca" rotulo={tx.alvo === 'estabelecimento' ? 'Nome, CNPJ ou bairro' : 'Nome, código ou bairro'} /></div>
+        <Cadastrar busca={lista.busca} p={{ ...p, escolherLocal: (l) => { fechar(); p.escolherLocal(l) } }} classe="nv-v3-novo" />
         <Chips lista={lista} regioes={p.dados.regioes} classe="nv-v3-chips" />
         <ul className="nv-v3-lista">
           {lista.resto.map((l) => {
@@ -723,7 +796,7 @@ function Todos3({ p, fechar }: { p: FluxoProps; fechar: () => void }) {
             )
           })}
         </ul>
-        {!lista.resto.length && <p className="nv-v-vazio">Nenhum local com "{lista.busca}".</p>}
+        {!lista.resto.length && <p className="nv-v-vazio">{lista.busca ? `Nada com "${lista.busca}".` : 'Nenhum estabelecimento cadastrado ainda. Busque pelo nome ou CNPJ para cadastrar na hora.'}</p>}
       </section>
     </div>
   )
@@ -746,7 +819,7 @@ function Pronto({ linha, pasta, local, modo, d, fechar, comecar }: { linha: Linh
     <main className={`nv-v-pronto nv-v-pronto${linha}`}>
       <span className={'nv-v-pronto-ic' + (d.fora ? ' fora' : '')} aria-hidden="true"><Ic n={d.fora ? 'alerta' : 'ok'} t={30} w={2.4} /></span>
       <h1>{d.fora ? 'Chegada registrada fora do local' : 'Chegada confirmada'}</h1>
-      <p className="nv-v-pronto-sub">{m.nome} · {local.avulso ? `Ponto avulso · ${pasta.sigla}` : local.nome}</p>
+      <p className="nv-v-pronto-sub">{m.nome} · {nomeDoLocal(local, pasta.sigla)}</p>
       <img className="nv-v-pronto-foto" src={url} alt="Foto do local com o carimbo" />
       <dl className="nv-v-pronto-fatos">{fatos.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {modo === 'livre'
