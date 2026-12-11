@@ -90,7 +90,8 @@ export async function codigoDe(d: ColetaDados, numero: string): Promise<string> 
 }
 
 const fuso = { timeZone: 'America/Maceio' }
-export const dataHora = (iso: string) => new Date(iso).toLocaleString('pt-BR', { ...fuso, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+/** Vistorias antigas guardam só o dia (AAAA-MM-DD): aí mostra só a data, sem hora inventada. */
+export const dataHora = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', { ...fuso, day: '2-digit', month: '2-digit', year: 'numeric' }) : new Date(iso).toLocaleString('pt-BR', { ...fuso, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 export const dataHoraSeg = (iso: string) => new Date(iso).toLocaleString('pt-BR', { ...fuso, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
 /** O texto da marca d'água: quem baixou, quando, e o que é o documento. Vai na borda de todas as páginas. */

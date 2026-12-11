@@ -63,6 +63,7 @@ export function useRelatorio(k: K, usuario: Usuario) {
       c.fecharVisita(concluida)
       c.registrarExtracao({ por: usuario.nome, email: usuario.email, em, codigo })
       const blob = new Blob([r.bytes as BlobPart], { type: 'application/pdf' })
+      void import('./nuvem').then((n) => n.enviarDocumento(dd, r.bytes, r.nome))
       if (urlFeita.current) URL.revokeObjectURL(urlFeita.current)
       urlFeita.current = URL.createObjectURL(blob)
       setEstado({ t: 'feito', paginas: r.paginas, fotos: r.fotos, codigo, em, url: urlFeita.current, nome: r.nome, fora: r.anexosFora })

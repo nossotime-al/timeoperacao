@@ -210,7 +210,7 @@ function TopoAu({ p, titulo, x }: { p: { pasta: Pasta; voltar: () => void }; tit
 
 function FluxoAu(p: PropsNovo) {
   const { pasta, passo, modo, local } = p
-  const gr = useGrupos(pasta.sigla, modo)
+  const gr = useGrupos(pasta.sigla, modo, pasta.liberadas)
   const hero = destaqueDe(gr, p.sugerido)
   const outros = gr.g.proprios.filter((m) => m !== hero)
   const card = (m: typeof hero, i: number) => {
@@ -252,12 +252,12 @@ function FluxoAu(p: PropsNovo) {
             )}
             <div className="au-tipos-grade">{outros.map(card)}</div>
             <div className="au-tipos-pe">
-              <button type="button" className={'au-tracej toque' + (gr.mais ? ' aberto' : '')} aria-expanded={gr.mais} onClick={gr.alternar}>
+              {gr.g.gerais.length > 0 && <button type="button" className={'au-tracej toque' + (gr.mais ? ' aberto' : '')} aria-expanded={gr.mais} onClick={gr.alternar}>
                 <Ic n="fabrica" t={18} /><span className="nv-cresce">Qualquer secretaria</span><em>{gr.mais ? <Ic n="baixo" t={14} w={2.4} /> : `+${gr.g.gerais.length}`}</em>
-              </button>
-              <button type="button" role="radio" aria-checked={modo === gr.g.branco.id} className={'au-tracej toque' + (modo === gr.g.branco.id ? ' on' : '')} onClick={() => p.escolherModo(gr.g.branco.id)}>
+              </button>}
+              {gr.g.branco && <button type="button" role="radio" aria-checked={modo === gr.g.branco!.id} className={'au-tracej toque' + (modo === gr.g.branco!.id ? ' on' : '')} onClick={() => p.escolherModo(gr.g.branco!.id)}>
                 <Ic n="lapis" t={18} />Em branco
-              </button>
+              </button>}
             </div>
             {gr.mais && <div className="au-tipos-grade au-gerais" aria-label={`Em qualquer secretaria: ${gr.nomes}`}>{gr.g.gerais.map(card)}</div>}
           </div>
@@ -445,7 +445,7 @@ function PassosCk({ n }: { n: number }) {
 
 function FluxoCk(p: PropsNovo) {
   const { pasta, passo, modo, local } = p
-  const gr = useGrupos(pasta.sigla, modo)
+  const gr = useGrupos(pasta.sigla, modo, pasta.liberadas)
   const hero = destaqueDe(gr, p.sugerido)
   const resto = gr.g.proprios.filter((m) => m !== hero)
   // a ordem que aparece na tela é a dos atalhos 1 a 9
@@ -496,20 +496,20 @@ function FluxoCk(p: PropsNovo) {
           <p className="ck-sec nv-mono"><span>Escolha o tipo · {total}</span><span>Atalho 1–{Math.min(9, total)}</span></p>
           <div className="ck-tipos" role="radiogroup" aria-label="Tipo de visita">
             {ordem.slice(0, 1 + resto.length).map(linha)}
-            <button type="button" className={'ck-tipo toque' + (gr.mais ? ' aberto' : '')} aria-expanded={gr.mais} onClick={gr.alternar} aria-keyshortcuts={String(ordem.length + 1)}>
+            {gr.g.gerais.length > 0 && <button type="button" className={'ck-tipo toque' + (gr.mais ? ' aberto' : '')} aria-expanded={gr.mais} onClick={gr.alternar} aria-keyshortcuts={String(ordem.length + 1)}>
               <span className="ck-num nv-mono">{String(ordem.length + 1).padStart(2, '0')}</span>
               <span className="ck-tipo-ic"><Ic n="fabrica" t={20} w={1.9} /></span>
               <span className="nv-col nv-cresce"><b>Qualquer secretaria</b>{gr.mais && <small>{gr.nomes}</small>}</span>
               <small className="nv-mono ck-tipo-q">{gr.mais ? 'recolher' : `+${gr.g.gerais.length}`}</small>
               <Ic n="baixo" t={18} />
-            </button>
+            </button>}
             {gr.mais && ordem.slice(1 + resto.length).map((m, i) => linha(m, 1 + resto.length + i))}
-            <button type="button" role="radio" aria-checked={modo === gr.g.branco.id} className={'ck-tipo toque' + (modo === gr.g.branco.id ? ' on' : '')} onClick={() => p.escolherModo(gr.g.branco.id)} aria-keyshortcuts={String(ordem.length + 2)}>
+            {gr.g.branco && <button type="button" role="radio" aria-checked={modo === gr.g.branco!.id} className={'ck-tipo toque' + (modo === gr.g.branco!.id ? ' on' : '')} onClick={() => p.escolherModo(gr.g.branco!.id)} aria-keyshortcuts={String(ordem.length + 2)}>
               <span className="ck-num nv-mono">{String(ordem.length + 2).padStart(2, '0')}</span>
               <span className="ck-tipo-ic"><Ic n="lapis" t={20} w={1.9} /></span>
               <span className="nv-col nv-cresce"><b>Em branco</b></span>
               <small className="nv-mono ck-tipo-q">livre</small><Ic n="direita" t={18} />
-            </button>
+            </button>}
           </div>
         </>}
         {passo === 'local' && <ListaCk p={p} />}
@@ -651,7 +651,7 @@ function Assistente({ children }: { children: ReactNode }) {
 
 function FluxoMc(p: PropsNovo) {
   const { pasta, passo, modo, local } = p
-  const gr = useGrupos(pasta.sigla, modo)
+  const gr = useGrupos(pasta.sigla, modo, pasta.liberadas)
   const hero = destaqueDe(gr, p.sugerido)
   const outros = gr.g.proprios.filter((m) => m !== hero)
   const tile = (m: typeof hero, i: number) => {
@@ -684,8 +684,8 @@ function FluxoMc(p: PropsNovo) {
           <div className="mc-tipos">{outros.map(tile)}</div>
           {gr.visa && <VisaNova gr={gr} modo={modo} escolher={p.escolherModo} cls="mc" />}
           <div className="mc-tipos-pe">
-            <button type="button" className={'mc-pilula toque' + (gr.mais ? ' aberto' : '')} aria-expanded={gr.mais} onClick={gr.alternar}><Ic n="fabrica" t={17} />Outra secretaria · {gr.mais ? 'recolher' : `+${gr.g.gerais.length}`}</button>
-            <button type="button" role="radio" aria-checked={modo === gr.g.branco.id} className={'mc-pilula toque' + (modo === gr.g.branco.id ? ' on' : '')} onClick={() => p.escolherModo(gr.g.branco.id)}><Ic n="lapis" t={17} />Em branco</button>
+            {gr.g.gerais.length > 0 && <button type="button" className={'mc-pilula toque' + (gr.mais ? ' aberto' : '')} aria-expanded={gr.mais} onClick={gr.alternar}><Ic n="fabrica" t={17} />Outra secretaria · {gr.mais ? 'recolher' : `+${gr.g.gerais.length}`}</button>}
+            {gr.g.branco && <button type="button" role="radio" aria-checked={modo === gr.g.branco!.id} className={'mc-pilula toque' + (modo === gr.g.branco!.id ? ' on' : '')} onClick={() => p.escolherModo(gr.g.branco!.id)}><Ic n="lapis" t={17} />Em branco</button>}
           </div>
           {gr.mais && <div className="mc-tipos">{gr.g.gerais.map(tile)}</div>}
         </div>}
@@ -841,7 +841,7 @@ export function ProntoNovo({ linha, pasta, local, modo, d, fechar, comecar, usua
   const gpsTx = `${d.lat.toFixed(5)}, ${d.lng.toFixed(5)}`
   const distTx = d.distancia_m != null ? `${textoDistancia(d.distancia_m)} do local` : null
   const fonte = roteiroDe(modo) ? <p className={cls + '-fonte'}>Roteiro conferido em: {roteiroDe(modo)!.fonte}.</p> : null
-  const guarda = <p className={cls + '-guarda'}>Tudo da coleta fica guardado neste aparelho enquanto você trabalha. {DEMO ? 'Prévia com dados de exemplo.' : 'Nada vai para o servidor neste rascunho.'}</p>
+  const guarda = <p className={cls + '-guarda'}>Tudo da coleta fica guardado neste aparelho enquanto você trabalha. {DEMO ? 'Prévia com dados de exemplo.' : 'E vai também para a nuvem da secretaria.'}</p>
   const rotuloIr = modo === 'livre' ? 'Montar a vistoria' : 'Começar a coleta'
   const naColeta = modo === 'livre' ? 'Na coleta: você monta' : `Na coleta · ${itens.length} ${m.blocos.split(' ')[0]}`
   useEffect(() => {

@@ -48,7 +48,7 @@ export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPa
 
   const pasta = (p: Pasta) => { tocar(); entrarNaPasta(p) }
   const abrirRascunho = (r: Rascunho) => { tocar(); setFolha(''); retomar(r) }
-  const emBreve = (t: string) => { tocar(); setAviso({ t, d: 'Esta tela entra na próxima etapa do rascunho' }) }
+  const emBreve = (t: string) => { tocar(); setAviso({ t, d: 'Abre assim que os dados da secretaria carregarem' }) }
   const painel = (f: Foco, t: string) => { if (!abrirPainel || !op) return emBreve(t); tocar(); abrirPainel(f) }
   const nRasc = op?.rascunhos.length ?? 0
   const abrirFolha = (f: Folha) => { tocar(); setFolha(f) }
@@ -214,7 +214,7 @@ function Aurora({ op, online, rasc, pasta, retomar }: { op: Operacao; online: bo
           )}
         </div>
         <section className="au-col" aria-label="Secretarias">
-          <div className="au-sec"><h2>Secretarias</h2><small>{op.pastas.length} pastas</small></div>
+          <div className="au-sec"><h2>Secretarias</h2><small>{op.pastas.length} {op.pastas.length === 1 ? 'pasta' : 'pastas'}</small></div>
           <div className="au-carr">
             {op.pastas.map((p, i) => (
               <button key={p.orgao} type="button" className="au-pcard toque nv-pasta" style={{ ...atraso(i), '--c': p.cor } as CSSProperties} onClick={() => pasta(p)} aria-label={`Entrar em ${p.sigla}, ${p.nome}`}>
@@ -348,7 +348,7 @@ function Marca({ op, nome, rasc, pasta, retomar }: { op: Operacao; nome?: string
             )}
           </div>
           <section aria-label="Secretarias">
-            <div className="mc-sec"><h2>Suas secretarias</h2><span className="mc-pill br">{op.pastas.length} pastas</span></div>
+            <div className="mc-sec"><h2>Suas secretarias</h2><span className="mc-pill br">{op.pastas.length} {op.pastas.length === 1 ? 'pasta' : 'pastas'}</span></div>
             <div className="mc-card mc-lista">
               {op.pastas.map((p, i) => (
                 <button key={p.orgao} type="button" className="mc-li toque nv-pasta" style={{ ...atraso(i), '--c': p.cor } as CSSProperties} onClick={() => pasta(p)} aria-label={`Entrar em ${p.sigla}, ${p.nome}`}>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { impactoDoItem, tipoDoAmbiente } from '../lib/analise'
 import { DEMO } from '../lib/firebase'
-import { semAcento, type Situacao } from '../lib/modelo'
+import { semAcento, type Situacao, type Vistoria } from '../lib/modelo'
 import { conferenciaDo, falaExemplo, gravarColeta, lerColeta, notaSimulada, type AmbienteC, type ColetaDados, type NotaIA, type Pergunta } from './coleta'
 import { itensDoModo, locaisDemo, locaisDoModo, modoDe, tipoDe, type Local, type ModoId } from './locais'
 import { lerOrgao, notaDa, type Pasta } from './operacao'
@@ -72,7 +72,7 @@ function coletaExemplo(p: Pasta, l: Local, nota: Situacao, data: string, modo: M
     for (let k = 0; k < 24; k++) {
       const t = falaExemplo(modo, nome, i + k * 7 + seq)
       const s = notaSimulada({ id: '', nome, registros: [{ id: '', tipo: 'texto', texto: t, em: '' }], arquivos: [] }, 0)
-      if (s.situacao === quer[i]) { texto = t; ia = { ...s, certeza: Math.max(0.82, s.certeza) }; break }
+      if (s.situacao === quer[i]) { texto = t; ia = { ...s, certeza: Math.max(0.82, s.certeza ?? 0.82) }; break }
     }
     if (!texto) ia = { situacao: quer[i], descricao: quer[i] === 'Bom' ? 'Sem problema aparente.' : quer[i] === 'Regular' ? 'Precisa de manutenção.' : 'Risco que pede ação imediata.', certeza: 0.8, categoria: quer[i] === 'Péssimo' ? 'Outros' : undefined }
     return { id: `ex-${i}`, nome, registros: texto ? [{ id: `r${i}`, tipo: 'texto', texto, em: data + 'T09:00:00', quem: undefined }] : [], arquivos: [], feito: true, ia }
@@ -151,13 +151,15 @@ async function doBanco(pastas: Pasta[]): Promise<{ vistos: Visto[]; unidades: Ma
       if (v.status !== 'completed' || !notaDa(v)) continue
       const local = locais.find((l) => l.id === String(v.unit_id))
       if (!local) continue
+      // visita feita nas telas novas: traz o tipo de visita, a conferência, a ficha e os apoios que ela gravou em "coleta"
+      const cx = (v as Vistoria & { coleta?: Partial<ColetaDados> & { concluida?: string } }).coleta
       const d: ColetaDados = {
-        versao: 1, orgao: p.orgao, localId: local.id, localNome: local.nome, modo: 'vistoria', iniciada: new Date(v.inspected_on + 'T12:00:00').toISOString(),
-        salva: v.updated_at ?? v.inspected_on, concluida: v.updated_at ?? new Date(v.inspected_on + 'T12:00:00').toISOString(),
-        ambientes: (v.rooms ?? []).map((r) => ({ id: r.id, nome: r.name, registros: [], arquivos: [], feito: true, ...(r.situacao ? { ia: { situacao: r.situacao, descricao: r.descricao || '', certeza: 1 } } : {}) })),
-        ativo: 0, conferencia: {}, ficha: {}, apoios: [],
+        versao: 1, orgao: p.orgao, localId: local.id, localNome: local.nome, modo: cx?.modo ?? 'vistoria', iniciada: cx?.iniciada ?? new Date(v.inspected_on + 'T12:00:00').toISOString(),
+        salva: v.updated_at ?? v.inspected_on, concluida: cx?.concluida ?? v.updated_at ?? new Date(v.inspected_on + 'T12:00:00').toISOString(),
+        ambientes: (v.rooms ?? []).map((r) => ({ id: r.id, nome: r.name, registros: [], arquivos: [], feito: true, ...(r.situacao ? { ia: { situacao: r.situacao, descricao: r.descricao || '', categoria: r.categoria_problema, certeza: 1 } } : {}) })),
+        ativo: 0, conferencia: cx?.conferencia ?? {}, ficha: cx?.ficha ?? {}, apoios: Array.isArray(cx?.apoios) ? cx.apoios : [],
       }
-      const x = vistoDe(d, p, local, 'banco', v.inspector || 'Vistoriador(a)', [])
+      const x = vistoDe(d, p, local, 'banco', v.inspector || 'Vistoriador(a)', cx ? (cx.montagem?.perguntas ?? conferenciaDo(d.modo)) : [])
       vistos.push({ ...x, id: v.id, data: v.inspected_on })
     }
   }))

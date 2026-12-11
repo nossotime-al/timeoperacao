@@ -40,7 +40,13 @@ const geral = (id: ModoId) => roteiroDe(id)?.siglas === 'todas'
  *  gerais    os que valem em qualquer secretaria (terceirizado, acessibilidade, incêndio); ficam recolhidos para não poluir
  *  branco    a vistoria em branco, em todas, sempre por último
  */
-export function gruposDa(sigla: string): { proprios: Modo[]; gerais: Modo[]; branco: Modo; visa: Modo[] } {
+export function gruposDa(sigla: string, liberadas?: string[]): { proprios: Modo[]; gerais: Modo[]; branco: Modo | null; visa: Modo[] } {
+  // Acessos (dono 11/12): o convite diz quais tipos de visita a pessoa faz em cada secretaria; sem lista, todos
+  if (liberadas) {
+    const g = gruposDa(sigla)
+    const ok = (m: Modo) => liberadas.includes(m.id)
+    return { proprios: g.proprios.filter(ok), gerais: g.gerais.filter(ok), branco: g.branco && ok(g.branco) ? g.branco : null, visa: liberadas.includes('sanitaria') ? g.visa : [] }
+  }
   return {
     // Vigilância Sanitária (dono 11/12): ao tocar, escolhe-se o tipo de estabelecimento; cada um vira o tipo da visita
     visa: sigla === 'SMS' ? MODOS.filter((m) => VISA.some((v) => v.id === m.id)) : [],
@@ -50,7 +56,9 @@ export function gruposDa(sigla: string): { proprios: Modo[]; gerais: Modo[]; bra
   }
 }
 /** Todos os tipos de uma secretaria, na ordem da tela. */
-export const modosDa = (sigla: string) => { const g = gruposDa(sigla); return [...g.proprios, ...g.visa, ...g.gerais, g.branco] }
+export const modosDa = (sigla: string, liberadas?: string[]) => { const g = gruposDa(sigla, liberadas); return [...g.proprios, ...g.visa, ...g.gerais, ...(g.branco ? [g.branco] : [])] }
+/** Os tipos que o ADM libera no convite: os da secretaria, os gerais e a em branco (a Vigilância Sanitária vale pelos seus tipos de estabelecimento). */
+export const tiposDoAcesso = (sigla: string) => { const g = gruposDa(sigla); return [...g.proprios, ...g.gerais, ...(g.branco ? [g.branco] : [])] }
 /** Onde a visita acontece: lista de unidades, ponto na rua ou qualquer estabelecimento da cidade. */
 export const alvoDo = (modo: ModoId | null) => (modo === 'sanitaria' ? 'estabelecimento' : (modo && roteiroDe(modo)?.alvo) || 'unidade')
 

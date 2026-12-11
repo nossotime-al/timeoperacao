@@ -17,6 +17,10 @@ import type { NomeIcone } from './icones'
 export type Pasta = {
   orgao: string; sigla: string; nome: string; cor: string; icone: NomeIcone
   locais: number; tipos: string; vistorias: number; bom: number; regular: number; pessimo: number; ultima: string
+  /** tipos de visita liberados para a pessoa nesta secretaria (Acessos); sem lista, todos */
+  liberadas?: string[]
+  /** a pessoa é ADM nesta secretaria (Acessos) */
+  adm?: boolean
 }
 export type Rascunho = { id: string; orgao: string; sigla: string; local: string; feitos: number; total: number; salvo: string }
 export type Prioridade = { tom: 'critico' | 'rascunho' | 'atencao'; titulo: string; detalhe: string; acao: string; orgao: string }
@@ -136,16 +140,22 @@ export async function lerOrgao(orgao: string) {
   return { vistorias: vistorias.map((v) => ({ ...v, rooms: lista<Vistoria['rooms'][number]>(v.rooms) })), unidades: unidades.filter((u) => !u.arquivada) }
 }
 
+/** O cadastro da pessoa numa secretaria: papel e os tipos de visita liberados (cada um lê o seu). */
+async function meuCadastro(orgao: string, uid: string): Promise<{ role?: string; vistorias?: Record<string, boolean> } | null> {
+  return comTempo(get(ref(db, `orgaos/${orgao}/usuarios/${uid}`)), 10000).then((x) => (x.val() as { role?: string; vistorias?: Record<string, boolean> } | null)).catch(() => null)
+}
+
 async function operacaoReal(uid: string): Promise<Operacao> {
   const secs = minhasSecretarias()
   const lista_ = secs.length ? secs : [{ orgao: ORGAO, nome: CFG.secretaria }]
-  const lidos = await Promise.all(lista_.map(async (s, i) => ({ s, i, ...(await lerOrgao(s.orgao)) })))
-  const base = lidos.map(({ s, i, unidades }) => {
+  const lidos = await Promise.all(lista_.map(async (s, i) => ({ s, i, ...(await lerOrgao(s.orgao)), eu: await meuCadastro(s.orgao, uid) })))
+  const base = lidos.map(({ s, i, unidades, eu }) => {
     const sigla = siglaDe(s.nome || s.orgao)
     const kinds = new Map<string, number>()
     for (const u of unidades) kinds.set(u.kind || 'Local', (kinds.get(u.kind || 'Local') ?? 0) + 1)
     const tipos = juntar([...kinds.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => plural(k, n)))
-    return { orgao: s.orgao, sigla, nome: curtoDe(s.nome || s.orgao), tipos, locais: unidades.length, ...(POR_SIGLA[sigla] ?? { cor: PALETA[i % PALETA.length], icone: 'pasta' as NomeIcone }) }
+    const liberadas = eu?.vistorias ? Object.keys(eu.vistorias).filter((k) => eu.vistorias![k]) : undefined
+    return { orgao: s.orgao, sigla, nome: curtoDe(s.nome || s.orgao), tipos, locais: unidades.length, ...(POR_SIGLA[sigla] ?? { cor: PALETA[i % PALETA.length], icone: 'pasta' as NomeIcone }), liberadas, adm: eu?.role === 'adm_operacao' }
   })
   const feitas: Feita[] = []
   const rascunhos: Rascunho[] = []

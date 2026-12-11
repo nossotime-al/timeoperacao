@@ -11,6 +11,7 @@ import {
 import { itensDoModo, type Local, type ModoId } from './locais'
 import type { Pasta } from './operacao'
 import type { AssinaturaResp, Extracao } from './relatorio'
+import { aplicarNotas, enviarArquivo, gravarNaNuvem, notaDaIA, type EstadoNuvem } from './nuvem'
 
 /*
  * Estado da coleta (etapa 3), o mesmo para as três linhas. Só a disposição da tela muda de uma linha para outra.
@@ -18,6 +19,7 @@ import type { AssinaturaResp, Extracao } from './relatorio'
  */
 const agora = () => new Date().toISOString()
 const espera = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
+const semRede = () => typeof navigator !== 'undefined' && navigator.onLine === false
 
 /** O rascunho mais recente deste local (qualquer tipo de visita), para retomar do Início ou da ficha. */
 export function acharColeta(orgao: string, localId: string): ColetaDados | null {
@@ -45,16 +47,18 @@ function nova(pasta: Pasta, local: Local, modo: ModoId): ColetaDados {
     versao: 1, orgao: pasta.orgao, localId: local.id, localNome: local.nome, modo, iniciada: agora(), salva: agora(),
     ambientes, ativo: ambientes.findIndex((a) => !prontoAmb(a)) >= 0 ? ambientes.findIndex((a) => !prontoAmb(a)) : 0,
     conferencia: {}, ficha: modo === 'fiscalizacao' ? { avanco: 40 } : {}, apoios: [],
+    ...(DEMO ? {} : { nuvem: { vid: novoId(), estado: 'rascunho' as const, em: '' } }),
     ...(modo === 'livre' ? { montagem: { titulo: '', ferramentas: [...TODAS], perguntas: [], pronta: false } } : {}),
   }
 }
 
-type Entrada = { pasta: Pasta; local: Local; modo: ModoId; chegada?: DadosChegada | null }
+type Entrada = { pasta: Pasta; local: Local; modo: ModoId; chegada?: DadosChegada | null; vistoriador?: string }
 
-export function useColeta({ pasta, local, modo, chegada }: Entrada) {
+export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoriador(a)' }: Entrada) {
   const chave = `${chaveDe(pasta.orgao, local.id)}:${modo}`
   const [d, setD] = useState<ColetaDados>(() => {
-    const salvo = lerColeta(chave) ?? nova(pasta, local, modo)
+    let salvo = lerColeta(chave) ?? nova(pasta, local, modo)
+    if (!DEMO && !salvo.nuvem) salvo = { ...salvo, nuvem: { vid: novoId(), estado: 'rascunho', em: '' } }
     return chegada ? { ...salvo, chegada: { em: chegada.em, lat: chegada.lat, lng: chegada.lng, fora: chegada.fora, distancia_m: chegada.distancia_m } } : salvo
   })
   const [salvoAqui, setSalvoAqui] = useState<'salvo' | 'salvando' | 'sem-espaco'>('salvo')
@@ -66,12 +70,67 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
 
   // guarda sozinho (um instante depois da última mudança)
   const primeira = useRef(true)
+  // coleta aberta: o app não sai nem recarrega sozinho (main.tsx)
+  useEffect(() => { document.body.dataset.ocupado = 'sim'; return () => { delete document.body.dataset.ocupado } }, [])
   useEffect(() => {
     if (primeira.current) { primeira.current = false; gravarColeta(chave, d); return }
     setSalvoAqui('salvando')
     const t = setTimeout(() => setSalvoAqui(gravarColeta(chave, d) ? 'salvo' : 'sem-espaco'), 350)
     return () => clearTimeout(t)
   }, [d, chave])
+
+  // ---------------------------------------------------------------- no banco (fora da prévia)
+  // Um instante depois da última mudança, a visita vai para o banco da secretaria, como o app de hoje grava.
+  // Sem internet, fica no aparelho e vai quando a internet voltar. Concluída no banco, só o ADM muda.
+  const [nuvem, setNuvem] = useState<EstadoNuvem>(DEMO ? 'na-nuvem' : 'enviando')
+  const enviado = useRef('')
+  const assinaturaNuvem = (x: ColetaDados) => JSON.stringify({ ...x, salva: '', ativo: 0, nuvem: x.nuvem?.vid })
+  async function sincronizar(x: ColetaDados = dRef.current): Promise<boolean> {
+    if (DEMO || !x.nuvem) return true
+    if (x.nuvem.estado === 'concluida' && enviado.current === assinaturaNuvem(x)) return true
+    const marca = assinaturaNuvem(x)
+    setNuvem('enviando')
+    const r = await gravarNaNuvem(x, local, x.nuvem.vid, vistoriador)
+    if (r === 'ok') {
+      enviado.current = marca
+      setNuvem('na-nuvem')
+      if (x.concluida && x.nuvem.estado !== 'concluida') setD((y) => ({ ...y, nuvem: { ...y.nuvem!, estado: 'concluida', em: agora() } }))
+      else if (!x.nuvem.em) setD((y) => ({ ...y, nuvem: { ...y.nuvem!, em: agora() } }))
+      return true
+    }
+    // concluída no banco: o que muda depois (um novo download) fica registrado aqui, sem aviso
+    if (r === 'travada' && x.nuvem.estado === 'concluida') { enviado.current = marca; setNuvem('na-nuvem'); return true }
+    setNuvem(r === 'so-aqui' ? 'so-aqui' : 'travada')
+    if (r === 'travada') setErro('O banco não aceitou esta mudança. A visita continua salva neste aparelho.')
+    return false
+  }
+  const dRef = useRef(d)
+  dRef.current = d
+  useEffect(() => {
+    if (DEMO || !d.nuvem || assinaturaNuvem(d) === enviado.current) return
+    const t = setTimeout(() => { void sincronizar() }, 1500)
+    return () => clearTimeout(t)
+  }, [d])
+  // fotos e PDFs que ficaram só no aparelho (sem internet na hora) sobem quando a internet volta
+  async function subirPendentes() {
+    const x = dRef.current
+    if (DEMO || !x.nuvem) return
+    for (const a of x.ambientes) for (const arq of a.arquivos.filter((y) => !y.url)) {
+      const b = await midiaDemo(arq.id).catch(() => undefined)
+      const url = b ? await enviarArquivo(x.orgao, x.nuvem.vid, a.id, arq.id, b, !!arq.doc) : null
+      if (url) marcarUrl(a.id, arq.id, url)
+    }
+  }
+  useEffect(() => {
+    if (DEMO) return
+    void subirPendentes()
+    const volta = () => { void subirPendentes(); void sincronizar() }
+    addEventListener('online', volta)
+    return () => removeEventListener('online', volta)
+  }, [])
+  /** A foto subiu: guarda o endereço sem mexer na nota (a prova é a mesma). */
+  const marcarUrl = (ambId: string, id: string, url: string) =>
+    setD((x) => ({ ...x, ambientes: x.ambientes.map((a) => (a.id === ambId ? { ...a, arquivos: a.arquivos.map((y) => (y.id === id ? { ...y, url } : y)) } : a)) }))
 
   // fotos e áudios voltam do aparelho ao retomar
   useEffect(() => {
@@ -205,6 +264,8 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
         urls.current.set(arq.id, URL.createObjectURL(blob))
         void midiaDemo(arq.id, blob)
         mudarAmb(ambId, (a) => ({ ...a, arquivos: [...a.arquivos, arq] }))
+        // cada foto sobe para a nuvem assim que é anexada (como hoje); sem internet, sobe depois
+        if (!DEMO && d.nuvem) { const id = arq.id, pdf = !!arq.doc; void enviarArquivo(d.orgao, d.nuvem.vid, ambId, id, blob, pdf).then((url) => { if (url) marcarUrl(ambId, id, url) }) }
         feitos.push(arq.id)
       } catch { setErro('Não deu para preparar um dos arquivos. Tente de novo.') }
       finally { setPreparando((n) => Math.max(0, n - 1)) }
@@ -258,7 +319,7 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
   // ---------------------------------------------------------------- nota da IA
   async function avaliar(): Promise<boolean> {
     if (!podeAvaliar) return false
-    if (!DEMO) { setErro('A nota da IA entra quando esta etapa for ligada. Neste rascunho nada é enviado.'); return false }
+    if (!DEMO) return avaliarNoServidor()
     const t = d.ambientes.reduce((s, a) => { const c = contar(a); return { f: s.f + c.fotos, a: s.a + c.audios } }, { f: 0, a: 0 })
     setAvaliando(t.a ? `Ouvindo ${t.a} ${t.a === 1 ? 'áudio' : 'áudios'}…` : 'Lendo o que foi escrito…'); await espera(750)
     setAvaliando(t.f ? `Olhando ${t.f} ${t.f === 1 ? 'foto' : 'fotos'}…` : 'Cruzando a conferência…'); await espera(750)
@@ -277,6 +338,25 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
     })
     setAvaliando(null)
     return true
+  }
+
+  /** Fora da prévia: grava a visita, manda fotos e áudios para a IA do servidor e guarda a nota que voltou. */
+  async function avaliarNoServidor(): Promise<boolean> {
+    const x = dRef.current
+    if (!x.nuvem) return false
+    if (semRede()) { setErro('Sem internet agora. A nota da IA sai quando a internet voltar.'); return false }
+    try {
+      setAvaliando('Salvando a visita…')
+      if (!(await sincronizar(x))) { setAvaliando(null); setErro('Não deu para salvar a visita agora. Tente de novo em instantes.'); return false }
+      const r = await notaDaIA(x, x.nuvem.vid, setAvaliando)
+      mudar((y) => ({ ...y, iaEm: agora(), iaModelo: r.modelo, ambientes: aplicarNotas(y.ambientes, r.notas, r.transcricoes) }))
+      setAvaliando(null)
+      return true
+    } catch (e) {
+      setAvaliando(null)
+      setErro(e instanceof Error && e.message ? e.message : 'A IA não respondeu agora. A visita continua salva; tente de novo em instantes.')
+      return false
+    }
   }
 
   // ---------------------------------------------------------------- só na prévia
@@ -307,7 +387,7 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
   }
 
   return {
-    d, atual, versao, url: (id: string) => urls.current.get(id), refazerUrl, salvoAqui, preparando, avaliando, erro, limparErro: () => setErro(''),
+    d, atual, versao, nuvem, url: (id: string) => urls.current.get(id), refazerUrl, salvoAqui, preparando, avaliando, erro, limparErro: () => setErro(''),
     perguntas, ficha, quem, prontos, faltam, respondidas, podeAvaliar, notasEmDia, ferramentas, montando, montar,
     irPara, concluir, adicionar, tirar, devolver, gravarAudio, escrever, mudarRegistro, apagarRegistro, anexar, apagarArquivo,
     responder, mudarFicha, pedirApoio, tirarApoio, resolverApoio, guardarAudio, pontoAgora, avaliar, descartar,

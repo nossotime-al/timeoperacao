@@ -23,13 +23,13 @@ import { Painel } from './Painel'
  * Tipos agrupados (dono 11/12, "Todas"): os da secretaria à vista; os que valem em qualquer secretaria ficam recolhidos
  * num botão só, para a tela não poluir; a em branco sempre por último. Abre sozinho se o tipo escolhido estiver lá dentro.
  */
-export function useGrupos(sigla: string, modo: ModoId | null) {
-  const g = useMemo(() => gruposDa(sigla), [sigla])
+export function useGrupos(sigla: string, modo: ModoId | null, liberadas?: string[]) {
+  const g = useMemo(() => gruposDa(sigla, liberadas), [sigla, liberadas])
   const [mais, setMais] = useState(() => g.gerais.some((x) => x.id === modo))
   // Vigilância Sanitária (dono 11/12): o tipo de estabelecimento vem antes do local; abre sozinho se um deles estiver escolhido
   const [visa, setVisa] = useState(() => g.visa.some((x) => x.id === modo))
   const nomes = g.gerais.map((x) => x.curto).join(', ')
-  const lista = [...g.proprios, ...(mais ? g.gerais : []), g.branco]
+  const lista = [...g.proprios, ...(mais ? g.gerais : []), ...(g.branco ? [g.branco] : [])]
   return {
     g, mais, nomes, lista, visa, alternar: () => { tocar(); setMais((v) => !v) }, alternarVisa: () => { tocar(); setVisa((v) => !v) },
     /** a Vigilância fica marcada quando um tipo de estabelecimento está escolhido */

@@ -50,7 +50,7 @@ export type K = {
 }
 
 export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho, usuario = { nome: 'Vistoriador(a)', email: '' } }: Props) {
-  const c = useColeta({ pasta, local, modo, chegada })
+  const c = useColeta({ pasta, local, modo, chegada, vistoriador: usuario.nome })
   const m0 = modoDe(c.d.modo)
   // na vistoria em branco, o nome que o vistoriador deu vale em todas as telas
   const m = c.d.montagem?.titulo ? { ...m0, nome: c.d.montagem.titulo, curto: c.d.montagem.titulo } : m0

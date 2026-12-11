@@ -1,11 +1,11 @@
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from 'pdf-lib'
 import marcaUrl from '../assets/marca.png'
 import { REGRA_CLASSIFICACAO } from '../lib/analise'
-import { midiaDemo } from '../lib/armazenamento'
-import { DEMO, no } from '../lib/firebase'
+import { db, DEMO } from '../lib/firebase'
+import { arquivoDaColeta } from './nuvem'
 import { textoDistancia } from '../lib/geo'
 import { trocarTermos } from '../lib/termos'
-import { get } from 'firebase/database'
+import { get, ref } from 'firebase/database'
 import { PARCEIRAS, contar, fichaDo, type Arquivo, type ColetaDados, type Pergunta } from './coleta'
 import { modoDe, nomeDoLocal, type Local } from './locais'
 import type { Pasta } from './operacao'
@@ -58,9 +58,9 @@ async function fotoParaJpeg(blob: Blob, max = 1500): Promise<Uint8Array | null> 
   } catch { return null }
 }
 
-async function logoDoCliente(): Promise<string> {
+async function logoDoCliente(orgao: string): Promise<string> {
   if (DEMO) return ''
-  try { return String((await get(no('config', 'logo_url'))).val() || '') } catch { return '' }
+  try { return String((await get(ref(db, `orgaos/${orgao}/config/logo_url`))).val() || '') } catch { return '' }
 }
 
 export type Entrada = {
@@ -94,7 +94,7 @@ export async function gerarDocumento(e: Entrada): Promise<Documento> {
 
   let logo: PDFImage | null = null
   const embutir = async (url: string) => { const b = new Uint8Array(await (await fetch(url)).arrayBuffer()); return b[0] === 0x89 ? doc.embedPng(b) : doc.embedJpg(b) }
-  const logoCliente = await logoDoCliente()
+  const logoCliente = await logoDoCliente(pasta.orgao)
   if (logoCliente) { try { logo = await embutir(logoCliente) } catch { /* sem acesso: usa a marca */ } }
   if (!logo) { try { logo = await embutir(marcaUrl) } catch { /* sem logo */ } }
 
@@ -361,7 +361,7 @@ export async function gerarDocumento(e: Entrada): Promise<Documento> {
     y -= 4
     const imgs: { fa: FotoAnexo; img: PDFImage | null }[] = []
     for (const fa of fotosAnexo) {
-      const blob = await midiaDemo(fa.arq.id).catch(() => undefined)
+      const blob = await arquivoDaColeta(fa.arq.id, fa.arq.url).catch(() => null)
       const bytes = blob ? await fotoParaJpeg(blob) : null
       if (!bytes) semArquivo++
       let img: PDFImage | null = null
@@ -416,7 +416,7 @@ export async function gerarDocumento(e: Entrada): Promise<Documento> {
     }
     for (const { arq } of docsAnexo) {
       try {
-        const blob = await midiaDemo(arq.id)
+        const blob = await arquivoDaColeta(arq.id, arq.url)
         if (!blob) throw new Error('sem arquivo')
         const outro = await PDFDocument.load(new Uint8Array(await blob.arrayBuffer()), { ignoreEncryption: false })
         const trazidas = await doc.copyPages(outro, outro.getPageIndices())

@@ -12,7 +12,8 @@ export type { CampoFicha } from './roteiros'
  *  - Péssimo leva a categoria do problema (para cruzar reincidência).
  * Do escopo do dono (só a função e a ordem): conferência Sim / Não / Não se aplica por tipo de visita,
  * a ficha técnica de obra, auditoria e urgência, e o pedido de apoio a outra secretaria.
- * Tudo fica só neste aparelho (localStorage + fotos e áudios no IndexedDB, como as fotos de hoje). Nada vai para o banco.
+ * Fica neste aparelho (localStorage + fotos e áudios no IndexedDB, como as fotos de hoje) e, fora da prévia,
+ * vai também para o banco como inspeção, do mesmo jeito do app de hoje (veja nuvem.ts).
  */
 export type Resposta = 'Sim' | 'Não' | 'Não se aplica'
 export const RESPOSTAS: Resposta[] = ['Sim', 'Não', 'Não se aplica']
@@ -25,8 +26,11 @@ export type Registro = {
 export type Arquivo = {
   id: string; nome: string; tipo: string; em: string; lat?: number; lng?: number
   galeria?: boolean; endereco?: string | null; doc?: boolean
+  /** endereço na nuvem, quando a foto ou o PDF já subiu */
+  url?: string
 }
-export type NotaIA = { situacao: Situacao; descricao: string; categoria?: string; certeza: number }
+/** certeza: só a nota simulada da prévia tem; a IA do servidor não dá esse número. */
+export type NotaIA = { situacao: Situacao; descricao: string; categoria?: string; certeza?: number }
 /** qualquer: na vistoria em branco sem foto e sem fala, o assunto fecha com qualquer registro (texto ou anexo) */
 export type AmbienteC = { id: string; nome: string; registros: Registro[]; arquivos: Arquivo[]; feito?: boolean; ia?: NotaIA; extra?: boolean; qualquer?: boolean }
 /** As ferramentas que a vistoria em branco liga: câmera com carimbo, fala, texto e anexos. */
@@ -69,6 +73,8 @@ export type ColetaDados = {
   /** etapa 4: assinatura do responsável (opcional), quando a visita foi concluída e cada vez que o documento foi baixado */
   assinatura?: { nome: string; cargo: string; png: string; em: string }; concluida?: string
   extracoes?: { por: string; email: string; em: string; codigo: string }[]
+  /** a visita no banco: o id da inspeção e se já foi gravada concluída */
+  nuvem?: { vid: string; estado: 'rascunho' | 'concluida'; em: string }
 }
 
 // ---------------------------------------------------------------- conferência e ficha de cada tipo de visita

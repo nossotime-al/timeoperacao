@@ -82,7 +82,7 @@ function Extras({ k, mono }: { k: K; mono?: boolean }) {
 
 function meta(a: AmbienteC, certeza?: boolean) {
   if (!a.ia) return ''
-  return [a.ia.categoria, resumoAmb(a), certeza ? `certeza ${Math.round(a.ia.certeza * 100)}%` : ''].filter(Boolean).join(' · ')
+  return [a.ia.categoria, resumoAmb(a), certeza && a.ia.certeza != null ? `certeza ${Math.round(a.ia.certeza * 100)}%` : ''].filter(Boolean).join(' · ')
 }
 
 // ================================================================ NOTA

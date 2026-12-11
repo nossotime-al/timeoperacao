@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { Perfil } from '../lib/modelo'
 import { DEMO, aoMudarSessao, carregarPerfil, sair as sairDaConta } from '../lib/armazenamento'
-import { traduzirErro } from '../lib/firebase'
+import { ref, update } from 'firebase/database'
+import { db, traduzirErro } from '../lib/firebase'
 import { AcessosNovo } from './AcessosNovo'
 import { AjustesNovo } from './AjustesNovo'
 import { EntradaNova } from './EntradaNova'
@@ -12,11 +13,11 @@ import { useLinha } from './linha'
 import { useOperacao, type Pasta, type Rascunho } from './operacao'
 
 /*
- * Rascunho do novo layout (etapa 1: Entrada + Início; etapa 2: tipo de visita, local e chegada; etapa 3: coleta por ambiente). Entrada separada: novo.html.
- * O app de hoje (index.html) não muda. Aqui só se LÊ do banco; nada é gravado no servidor.
- *   novo.html?demo           dados de exemplo, sem conta
- *   novo.html?linha=1|2|3    abre direto numa linha (fica guardada neste aparelho)
- * Convite e primeiro acesso continuam na tela de hoje: o endereço é passado para ela.
+ * O Time em Campo, nos três modelos aprovados (Aurora, Cockpit e Marca): entrada, início, nova vistoria, coleta, painel,
+ * relatório, ajustes e acessos. Lê e grava nos mesmos lugares do banco que o app anterior (escolas, unidades e vistorias não mudam).
+ *   ?demo           dados de exemplo, sem conta e sem gravar nada
+ *   ?linha=1|2|3    abre direto numa linha (fica guardada neste aparelho)
+ * Convite e primeiro acesso abrem em convite.html (a tela de criar a conta), com o mesmo endereço.
  */
 const params = new URLSearchParams(location.search)
 const PERFIL_DEMO = { id: 'demo', email: 'demo@nossotime.app', name: 'José Júnior', approved: true, ativo: true, role: 'inspetor', escopo_tela: 'inspecao' } as Perfil
@@ -29,8 +30,8 @@ export function NovoApp() {
   const [erro, setErro] = useState('')
   const { op, erro: erroOp } = useOperacao(perfil?.approved && !DEMO ? perfil.id : undefined)
 
-  // convite e primeiro acesso: tela de hoje, com o mesmo endereço
-  useEffect(() => { if (params.has('convite') || params.has('primeiro-acesso')) location.replace('./' + location.search + location.hash) }, [])
+  // convite e primeiro acesso: a tela de criar a conta, com o mesmo endereço
+  useEffect(() => { if (params.has('convite') || params.has('primeiro-acesso')) location.replace('./convite.html' + location.search + location.hash) }, [])
 
   useEffect(() => {
     if (DEMO) return
@@ -54,7 +55,24 @@ export function NovoApp() {
   // etapa 6: Mais abre os Ajustes; etapa 7: o ADM chega aos Acessos por eles
   const [tela, setTela] = useState<'' | 'ajustes' | 'acessos'>('')
   const [nomeLocal, setNomeLocal] = useState(() => { try { return localStorage.getItem('nv-nome') || '' } catch { return '' } })
-  const mudarNome = (n: string) => { try { localStorage.setItem('nv-nome', n) } catch { /* sem armazenamento */ } setNomeLocal(n) }
+  const mudarNome = (n: string) => {
+    try { localStorage.setItem('nv-nome', n) } catch { /* sem armazenamento */ }
+    setNomeLocal(n)
+    // no app, o nome vai para o cadastro em cada secretaria (como o "Meu nome" de hoje)
+    if (!DEMO && perfil && op) for (const p of op.pastas) void update(ref(db, `orgaos/${p.orgao}/usuarios/${perfil.id}`), { nome: n }).catch(() => undefined)
+  }
+  // Acessos: secretarias em que a pessoa é ADM, e os números que aparecem nos Ajustes
+  const admPastas = DEMO ? undefined : op?.pastas.filter((p) => p.adm)
+  const [contaAdm, setContaAdm] = useState<{ pessoas: number; convites: number } | null>(null)
+  useEffect(() => {
+    if (DEMO || tela !== 'ajustes' || !admPastas?.length) return
+    let vivo = true
+    void import('./acessosNuvem').then((n) => n.lerAcessos(admPastas.map((p) => p.orgao), () => [])).then((r) => {
+      if (vivo) setContaAdm({ pessoas: r.pessoas.filter((p) => p.ativo).length, convites: r.convites.filter((c) => c.estado === 'aberto' && c.expira > Date.now()).length })
+    }).catch(() => undefined)
+    return () => { vivo = false }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tela, admPastas?.map((p) => p.orgao).join(',')])
   const entrarNaPasta = (p: Pasta) => { setRetomando(undefined); setPasta(p) }
   const retomar = (r: Rascunho) => {
     const p = op?.pastas.find((x) => x.orgao === r.orgao)
@@ -74,11 +92,11 @@ export function NovoApp() {
   }
   if (pasta) return <NovaVistoria key={pasta.orgao} linha={linha} pasta={pasta} uid={DEMO ? undefined : perfil.id} usuario={{ nome: perfil.name || perfil.email, email: perfil.email }} retomar={retomando} sair={() => { setRetomando(undefined); setPasta(null) }} />
   const usuario = { nome: nomeLocal || perfil.name || perfil.email, email: perfil.email }
-  // na proposta, o exemplo mostra a entrada do ADM; no app, só quem é adm_operacao
-  const ehAdm = DEMO || perfil.role === 'adm_operacao'
-  if (tela === 'acessos' && ehAdm) return <AcessosNovo linha={linha} voltar={() => setTela('ajustes')} euId={DEMO ? 'u1' : perfil.id} />
+  // no exemplo, a entrada do ADM; no app, quem é ADM em ao menos uma secretaria
+  const ehAdm = DEMO || Boolean(admPastas?.length)
+  if (tela === 'acessos' && ehAdm) return <AcessosNovo linha={linha} voltar={() => setTela('ajustes')} euId={DEMO ? 'u1' : perfil.id} pastas={admPastas} />
   if (tela === 'ajustes') return <AjustesNovo linha={linha} mudarLinha={mudarLinha} usuario={usuario} mudarNome={mudarNome} op={op} sair={() => { setTela(''); void sair() }} voltar={() => setTela('')}
-    adm={ehAdm ? { pessoas: 4, convites: 2 } : undefined} abrirAcessos={ehAdm ? () => setTela('acessos') : undefined} />
+    adm={ehAdm ? (DEMO ? { pessoas: 4, convites: 2 } : contaAdm ?? { pessoas: 0, convites: 0 }) : undefined} abrirAcessos={ehAdm ? () => setTela('acessos') : undefined} />
   if (painel && op) return <Painel linha={linha} op={op} usuario={usuario} foco={painel} sair={(mais) => { setPainel(null); if (mais) setTela('ajustes') }} />
   return <InicioNovo abrirAjustes={() => setTela('ajustes')} abrirPainel={setPainel} abrirMais={maisAoVoltar} aoAbrirMais={() => setMaisAoVoltar(false)} linha={linha} mudarLinha={mudarLinha} nome={usuario.nome} op={op} erro={erroOp} sair={() => void sair()} entrarNaPasta={entrarNaPasta} retomar={retomar} />
 }

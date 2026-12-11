@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { DEMO } from '../lib/firebase'
+import { DEMO, ORGAO } from '../lib/firebase'
 import { aoMudarInstalacao, ativarAvisos, avisosSuportados, instalado, instalarAgora, passosInstalacao } from '../lib/pwa'
 import { encerrarSuporte, mandarSuporte, ouvirMeuChamado, ouvirMinhasMensagens, type Chamado, type Msg } from '../lib/suporte'
 import { agendar, cancelar, choque, diaFalado, horaCurta, lerAgenda, porNaAgenda, proximas, proximosDias, quandoFalado, restaurar, useAgenda, type Agendada, type Alvo, type TipoVisita } from './agenda'
@@ -544,7 +544,7 @@ function SuporteNovo({ linha, usuario, fechar }: { linha: Linha; usuario: { nome
     tocar(); setOcupado(true); setErro('')
     try {
       if (DEMO) setMsgs((m) => [...m, { id: 'm' + m.length, autor: 'usuario', texto: t, em: Date.now() }])
-      else await mandarSuporte(t, { de_nome: usuario.nome, app: 'Time em Campo', orgao: '' })
+      else await mandarSuporte(t, { de_nome: usuario.nome, app: 'Time em Campo', orgao: ORGAO })
       setTexto('')
     } catch (e) { setErro((e as Error).message) } finally { setOcupado(false) }
   }

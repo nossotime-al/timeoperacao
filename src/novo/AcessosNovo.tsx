@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
-import { CATALOGO } from '../lib/formulariosCatalogo'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { DEMO } from '../lib/firebase'
+import { abrirWhatsApp } from '../lib/whatsapp'
 import { CabFolha, FolhaN, useArmado, useAviso, useVoltar } from './AjustesNovo'
 import { Ic, type NomeIcone } from './icones'
 import { iniciaisDe } from './InicioNovo'
 import { tocar, type Linha } from './linha'
-import { operacaoDemo } from './operacao'
+import { tiposDoAcesso } from './locais'
+import { operacaoDemo, type Pasta } from './operacao'
+import type * as N from './acessosNuvem'
 import { clsDa } from './PastaNova'
 
 /*
@@ -14,34 +17,36 @@ import { clsDa } from './PastaNova'
  * todos usam o modelo da linha. Link mostrado uma vez com Copiar e WhatsApp, convites em aberto com Revogar,
  * convites usados ou vencidos com Apagar, pessoas com perfil, acessos, redefinir senha e desativar ou reativar,
  * lixeira de 30 dias e o brasão (que o dono troca no Time ADM).
- * Nesta proposta os dados são de exemplo, guardados só na memória da tela: nada vai para o banco.
+ * No app, lê e grava no banco das secretarias em que quem abre é ADM (acessosNuvem); com ?demo, dados de exemplo só na memória.
+ * As vistorias que se liberam são os tipos de visita do modelo novo de cada secretaria (locais.tiposDoAcesso).
  */
 type Perfil = 'equipe' | 'adm'
-type Pessoa = { id: string; nome: string; email: string; perfil: Perfil; acesso: Acesso; ativo: boolean; desde: string }
-type Convite = { id: string; nome: string; perfil: Perfil; horas: 48 | 72; acesso: Acesso; criado: number; expira: number; estado: 'aberto' | 'usado' | 'vencido' | 'revogado'; por?: string }
+type Pessoa = { id: string; nome: string; email: string; perfil: Perfil; acesso: Acesso; ativo: boolean; desde: string; orgaos?: string[] }
+type Convite = { id: string; nome: string; perfil: Perfil; horas: 48 | 72; acesso: Acesso; criado: number; expira: number; estado: 'aberto' | 'usado' | 'vencido' | 'revogado'; por?: string; orgaos?: string[] }
 /** Onde a pessoa tem acesso: secretaria (órgão) e, nela, as vistorias liberadas. */
 type Acesso = Record<string, string[]>
 type Vist = { id: string; nome: string; d: string }
 type Sec = { orgao: string; sigla: string; nome: string; cor: string; icone: NomeIcone; vist: Vist[] }
-const AREA: Record<string, string> = { SMS: 'saude', SEMED: 'educacao', SEMINFRA: 'infraestrutura', SEMDES: 'assistencia' }
-const SECS: Sec[] = operacaoDemo().pastas.map((p) => ({
+const secsDe = (pastas: Pasta[]): Sec[] => pastas.map((p) => ({
   orgao: p.orgao, sigla: p.sigla, nome: p.nome, cor: p.cor, icone: p.icone,
-  vist: [{ id: 'inspecao', nome: 'Inspeção dos locais', d: p.tipos },
-    ...CATALOGO.filter((f) => f.area === AREA[p.sigla] || f.area === 'todas').map((f) => ({ id: f.id, nome: f.nome, d: f.descricao ?? '' }))],
+  vist: tiposDoAcesso(p.sigla).map((m) => ({ id: m.id, nome: m.nome, d: m.sub })),
 }))
-const secDe = (o: string) => SECS.find((x) => x.orgao === o)
-const tudo = (...os: string[]) => Object.fromEntries(os.map((o) => [o, secDe(o)?.vist.map((v) => v.id) ?? []])) as Acesso
+const SECS_DEMO = secsDe(operacaoDemo().pastas)
+/** As secretarias que aparecem na escolha: as do exemplo, ou as que quem abre cuida como ADM. */
+const SecsCtx = createContext<Sec[]>(SECS_DEMO)
+const useSecs = () => useContext(SecsCtx)
+const tudo = (...os: string[]) => Object.fromEntries(os.map((o) => [o, SECS_DEMO.find((x) => x.orgao === o)?.vist.map((v) => v.id) ?? []])) as Acesso
 const nVist = (a: Acesso) => Object.values(a).reduce((n, l) => n + l.length, 0)
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 const acessoValido = (a: Acesso) => Object.keys(a).length > 0 && Object.values(a).every((l) => l.length > 0)
-function resumoAcesso(a: Acesso) {
+function resumoAcesso(a: Acesso, SECS: Sec[]) {
   const sig = SECS.filter((x) => a[x.orgao]).map((x) => x.sigla)
   if (!sig.length) return 'Sem acesso'
   const s = sig.length > 2 ? `${sig.slice(0, 2).join(', ')} +${sig.length - 2}` : sig.join(', ')
   return `${s} · ${plural(nVist(a), 'vistoria', 'vistorias')}`
 }
 const mesmo = (a: Acesso, b: Acesso) => JSON.stringify(Object.entries(a).map(([k, l]) => [k, [...l].sort()]).sort()) === JSON.stringify(Object.entries(b).map(([k, l]) => [k, [...l].sort()]).sort())
-type Lixo = { id: string; t: string; tipo: string; dias: number }
+type Lixo = { id: string; t: string; tipo: string; dias: number; orgao?: string; dados?: unknown }
 type Aba = 'pessoas' | 'convites' | 'lixeira'
 type Folha = null | { t: 'convite' } | { t: 'pessoa'; id: string } | { t: 'brasao' }
 
@@ -49,16 +54,16 @@ const H = 3600e3
 const agora = Date.now()
 const PESSOAS: Pessoa[] = [
   { id: 'u1', nome: 'José Júnior', email: 'jose@exemplo.app', perfil: 'adm', acesso: tudo('semed', 'sms', 'seminfra'), ativo: true, desde: 'mar 2025' },
-  { id: 'u2', nome: 'Ana Lima', email: 'ana.lima@exemplo.app', perfil: 'equipe', acesso: { semed: ['inspecao', 'busca_ativa', 'acomp_pedagogico'] }, ativo: true, desde: 'jun 2025' },
-  { id: 'u3', nome: 'Bruno Costa', email: 'bruno.costa@exemplo.app', perfil: 'equipe', acesso: { sms: ['inspecao', 'dengue'], semed: ['inspecao'] }, ativo: true, desde: 'ago 2025' },
+  { id: 'u2', nome: 'Ana Lima', email: 'ana.lima@exemplo.app', perfil: 'equipe', acesso: { semed: ['vistoria', 'merenda', 'transporte'] }, ativo: true, desde: 'jun 2025' },
+  { id: 'u3', nome: 'Bruno Costa', email: 'bruno.costa@exemplo.app', perfil: 'equipe', acesso: { sms: ['vistoria', 'sanitaria'], semed: ['vistoria'] }, ativo: true, desde: 'ago 2025' },
   { id: 'u4', nome: 'Carla Souza', email: 'carla.souza@exemplo.app', perfil: 'adm', acesso: tudo('sms', 'semed', 'seminfra', 'semdes', 'semsc', 'alurb'), ativo: true, desde: 'abr 2025' },
-  { id: 'u5', nome: 'Diego Alves', email: 'diego.alves@exemplo.app', perfil: 'equipe', acesso: { seminfra: ['inspecao', 'diario_obra'] }, ativo: false, desde: 'jan 2025' },
+  { id: 'u5', nome: 'Diego Alves', email: 'diego.alves@exemplo.app', perfil: 'equipe', acesso: { seminfra: ['vistoria', 'fiscalizacao'] }, ativo: false, desde: 'jan 2025' },
 ]
 const CONVITES: Convite[] = [
-  { id: 'c1', nome: 'Fernanda Rocha', perfil: 'equipe', horas: 48, acesso: { semed: ['inspecao', 'transporte'] }, criado: agora - 6 * H, expira: agora + 42 * H, estado: 'aberto' },
-  { id: 'c2', nome: 'Gustavo Melo', perfil: 'equipe', horas: 72, acesso: { sms: ['inspecao', 'visa', 'dengue'] }, criado: agora - 61 * H, expira: agora + 11 * H, estado: 'aberto' },
-  { id: 'c3', nome: 'Helena Prado', perfil: 'equipe', horas: 48, acesso: { semed: ['inspecao'] }, criado: agora - 5 * 24 * H, expira: agora - 3 * 24 * H, estado: 'usado', por: 'Helena Prado' },
-  { id: 'c4', nome: '', perfil: 'equipe', horas: 48, acesso: { semdes: ['inspecao'] }, criado: agora - 9 * 24 * H, expira: agora - 7 * 24 * H, estado: 'vencido' },
+  { id: 'c1', nome: 'Fernanda Rocha', perfil: 'equipe', horas: 48, acesso: { semed: ['vistoria', 'transporte'] }, criado: agora - 6 * H, expira: agora + 42 * H, estado: 'aberto' },
+  { id: 'c2', nome: 'Gustavo Melo', perfil: 'equipe', horas: 72, acesso: { sms: ['vistoria', 'sanitaria', 'farmacia'] }, criado: agora - 61 * H, expira: agora + 11 * H, estado: 'aberto' },
+  { id: 'c3', nome: 'Helena Prado', perfil: 'equipe', horas: 48, acesso: { semed: ['vistoria'] }, criado: agora - 5 * 24 * H, expira: agora - 3 * 24 * H, estado: 'usado', por: 'Helena Prado' },
+  { id: 'c4', nome: '', perfil: 'equipe', horas: 48, acesso: { semdes: ['vistoria'] }, criado: agora - 9 * 24 * H, expira: agora - 7 * 24 * H, estado: 'vencido' },
 ]
 const LIXEIRA: Lixo[] = [
   { id: 'l1', t: 'E.M. Rui Palmeira', tipo: 'Rascunho de vistoria', dias: 24 },
@@ -68,11 +73,15 @@ const NOME_PERFIL: Record<Perfil, string> = { equipe: 'Equipe', adm: 'ADM do Tim
 const restante = (c: Convite) => Math.max(0, c.expira - Date.now())
 const fmtResta = (ms: number) => { const h = Math.floor(ms / H); return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : h >= 1 ? `${h}h` : `${Math.max(1, Math.round(ms / 60e3))} min` }
 const codigo = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('')
+const nuvem = () => import('./acessosNuvem')
 
-export function AcessosNovo({ linha, voltar: sairDaTela, euId = 'u1' }: { linha: Linha; voltar: () => void; euId?: string }) {
-  const [pessoas, setPessoas] = useState(PESSOAS)
-  const [convites, setConvites] = useState(CONVITES)
-  const [lixeira, setLixeira] = useState(LIXEIRA)
+export function AcessosNovo({ linha, voltar: sairDaTela, euId = 'u1', pastas }: { linha: Linha; voltar: () => void; euId?: string; pastas?: Pasta[] }) {
+  const secs = useMemo(() => (DEMO || !pastas ? SECS_DEMO : secsDe(pastas)), [pastas])
+  const chave = secs.map((x) => x.orgao).join(',')
+  const [pessoas, setPessoas] = useState<Pessoa[]>(DEMO ? PESSOAS : [])
+  const [convites, setConvites] = useState<Convite[]>(DEMO ? CONVITES : [])
+  const [lixeira, setLixeira] = useState<Lixo[]>(DEMO ? LIXEIRA : [])
+  const [carregando, setCarregando] = useState(!DEMO)
   const [aba, setAba] = useState<Aba>('pessoas')
   const [folha, setFolha] = useState<Folha>(null)
   const [aviso, setAviso] = useAviso()
@@ -81,6 +90,26 @@ export function AcessosNovo({ linha, voltar: sairDaTela, euId = 'u1' }: { linha:
   useEffect(() => { const t = setInterval(() => pulsar((n) => n + 1), 60e3); return () => clearInterval(t) }, [])
   const voltar = useVoltar('acessos', Boolean(folha), () => setFolha(null), sairDaTela)
 
+  const minhas = useMemo(() => secs.map((x) => x.orgao), [secs])
+  const nomes = useMemo(() => Object.fromEntries(secs.map((x) => [x.orgao, x.nome])), [secs])
+  const recarregar = useCallback(async () => {
+    if (DEMO) return
+    try {
+      const n = await nuvem()
+      const r = await n.lerAcessos(minhas, (o) => secs.find((x) => x.orgao === o)?.vist.map((v) => v.id) ?? [])
+      setPessoas(r.pessoas); setConvites(r.convites); setLixeira(r.lixeira)
+    } catch { setAviso('Não deu para carregar os acessos agora. Confira a internet e abra de novo.') }
+    finally { setCarregando(false) }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave])
+  useEffect(() => { void recarregar() }, [recarregar])
+  /** No app: grava no banco, avisa e relê. No exemplo: só muda a tela. */
+  const fazer = async (banco: (n: typeof N) => Promise<unknown>, local: () => void, ok: string) => {
+    if (DEMO) { local(); setAviso(ok); return }
+    try { await banco(await nuvem()); setAviso(ok); await recarregar() }
+    catch { setAviso('Não deu para salvar. Confira a internet e tente de novo.') }
+  }
+
   const abertos = convites.filter((c) => c.estado === 'aberto' && restante(c) > 0)
   const encerrados = convites.filter((c) => !abertos.includes(c))
   const ativos = pessoas.filter((p) => p.ativo)
@@ -88,26 +117,40 @@ export function AcessosNovo({ linha, voltar: sairDaTela, euId = 'u1' }: { linha:
   const pessoa = folha?.t === 'pessoa' ? pessoas.find((p) => p.id === folha.id) ?? null : null
 
   const k: KA = {
-    linha, pessoas, abertos, encerrados, lixeira, ativos: ativos.length, aba, euId, armado,
+    linha, pessoas, abertos, encerrados, lixeira, ativos: ativos.length, aba, euId, armado, carregando,
     voltar, convidar: () => { tocar(); setFolha({ t: 'convite' }) }, brasao: () => { tocar(); setFolha({ t: 'brasao' }) },
     trocarAba: (a) => { if (a !== aba) { tocar(); setAba(a) } }, abrirPessoa: (id) => { tocar(); setFolha({ t: 'pessoa', id }) },
-    revogar: (c) => armar('rev' + c.id, () => { setConvites((l) => l.map((x) => (x.id === c.id ? { ...x, estado: 'revogado' } : x))); setAviso('Convite revogado. O link não abre mais.') }),
-    apagar: (c) => { tocar(); setConvites((l) => l.filter((x) => x.id !== c.id)); setAviso('Convite apagado da lista') },
-    restaurar: (x) => { tocar(); setLixeira((l) => l.filter((y) => y.id !== x.id)); setAviso(`${x.t} voltou para o lugar`) },
+    revogar: (c) => armar('rev' + c.id, () => void fazer((n) => n.revogarConviteN(c as N.ConviteN), () => setConvites((l) => l.map((x) => (x.id === c.id ? { ...x, estado: 'revogado' } : x))), 'Convite revogado. O link não abre mais.')),
+    apagar: (c) => { tocar(); void fazer((n) => n.apagarConviteN(c as N.ConviteN), () => setConvites((l) => l.filter((x) => x.id !== c.id)), 'Convite foi para a lixeira') },
+    restaurar: (x) => { tocar(); void fazer((n) => n.restaurarN(x as N.LixoN), () => setLixeira((l) => l.filter((y) => y.id !== x.id)), `${x.t} voltou para o lugar`) },
   }
+  const criar = async (c: Omit<Convite, 'id' | 'criado' | 'expira' | 'estado'>): Promise<string> => {
+    if (DEMO) {
+      const cod = codigo()
+      setConvites((l) => [{ ...c, id: 'n' + cod, criado: Date.now(), expira: Date.now() + c.horas * H, estado: 'aberto' }, ...l]); setAba('convites')
+      return `timeemcampo/convite/${cod.slice(0, 3)}-${cod.slice(3)}`
+    }
+    const n = await nuvem()
+    const r = await n.criarConviteN({ nome: c.nome, perfil: c.perfil, horas: c.horas, acesso: c.acesso, nomes })
+    setAba('convites'); void recarregar()
+    return r.link
+  }
+  const mudar = (p: Pessoa, m: Partial<Pessoa>, txt: string) => void fazer(
+    (n) => (m.acesso ? n.salvarAcessoN(p as N.PessoaN, m.acesso, minhas, nomes) : m.perfil ? n.mudarPerfilN(p as N.PessoaN, m.perfil, minhas) : n.ativarN(p as N.PessoaN, Boolean(m.ativo), minhas)),
+    () => mudarPessoa(p.id, m), txt)
   return (
+    <SecsCtx.Provider value={secs}>
     <div className={`${clsDa(linha)} ajn-raiz`}>
       <TelaAcessos k={k} />
       {folha?.t === 'convite' && (
         <FolhaN linha={linha} rotulo="Novo convite" fechar={() => setFolha(null)}>
-          <NovoConvite linha={linha} fechar={() => setFolha(null)} aviso={setAviso}
-            criar={(c) => { setConvites((l) => [c, ...l]); setAba('convites') }} />
+          <NovoConvite linha={linha} fechar={() => setFolha(null)} aviso={setAviso} criar={criar} />
         </FolhaN>
       )}
       {pessoa && (
         <FolhaN linha={linha} rotulo={pessoa.nome} fechar={() => setFolha(null)}>
           <EditarPessoa key={pessoa.id} linha={linha} p={pessoa} eu={pessoa.id === euId} armado={armado} armar={armar} fechar={() => setFolha(null)}
-            mudar={(m, txt) => { mudarPessoa(pessoa.id, m); if (txt) setAviso(txt) }} aviso={setAviso} />
+            mudar={(m, txt) => mudar(pessoa, m, txt ?? '')} aviso={setAviso} />
         </FolhaN>
       )}
       {folha?.t === 'brasao' && (
@@ -120,10 +163,11 @@ export function AcessosNovo({ linha, voltar: sairDaTela, euId = 'u1' }: { linha:
       )}
       {aviso}
     </div>
+    </SecsCtx.Provider>
   )
 }
 type KA = {
-  linha: Linha; pessoas: Pessoa[]; abertos: Convite[]; encerrados: Convite[]; lixeira: Lixo[]; ativos: number; aba: Aba; euId: string; armado: string | null
+  linha: Linha; pessoas: Pessoa[]; abertos: Convite[]; encerrados: Convite[]; lixeira: Lixo[]; ativos: number; aba: Aba; euId: string; armado: string | null; carregando: boolean
   voltar: () => void; convidar: () => void; brasao: () => void; trocarAba: (a: Aba) => void; abrirPessoa: (id: string) => void
   revogar: (c: Convite) => void; apagar: (c: Convite) => void; restaurar: (x: Lixo) => void
 }
@@ -202,6 +246,8 @@ function TelaAcessos({ k }: { k: KA }) {
 }
 
 function ListaPessoas({ k }: { k: KA }) {
+  const secs = useSecs()
+  if (k.carregando) return <div className="ajn-vazio" aria-busy="true"><span aria-hidden="true"><Ic n="relogio" t={26} /></span><b>Carregando as pessoas</b><small>Lendo os acessos das suas secretarias.</small></div>
   const ordem = [...k.pessoas].sort((a, b) => Number(b.ativo) - Number(a.ativo) || Number(b.id === k.euId) - Number(a.id === k.euId))
   return (
     <ul className="acn-lista">
@@ -209,7 +255,7 @@ function ListaPessoas({ k }: { k: KA }) {
         <li key={p.id}>
           <button type="button" className={'acn-pessoa toque' + (p.ativo ? '' : ' off')} onClick={() => k.abrirPessoa(p.id)} aria-label={`${p.nome}, ${NOME_PERFIL[p.perfil]}${p.ativo ? '' : ', desativado'}. Abrir`}>
             <span className={'acn-av' + (p.perfil === 'adm' ? ' adm' : '')} aria-hidden="true">{iniciaisDe(p.nome)}</span>
-            <span className="nv-cresce"><b>{p.nome}{p.id === k.euId && <em>você</em>}</b><small>{resumoAcesso(p.acesso)}</small></span>
+            <span className="nv-cresce"><b>{p.nome}{p.id === k.euId && <em>você</em>}</b><small>{resumoAcesso(p.acesso, secs)}</small></span>
             <span className={'acn-tag ' + (!p.ativo ? 'off' : p.perfil)}>{!p.ativo ? 'Desativado' : p.perfil === 'adm' ? 'ADM' : 'Equipe'}</span>
             <Ic n="direita" t={16} />
           </button>
@@ -230,6 +276,7 @@ function Anel({ c }: { c: Convite }) {
   )
 }
 function ListaConvites({ k }: { k: KA }) {
+  const secs = useSecs()
   const [verVelhos, setVerVelhos] = useState(false)
   return (
     <>
@@ -240,7 +287,7 @@ function ListaConvites({ k }: { k: KA }) {
           {k.abertos.map((c) => (
             <li key={c.id} className="acn-convite">
               <Anel c={c} />
-              <span className="nv-cresce"><b>{c.nome || 'Sem nome'}</b><small>{resumoAcesso(c.acesso)} · vence em {fmtResta(restante(c))}</small></span>
+              <span className="nv-cresce"><b>{c.nome || 'Sem nome'}</b><small>{resumoAcesso(c.acesso, secs)} · vence em {fmtResta(restante(c))}</small></span>
               <button type="button" className={'acn-rev toque' + (k.armado === 'rev' + c.id ? ' armado' : '')} onClick={() => k.revogar(c)}>{k.armado === 'rev' + c.id ? 'Confirmar' : 'Revogar'}</button>
             </li>
           ))}
@@ -303,7 +350,7 @@ function Seg<T extends string | number>({ rot, ops, v, mudar }: { rot: string; o
 }
 
 // ---------------------------------------------------------------- folha: novo convite
-function NovoConvite({ linha, fechar, criar, aviso }: { linha: Linha; fechar: () => void; criar: (c: Convite) => void; aviso: (t: string) => void }) {
+function NovoConvite({ linha, fechar, criar, aviso }: { linha: Linha; fechar: () => void; criar: (c: Omit<Convite, 'id' | 'criado' | 'expira' | 'estado'>) => Promise<string>; aviso: (t: string) => void }) {
   const [nome, setNome] = useState('')
   const [perfil, setPerfil] = useState<Perfil>('equipe')
   const [horas, setHoras] = useState<48 | 72>(48)
@@ -311,18 +358,20 @@ function NovoConvite({ linha, fechar, criar, aviso }: { linha: Linha; fechar: ()
   const [link, setLink] = useState('')
   const [copiado, setCopiado] = useState(false)
   const [ocupado, setOcupado] = useState(false)
-  const gerar = () => {
+  const gerar = async () => {
     tocar(); setOcupado(true)
-    setTimeout(() => {
-      const cod = codigo()
-      setLink(`timeemcampo/convite/${cod.slice(0, 3)}-${cod.slice(3)}`)
-      criar({ id: 'n' + cod, nome: nome.trim(), perfil, horas, acesso, criado: Date.now(), expira: Date.now() + horas * H, estado: 'aberto' })
-      setOcupado(false)
-    }, 650)
+    const t0 = Date.now()
+    try {
+      const l = await criar({ nome: nome.trim(), perfil, horas, acesso })
+      await new Promise((r) => setTimeout(r, Math.max(0, 650 - (Date.now() - t0))))
+      setLink(l)
+    } catch { aviso('Não deu para gerar o convite. Confira a internet e tente de novo.') }
+    finally { setOcupado(false) }
   }
+  const texto = () => `Você foi convidado para o Time em Campo${nome.trim() ? `, ${nome.trim().split(' ')[0]}` : ''}. Abra o link para criar seu acesso (vale ${horas} horas e uma vez só): ${link}`
   const copiar = async () => {
     tocar()
-    try { await navigator.clipboard.writeText(`Exemplo de convite (rascunho): ${link}`) } catch { /* sem área de transferência */ }
+    try { await navigator.clipboard.writeText(DEMO ? `Exemplo de convite: ${link}` : link) } catch { /* sem área de transferência */ }
     setCopiado(true); setTimeout(() => setCopiado(false), 2200)
   }
   const mono = linha === 2
@@ -334,13 +383,13 @@ function NovoConvite({ linha, fechar, criar, aviso }: { linha: Linha; fechar: ()
       <p className="acn-uma"><Ic n="olho" t={16} />Este link aparece só agora. Depois, só dá para revogar e gerar outro.</p>
       <div className="acn-acoes">
         <button type="button" className={'ajn-prim toque' + (copiado ? ' feito' : '')} data-foco onClick={() => void copiar()} aria-live="polite"><Ic n={copiado ? 'ok' : 'copiar'} t={18} w={copiado ? 2.6 : 1.8} /><span>{copiado ? 'Copiado' : 'Copiar link'}</span></button>
-        <button type="button" className="ajn-sec acn-zap toque" onClick={() => { tocar(); aviso('No rascunho nada é enviado. No app, abre o WhatsApp com o convite escrito.') }}><Ic n="whatsapp" t={18} />WhatsApp</button>
+        <button type="button" className="ajn-sec acn-zap toque" onClick={() => { tocar(); if (DEMO) aviso('No exemplo nada é enviado. No app, abre o WhatsApp com o convite escrito.'); else abrirWhatsApp(texto()) }}><Ic n="whatsapp" t={18} />WhatsApp</button>
       </div>
       <button type="button" className="ajn-link toque" onClick={fechar}>Concluir</button>
     </div>
   )
   return (
-    <form onSubmit={(e) => { e.preventDefault(); gerar() }}>
+    <form onSubmit={(e) => { e.preventDefault(); void gerar() }}>
       <CabFolha linha={linha} ic="compart" sobre={mono ? 'NOVO CONVITE' : 'Um link, uma pessoa, uma vez'} t="Convidar alguém" fechar={fechar} />
       <label className="ajn-campo">
         <span>Nome de quem vai entrar <em>opcional</em></span>
@@ -367,7 +416,14 @@ function EditarPessoa({ linha, p, eu, armado, armar, mudar, fechar, aviso }: {
   const mudou = !mesmo(rasc, p.acesso)
   const mono = linha === 2
   const travado = eu || !p.ativo
-  const redefinir = () => { tocar(); setEnviando(true); setTimeout(() => { setEnviando(false); aviso(`No app, ${p.nome.split(' ')[0]} recebe o e-mail para criar outra senha. No rascunho, nada sai.`) }, 700) }
+  const redefinir = async () => {
+    tocar(); setEnviando(true)
+    const pn = p.nome.split(' ')[0]
+    if (DEMO) { setTimeout(() => { setEnviando(false); aviso(`No app, ${pn} recebe o e-mail para criar outra senha.`) }, 700); return }
+    try { await (await nuvem()).mandarNovaSenha(p.email); aviso(`${pn} recebe agora um e-mail para criar outra senha.`) }
+    catch { aviso('Não deu para mandar o e-mail agora. Tente de novo.') }
+    finally { setEnviando(false) }
+  }
   const sobre = useMemo(() => (mono ? `${p.perfil === 'adm' ? 'ADM' : 'EQUIPE'} · DESDE ${p.desde.toUpperCase()}` : `Desde ${p.desde}`), [p, mono])
   return (
     <div className="acn-pes">
@@ -393,9 +449,9 @@ function EditarPessoa({ linha, p, eu, armado, armar, mudar, fechar, aviso }: {
       )}
       {!eu && (
         <div className="acn-pes-acoes">
-          {p.ativo && <button type="button" className="ajn-sec toque" disabled={enviando} onClick={redefinir}><Ic n={enviando ? 'relogio' : 'cadeado'} t={17} />{enviando ? 'Enviando…' : 'Redefinir senha'}</button>}
+          {p.ativo && <button type="button" className="ajn-sec toque" disabled={enviando || !p.email} onClick={() => void redefinir()}><Ic n={enviando ? 'relogio' : 'cadeado'} t={17} />{enviando ? 'Enviando…' : 'Redefinir senha'}</button>}
           {p.ativo
-            ? <button type="button" className={'ajn-sec perigo toque' + (armado === 'des' + p.id ? ' armado' : '')} onClick={() => armar('des' + p.id, () => mudar({ ativo: false }, `${p.nome.split(' ')[0]} foi desativado`))}>
+            ? <button type="button" className={'ajn-sec perigo toque' + (armado === 'des' + p.id ? ' armado' : '')} onClick={() => armar('des' + p.id, () => mudar({ ativo: false }, `Acesso de ${p.nome.split(' ')[0]} desativado`))}>
                 <Ic n="parar" t={17} />{armado === 'des' + p.id ? 'Toque para desativar' : 'Desativar acesso'}
               </button>
             : <button type="button" className="ajn-prim toque" onClick={() => { tocar(); mudar({ ativo: true }, `${p.nome.split(' ')[0]} pode entrar de novo`) }}><Ic n="desfazer" t={17} /><span>Reativar acesso</span></button>}
@@ -407,6 +463,7 @@ function EditarPessoa({ linha, p, eu, armado, armar, mudar, fechar, aviso }: {
 
 // ---------------------------------------------------------------- onde a pessoa vai ter acesso
 function Onde({ linha, v, mudar }: { linha: Linha; v: Acesso; mudar: (a: Acesso) => void }) {
+  const SECS = useSecs()
   const [abertas, setAbertas] = useState<string[]>(() => Object.keys(v).filter((o) => v[o].length === 0))
   const mono = linha === 2
   const escolhidas = SECS.filter((x) => v[x.orgao])
@@ -479,11 +536,13 @@ function Onde({ linha, v, mudar }: { linha: Linha; v: Acesso; mudar: (a: Acesso)
   )
 }
 function Falta({ a }: { a: Acesso }) {
+  const SECS = useSecs()
   const sem = SECS.filter((x) => a[x.orgao] && a[x.orgao].length === 0).map((x) => x.sigla)
   const t = !Object.keys(a).length ? 'Escolha ao menos uma secretaria para gerar o link.' : sem.length ? `Falta escolher as vistorias de ${sem.join(', ')}.` : ''
   return t ? <p className="acn-falta" role="status"><Ic n="alerta" t={15} />{t}</p> : null
 }
 function ResumoOnde({ a }: { a: Acesso }) {
+  const SECS = useSecs()
   return (
     <ul className="acn-onde-res" aria-label="Acesso liberado">
       {SECS.filter((x) => a[x.orgao]).map((s) => (
