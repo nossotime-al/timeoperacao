@@ -113,7 +113,7 @@ export function tipoDe(nome: string, kind = ''): string {
   const n = nome.toLowerCase()
   const regras: [RegExp, string][] = [
     [/^ponto gps/, 'Ponto avulso'], [/\bupa\b/, 'UPA'], [/\bpam\b/, 'PAM'], [/\bubs\b|unidade b[aá]sica/, 'UBS'], [/\bcmei\b|creche/, 'CMEI'],
-    [/quadra/, 'Quadra'], [/^e\.?\s?m\.?|escola/, 'Escola'], [/\bcras\b/, 'CRAS'], [/\bcreas\b/, 'CREAS'], [/centro pop/, 'Centro POP'],
+    [/quadra/, 'Quadra'], [/(?:^e\.?\s?m\.?)|escola/, 'Escola'], [/\bcras\b/, 'CRAS'], [/\bcreas\b/, 'CREAS'], [/centro pop/, 'Centro POP'],
     [/guarda|base comunit/, 'Base GM'], [/posto integrado/, 'Posto'], [/ecoponto/, 'Ecoponto'], [/corredor/, 'Corredor'],
     [/conten[cç][aã]o|paviment|drenagem|obra/, 'Obra'],
   ]
