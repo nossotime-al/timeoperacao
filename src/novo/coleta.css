@@ -621,6 +621,16 @@
 .nv-ap-fotos button[aria-pressed="true"] i { background: var(--m); color: #fff }
 .nv-ap-marcar { align-self: flex-start; min-height: 40px; padding: 0 12px; border: 1px dashed var(--line); border-radius: 12px; background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px }
 .nv-ap-marcar[aria-expanded="true"] svg:last-child { transform: rotate(180deg) }
+.nv-ap-pessoas { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: 14px; background: var(--surf); max-height: 280px; overflow: auto; animation: nv-c-chega .2s var(--mola) both }
+.nv-ap-pessoas button { width: 100%; min-height: 48px; padding: 8px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px }
+.nv-ap-pessoas button small { font-size: 12.5px; color: var(--mut) }
+.nv-ap-pessoas button:hover, .nv-ap-pessoas button:focus-visible { background: color-mix(in srgb, var(--m) 12%, transparent); outline: none }
+.nv-ap-pessoas button:focus-visible { box-shadow: inset 0 0 0 2px var(--m) }
+.nv-ap-escolhida { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 8px 8px 10px; border: 1px solid color-mix(in srgb, var(--m) 45%, var(--line)); border-radius: 14px; background: color-mix(in srgb, var(--m) 8%, var(--surf)); animation: nv-c-chega .25s var(--mola) both }
+.nv-ap-escolhida > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
+.nv-ap-escolhida small { font-size: 12.5px; color: var(--mut) }
+.nv-ap-escolhida button { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font-weight: 650 }
+@media (prefers-reduced-motion: reduce) { .nv-ap-pessoas, .nv-ap-escolhida { animation: none } }
 .nv-ap-novo { min-height: 46px; border: 1px dashed color-mix(in srgb, var(--m) 50%, var(--line)); border-radius: 14px; background: transparent; color: var(--m); font-weight: 650; display: inline-flex; align-items: center; justify-content: center; gap: 8px }
 .nv-ap-ir.urgente:not(:disabled) { background: #f04438; box-shadow: 0 10px 24px -10px #f04438 }
 .nv-ap-ir.alta:not(:disabled) { background: #dc6803 }

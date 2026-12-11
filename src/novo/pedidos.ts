@@ -17,8 +17,8 @@ import { curtoDe, siglaDe } from './operacao'
 export type Destino = { orgao: string; sigla: string; nome: string; faz: string; tipos: string[] }
 type ConfigInst = { orgaos?: Record<string, string>; gabinete_org?: string }
 type PedidoBanco = {
-  status?: 'novo' | 'aceito' | 'recusado' | 'cancelado'; respondido_por?: string; respondido_em?: number; resposta?: string
-  resolvido?: { em?: number; por?: string }
+  status?: 'novo' | 'aceito' | 'recusado' | 'cancelado' | 'fechado'; respondido_por?: string; respondido_em?: number; resposta?: string
+  resolvido?: { em?: number; por?: string }; fechado?: { em?: number; por?: string }
 }
 
 const INST_PADRAO = 'prefeitura-maceio'
@@ -45,6 +45,7 @@ export async function destinosDe(orgao: string): Promise<{ inst: string; de: str
   if (semInternet()) return guardado() ?? { inst: INST_PADRAO, de: orgao, lista: [] }
   try {
     const inst = await instituicaoDe(orgao)
+    await anotarVistoriador(inst, orgao)
     const c = await ler<ConfigInst>(`instituicoes/${inst}/config`)
     const todos = Object.entries(c?.orgaos ?? {}).filter(([o, n]) => typeof n === 'string' && /^[\w-]{1,128}$/.test(o))
     const lista = todos.filter(([o]) => o !== orgao && o !== c?.gabinete_org).map(([o, n]) => comoDestino(o, n))
@@ -54,6 +55,42 @@ export async function destinosDe(orgao: string): Promise<{ inst: string; de: str
     return r
   } catch {
     return guardado() ?? { inst: INST_PADRAO, de: orgao, lista: [] }
+  }
+}
+
+/*
+ * Quem vai receber (dono, 11/12): o pedido vai para o secretário de lá e para a pessoa marcada; o secretário de quem pediu
+ * também acompanha. O vistoriador se anota na instituição (instituicoes/{inst}/vistoriadores/{uid}) para poder ver a lista
+ * de pessoas da secretaria de destino; a lista fica guardada no aparelho para funcionar sem internet.
+ */
+const anotados = new Set<string>()
+async function anotarVistoriador(inst: string, orgao: string) {
+  const u = auth.currentUser
+  if (!u || anotados.has(`${inst}/${u.uid}`)) return
+  try { await comTempo(set(ref(db, `instituicoes/${inst}/vistoriadores/${u.uid}`), { org: orgao }), 10000); anotados.add(`${inst}/${u.uid}`) } catch { /* regra ainda não publicada: a lista de pessoas não abre */ }
+}
+export type PessoaDestino = { id: string; nome: string; usuario?: string; cargo?: string }
+const CARGO: Record<string, string> = { secretario: 'Secretário(a)', gabinete: 'Gabinete', assessoria: 'Assessoria', prefeito: 'Prefeito(a)', vice_prefeito: 'Vice', gabinete_prefeito: 'Gabinete do Prefeito' }
+const PESSOAS_DEMO: PessoaDestino[] = [
+  { id: 'demo-joao', nome: 'João Pereira', cargo: 'Equipe de campo' }, { id: 'demo-maria', nome: 'Maria Lima', cargo: 'Secretário(a)' },
+  { id: 'demo-carlos', nome: 'Carlos Alves', cargo: 'Assessoria', usuario: 'carlos' },
+]
+const ID_OK = /^[A-Za-z0-9_-]{1,128}$/
+/** Pessoas ativas da secretaria de destino. null = a lista não abriu agora (sem internet e sem cópia, ou sem permissão). */
+export async function pessoasDe(inst: string, orgao: string): Promise<PessoaDestino[] | null> {
+  if (DEMO) return PESSOAS_DEMO
+  const chave = `nv-pessoas:${inst}:${orgao}`
+  const guardado = () => { try { return JSON.parse(localStorage.getItem(chave) || 'null') as PessoaDestino[] | null } catch { return null } }
+  if (!inst || !ID_OK.test(orgao) || semInternet()) return guardado()
+  try {
+    const v = await ler<Record<string, { nome?: string; tipo?: string; setor_nome?: string; usuario?: string; ativo?: boolean; dono?: boolean }>>(`instituicoes/${inst}/orgaos/${orgao}/membros`)
+    const l = Object.entries(v ?? {}).filter(([id, m]) => ID_OK.test(id) && m?.ativo === true && !m.dono && typeof m.nome === 'string' && m.nome.trim())
+      .map(([id, m]) => ({ id, nome: m.nome!.trim(), usuario: m.usuario || undefined, cargo: CARGO[m.tipo ?? ''] ?? (m.setor_nome || 'Equipe') }))
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+    try { localStorage.setItem(chave, JSON.stringify(l)) } catch { /* sem espaço */ }
+    return l
+  } catch {
+    return guardado()
   }
 }
 
@@ -77,20 +114,25 @@ export async function enviarPedido(a: Apoio, inst: string, o: Origem): Promise<'
   if (!u || semInternet()) return 'depois'
   const c = caminhoDe(inst, a.destino, a.id)
   // já foi (o aparelho caiu antes de anotar): quem pediu pode ler o próprio pedido
+  // o pedido também fica na lista do secretário de quem pediu e na lista da pessoa marcada (cada um só nasce uma vez)
+  const indices = async () => {
+    await set(ref(db, `instituicoes/${inst}/orgaos/${o.orgao}/pedidos_saida/${a.id}`), { dest: a.destino, em: Date.now() }).catch(() => undefined)
+    if (a.pessoaId && ID_OK.test(a.pessoaId)) await set(ref(db, `instituicoes/${inst}/pedidos_marcados/${a.pessoaId}/${a.id}`), { org: a.destino }).catch(() => undefined)
+  }
   const ja = await comTempo(get(ref(db, c)), 10000).then((s) => s.exists()).catch(() => false)
-  if (ja) return 'ok'
+  if (ja) { await indices(); return 'ok' }
   const pri = NIVEL[a.prioridade ?? 'normal']
   const fotos = (a.fotos ?? []).map((id) => o.fotos[id]).filter(Boolean)
   const linhas = [
     a.texto.trim(),
     `Local: ${o.localNome}${a.onde ? ` · ${a.onde}` : ''}`,
-    a.pessoa ? `Pessoa indicada: ${a.pessoa}` : '',
+    a.pessoa ? `Aos cuidados de: ${a.pessoa}` : '',
     a.fotos?.length ? `${a.fotos.length === 1 ? '1 foto' : `${a.fotos.length} fotos`} na vistoria${fotos.length < a.fotos.length ? ' (algumas ainda subindo)' : ''}` : '',
     a.ponto ? `No mapa: ${mapa(a.ponto)}` : '',
     'Pedido feito numa vistoria do Time em Campo.',
   ].filter(Boolean)
-  try {
-    await set(ref(db, c), limpo({
+  const quem = a.pessoaId && ID_OK.test(a.pessoaId) ? a.pessoaId : undefined
+  const gravar = (comPessoa: boolean) => set(ref(db, c), limpo({
       titulo: (a.tipo || a.texto.trim().split(/\n/)[0] || 'Pedido de apoio').slice(0, 120),
       descricao: linhas.join('\n'),
       nivel: pri.nivel,
@@ -107,7 +149,15 @@ export async function enviarPedido(a: Apoio, inst: string, o: Origem): Promise<'
       fotos: fotos.length ? fotos : undefined,
       ponto: a.ponto ? { lat: a.ponto.lat, lng: a.ponto.lng } : undefined,
       prioridade: a.prioridade ?? 'normal',
+      dest_nome: a.destinoNome,
+      para_nome: a.pessoa,
+      para: comPessoa ? quem : undefined,
+      marcados: comPessoa && quem ? { [quem]: { nome: a.pessoa || 'Pessoa marcada', lado: 'destino', por: o.vistoriador, em: Date.now() } } : undefined,
     }))
+  try {
+    // se a pessoa marcada saiu da secretaria nesse meio tempo, o banco recusa a marcação: o pedido vai assim mesmo para o secretário de lá
+    try { await gravar(true) } catch (e) { if (!quem || !/permission|denied/i.test(String((e as { code?: string })?.code ?? (e as Error)?.message ?? ''))) throw e; await gravar(false) }
+    await indices()
     return 'ok'
   } catch (e) {
     const t = String((e as { code?: string; message?: string })?.code ?? (e as Error)?.message ?? '')
@@ -130,7 +180,9 @@ export function ouvirPedido(a: Apoio, inst: string, f: (r: Resposta | null) => v
     if (!v?.status) { f(null); return }
     f({
       status: v.status, por: v.respondido_por, em: v.respondido_em ? new Date(v.respondido_em).toISOString() : undefined, motivo: v.resposta,
-      resolvido: v.resolvido?.em ? new Date(v.resolvido.em).toISOString() : undefined, resolvidoPor: v.resolvido?.por,
+      // fechado por um dos secretários vale como resolvido aqui
+      resolvido: v.resolvido?.em ? new Date(v.resolvido.em).toISOString() : v.status === 'fechado' && v.fechado?.em ? new Date(v.fechado.em).toISOString() : undefined,
+      resolvidoPor: v.resolvido?.por ?? (v.status === 'fechado' ? v.fechado?.por : undefined),
     })
   }, () => f(null))
 }

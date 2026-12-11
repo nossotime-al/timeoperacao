@@ -59,6 +59,8 @@ export const PRIORIDADES: { id: Prioridade; nome: string; desc: string }[] = [
 export type Apoio = {
   id: string; para: string; texto: string; em: string; onde?: string
   tipo?: string; prioridade?: Prioridade; pessoa?: string
+  /** quem vai receber, escolhida na lista da secretaria de destino (id da pessoa no Nosso Time), e o nome da secretaria */
+  pessoaId?: string; destinoNome?: string
   fotos?: string[]; audio?: { id: string; dur: number }; ponto?: { lat: number; lng: number; origem: 'aparelho' | 'chegada' | 'cadastro' }
   recebido?: string; resolvido?: string; resolvidoPor?: string
   /** a secretaria de destino no banco (id do órgão) e quando o pedido chegou lá (pedidos.ts) */

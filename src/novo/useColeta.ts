@@ -12,7 +12,7 @@ import { itensDoModo, type Local, type ModoId } from './locais'
 import type { Pasta } from './operacao'
 import type { AssinaturaResp, Extracao } from './relatorio'
 import { aplicarNotas, enviarArquivo, gravarNaNuvem, notaDaIA, type EstadoNuvem } from './nuvem'
-import { cancelarPedido, destinosDe, enviarPedido, ouvirPedido, type Destino } from './pedidos'
+import { cancelarPedido, destinosDe, enviarPedido, ouvirPedido, pessoasDe, type Destino } from './pedidos'
 
 /*
  * Estado da coleta (etapa 3), o mesmo para as três linhas. Só a disposição da tela muda de uma linha para outra.
@@ -285,7 +285,7 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
     return { ...x, conferencia: c }
   })
   const mudarFicha = (id: string, v: string | number) => mudar((x) => ({ ...x, ficha: { ...x.ficha, [id]: v } }))
-  const pedirApoio = (n: NovoApoio) => mudar((x) => ({ ...x, apoios: [...x.apoios, { ...n, texto: n.texto.trim(), onde: n.onde || undefined, pessoa: n.pessoa?.trim() || undefined, id: novoId(), em: agora() }] }))
+  const pedirApoio = (n: NovoApoio) => mudar((x) => ({ ...x, apoios: [...x.apoios, { ...n, texto: n.texto.trim(), onde: n.onde || undefined, pessoa: n.pessoa?.trim() || undefined, pessoaId: n.pessoa?.trim() ? n.pessoaId : undefined, id: novoId(), em: agora() }] }))
   // pedidos que estão saindo agora (para não tirar no meio do envio)
   const enviando = useRef(new Set<string>())
   /**
@@ -361,6 +361,8 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
     }))
     return () => fins.forEach((f) => f())
   }, [enviados, destinos])
+  /** Pessoas da secretaria de destino, para marcar quem vai receber o pedido. */
+  const pessoasDa = (orgao: string) => pessoasDe(inst.current, orgao)
   /** Áudio gravado dentro do pedido de apoio: fica no aparelho, como os outros. */
   function guardarAudio(blob: Blob | null, dur: number) {
     if (!blob) return null
@@ -459,7 +461,7 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
     d, atual, versao, nuvem, url: (id: string) => urls.current.get(id), refazerUrl, salvoAqui, preparando, avaliando, erro, limparErro: () => setErro(''),
     perguntas, ficha, quem, prontos, faltam, respondidas, podeAvaliar, notasEmDia, ferramentas, montando, montar,
     irPara, concluir, adicionar, tirar, devolver, gravarAudio, escrever, mudarRegistro, apagarRegistro, anexar, apagarArquivo,
-    responder, mudarFicha, pedirApoio, tirarApoio, resolverApoio, guardarAudio, pontoAgora, avaliar, descartar, destinos,
+    responder, mudarFicha, pedirApoio, tirarApoio, resolverApoio, guardarAudio, pontoAgora, avaliar, descartar, destinos, pessoasDa,
     assinar, fecharVisita, registrarExtracao,
     previa: DEMO, falaDeExemplo, fotoDeExemplo,
   }
