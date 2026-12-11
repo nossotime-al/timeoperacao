@@ -1,5 +1,7 @@
 import { CATEGORIAS_PROBLEMA, type Situacao } from '../lib/modelo'
 import type { ModoId } from './locais'
+import { roteiroDe, type CampoFicha } from './roteiros'
+export type { CampoFicha } from './roteiros'
 
 /*
  * Etapa 3 do rascunho (dono 11/12): a coleta por ambiente, em cada tipo de visita.
@@ -92,6 +94,8 @@ export function conferenciaDo(modo: ModoId): Pergunta[] {
     { id: 'agua', t: 'Limpeza do reservatório de água e controle de pragas têm comprovante em dia?' },
   ]
   if (modo === 'livre') return []
+  const r = roteiroDe(modo)
+  if (r) return r.conferencia
   return [
     { id: 'equipe', t: 'Equipe e atendimento funcionando normalmente?' },
     { id: 'ambiente', t: 'Climatização, iluminação e limpeza adequadas?' },
@@ -99,10 +103,6 @@ export function conferenciaDo(modo: ModoId): Pergunta[] {
   ]
 }
 
-export type CampoFicha =
-  | { id: string; rotulo: string; tipo: 'escala'; sufixo: string }
-  | { id: string; rotulo: string; tipo: 'texto'; dica: string }
-  | { id: string; rotulo: string; tipo: 'opcoes'; opcoes: string[]; ruim?: string[] }
 export function fichaDo(modo: ModoId): { titulo: string; campos: CampoFicha[] } | null {
   if (modo === 'fiscalizacao') return {
     titulo: 'Medição da obra',
@@ -136,7 +136,7 @@ export function fichaDo(modo: ModoId): { titulo: string; campos: CampoFicha[] } 
       { id: 'impacto', rotulo: 'Impacto no atendimento ao cidadão', tipo: 'opcoes', opcoes: ['Sem parada', 'Parcial', 'Total'], ruim: ['Parcial', 'Total'] },
     ],
   }
-  return null
+  return roteiroDe(modo)?.ficha ?? null
 }
 
 /** Quem relatou (o app de hoje tem a lista da escola; aqui ela muda com o tipo de visita e a secretaria). */
@@ -145,6 +145,8 @@ export function quemDo(modo: ModoId, sigla: string): string[] {
   if (modo === 'auditoria') return ['Gestor(a) do local', 'Almoxarife', 'Servidor(a)', 'Usuário(a)']
   if (modo === 'urgencia') return ['Responsável do local', 'Defesa Civil', 'Cidadão(ã)', 'Servidor(a)']
   if (modo === 'sanitaria') return ['Responsável técnico', 'Coordenação', 'Enfermagem', 'Farmácia']
+  const r = roteiroDe(modo)
+  if (r) return r.quem
   if (sigla === 'SEMED') return ['Diretor(a)', 'Professor(a)', 'Merendeira', 'Vigilante']
   if (sigla === 'SMS') return ['Coordenação', 'Enfermagem', 'Recepção', 'Paciente']
   return ['Responsável do local', 'Servidor(a)', 'Cidadão(ã)', 'Vigilante']
@@ -198,8 +200,8 @@ export function apagarColeta(chave: string) { try { localStorage.removeItem(chav
  * dito e escrito, das respostas da conferência e da ficha. No app ligado, este passo chama avaliarComIA (lib/iaVistoria),
  * que hoje dá a nota de todos os ambientes numa vez só, quando a pessoa pede (rascunho não gasta crédito).
  */
-const PESSIMO = /infiltra|desab|risco|expost|fissur|vazament|alag|rachad|interdi|inconsist|não isolad|nao isolad|queda|curto|sem isolamento/i
-const REGULAR = /desgast|queimad|parad|quebrad|falt|diverg|sujo|sujeira|atras|pend[eê]n|manuten|razo[aá]vel|vencid|mofo/i
+const PESSIMO = /infiltra|desab|risco|expost|fissur|vazament|alag|rachad|interdi|inconsist|não isolad|nao isolad|queda|curto|sem isolamento|larvas|foco confirmad|trancad|chorume|não entra|sozinho|rejeitar|negado/i
+const REGULAR = /desgast|queimad|parad|quebrad|falt|diverg|sujo|sujeira|atras|pend[eê]n|manuten|razo[aá]vel|vencid|mofo|rasgad|apagad|sem tela|acaband|ajuste|vazio|glosa|sem o |sem luva|água parada/i
 const CATEGORIA: [RegExp, string][] = [
   [/infiltra|telhado|forro|rachad|fissur|desab|estrutur|viga/i, 'Estrutura / Telhado'],
   [/vazament|água|agua|esgoto|alag|hidr/i, 'Hidráulica'],
@@ -232,7 +234,7 @@ export function pesosContra(modo: ModoId, conferencia: Record<string, Resposta>,
 }
 
 // ---------------------------------------------------------------- falas de exemplo, só na prévia
-const FALAS: Record<ModoId, string[]> = {
+const FALAS: Partial<Record<ModoId, string[]>> = {
   vistoria: [
     'Ambiente limpo e organizado, iluminação e ventilação funcionando. Sem problema aparente.',
     'Pintura desgastada e duas lâmpadas queimadas. Funciona, mas precisa de manutenção.',
@@ -269,7 +271,7 @@ const FALAS: Record<ModoId, string[]> = {
   ],
 }
 export function falaExemplo(modo: ModoId, nomeAmb: string, i: number): string {
-  const lista = FALAS[modo]
+  const lista = FALAS[modo] ?? roteiroDe(modo)?.falas ?? FALAS.livre!
   let h = i
   for (const c of nomeAmb) h = (h * 31 + c.charCodeAt(0)) >>> 0
   return lista[h % lista.length]

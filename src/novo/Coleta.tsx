@@ -7,6 +7,7 @@ import { PARCEIRAS, RESPOSTAS, contar, prontoAmb, type AmbienteC, type Arquivo, 
 import { Ic, type NomeIcone } from './icones'
 import { tocar, type Linha } from './linha'
 import { modoDe, type Local, type ModoId } from './locais'
+import { roteiroDe } from './roteiros'
 import { comTransicao, useEsc } from './movimento'
 import type { Pasta } from './operacao'
 import { ApoiosLista, FolhaApoio } from './Apoio'
@@ -565,7 +566,7 @@ function Coleta3({ k }: { k: K }) {
   const proximo = c.d.ambientes.findIndex((x, i) => i !== c.d.ativo && !prontoAmb(x))
   const enviar = () => { if (!texto.trim()) return; tocar(); c.escrever(a.id, texto, quem); setTexto(''); setQuem('') }
   const irAmb = (i: number) => { tocar(); if (g.gravando) void g.parar(); comTransicao(() => { setTela('amb'); c.irPara(i) }) }
-  const pergunta: Record<ModoId, string> = {
+  const pergunta: Partial<Record<ModoId, string>> = {
     vistoria: `Como está ${a.nome}?`, fiscalizacao: `Como está a frente ${a.nome}?`,
     auditoria: `O que você conferiu em ${a.nome}?`, urgencia: `O que você vê em ${a.nome}?`,
     sanitaria: `O que você encontrou em ${a.nome}?`, livre: `O que você viu em ${a.nome}?`,
@@ -589,7 +590,7 @@ function Coleta3({ k }: { k: K }) {
         {tela === 'amb' ? (
           <>
             <Bolha3 respostas={n === 0 && c.d.ambientes.length > 1 ? [{ t: `Não tem ${a.nome} aqui, apagar`, f: () => k.apagar(a) }] : undefined}>
-              {pergunta[c.d.modo]} {verbos(c)}. Para fechar, basta {minimo(c)}.
+              {pergunta[c.d.modo] ?? `O que você viu em ${a.nome}?`} {verbos(c)}. Para fechar, basta {minimo(c)}.
             </Bolha3>
             {itens.map((x) => x.r ? (
               <div key={x.r.id} className={'nv-c3-eu ' + x.r.tipo}>
@@ -825,6 +826,7 @@ function Nota({ linha, k, voltar }: { linha: Linha; k: K; voltar: () => void }) 
   const chegada = c.d.chegada
   const seguir = () => { tocar(); k.aviso('O relatório e a nota final da visita são a etapa 4 do rascunho.') }
   const titulo = k.local.avulso ? `Ponto avulso · ${k.pasta.sigla}` : k.local.nome
+  const fonte = roteiroDe(c.d.modo)?.fonte
   const cartao = (a: AmbienteC, i: number) => a.ia && (
     <li key={a.id} className={'nv-c-n ' + SIT[a.ia.situacao]} style={{ animationDelay: `${i * 70}ms` }}>
       <div className="nv-c-n-cab">
@@ -855,10 +857,11 @@ function Nota({ linha, k, voltar }: { linha: Linha; k: K; voltar: () => void }) 
           </div>
         )}
       <ul className="nv-c-n-lista">{ambs.map(cartao)}</ul>
-      {(chegada || c.respondidas > 0) && (
+      {(chegada || c.respondidas > 0 || fonte) && (
         <dl className="nv-c-n-extra">
           {chegada && <div><dt>Chegada</dt><dd>{hora(chegada.em)}{chegada.distancia_m != null ? ` · ${textoDistancia(chegada.distancia_m)}${chegada.fora ? ', fora do local' : ''}` : ''}</dd></div>}
           {c.perguntas.length > 0 && <div><dt>Conferência</dt><dd>{c.perguntas.map((p) => c.d.conferencia[p.id] ?? 'sem resposta').join(' · ')}</dd></div>}
+          {fonte && <div><dt>Roteiro</dt><dd>{fonte}</dd></div>}
         </dl>
       )}
       {c.d.apoios.length > 0 && (

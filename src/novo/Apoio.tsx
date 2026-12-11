@@ -26,6 +26,13 @@ const mapa = (p: { lat: number; lng: number }) => `https://www.google.com/maps?q
 const ORIGEM = { aparelho: 'GPS do aparelho', chegada: 'GPS da chegada', cadastro: 'endereço do cadastro' }
 
 /** Toca o áudio de um pedido com o mesmo botão (tocar, parar). */
+/** Miniatura que não quebra: se a foto não abrir, tenta ler de novo uma vez; se ainda falhar, mostra a câmera. */
+function Miniatura({ src, refazer }: { src: string; refazer: () => Promise<boolean> }) {
+  const [falha, setFalha] = useState(0)
+  if (falha > 1) return <span className="nv-ap-semfoto" title="Foto guardada, sem prévia neste aparelho"><Ic n="camera" t={18} /></span>
+  return <img src={src} alt="" onError={() => { if (falha === 0) void refazer().then((ok) => setFalha(ok ? 1 : 2)); else setFalha(2) }} />
+}
+
 function Tocar({ url, dur }: { url?: string; dur: number }) {
   const [on, setOn] = useState(false)
   const el = useRef<HTMLAudioElement | null>(null)
@@ -95,6 +102,14 @@ export function FolhaApoio({ k, fechar }: { k: K; fechar: () => void }) {
   const [prioridade, setPrioridade] = useState<Prioridade>('normal')
   const [onde, setOnde] = useState(aqui)
   const [texto, setTexto] = useState('')
+  const caixa = useRef<HTMLTextAreaElement>(null)
+  // o campo cresce com o texto (onde o navegador não faz sozinho, como em iPhones mais antigos)
+  useEffect(() => {
+    const t = caixa.current
+    if (!t || (typeof CSS !== 'undefined' && CSS.supports?.('field-sizing', 'content'))) return
+    t.style.height = 'auto'
+    t.style.height = `${Math.max(128, Math.min(t.scrollHeight + 2, window.innerHeight * 0.45))}px`
+  }, [texto])
   const [fotos, setFotos] = useState<string[]>([])
   const [audio, setAudio] = useState<Apoio['audio']>()
   const [ponto, setPonto] = useState<Apoio['ponto'] | null>(null)
@@ -204,7 +219,7 @@ export function FolhaApoio({ k, fechar }: { k: K; fechar: () => void }) {
                   </fieldset>
                 )}
 
-                <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={2} aria-label="Detalhe do pedido"
+                <textarea ref={caixa} value={texto} onChange={(e) => setTexto(e.target.value)} rows={4} aria-label="Detalhe do pedido"
                   placeholder={precisaTexto ? 'Descreva o que precisa ser feito' : 'Detalhe, se quiser (ex.: galho sobre a fiação da entrada)'} />
 
                 <fieldset className="nv-ap-parte">
@@ -243,7 +258,7 @@ export function FolhaApoio({ k, fechar }: { k: K; fechar: () => void }) {
                         return (
                           <button type="button" key={f.id} className="toque" aria-pressed={on} aria-label={`Foto de ${f.amb}${on ? ', vai junto' : ''}`}
                             onClick={() => { tocar(); setFotos((x) => (on ? x.filter((y) => y !== f.id) : [...x, f.id])) }}>
-                            {c.url(f.id) ? <img src={c.url(f.id)} alt="" /> : <span className="nv-gira" />}
+                            {c.url(f.id) ? <Miniatura src={c.url(f.id)!} refazer={() => c.refazerUrl(f.id)} /> : <span className="nv-gira" />}
                             <i aria-hidden="true"><Ic n="ok" t={12} w={3} /></i>
                           </button>
                         )

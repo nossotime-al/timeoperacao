@@ -84,6 +84,14 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
   }, [])
   useEffect(() => () => { for (const u of urls.current.values()) URL.revokeObjectURL(u) }, [])
 
+  /** Uma miniatura que o aparelho não conseguiu abrir: lê a foto de novo do armazenamento e refaz o endereço. */
+  async function refazerUrl(id: string): Promise<boolean> {
+    const b = await midiaDemo(id).catch(() => undefined)
+    if (!b || !b.size) return false
+    const u = urls.current.get(id); if (u) URL.revokeObjectURL(u)
+    urls.current.set(id, URL.createObjectURL(b)); setVersao((n) => n + 1)
+    return true
+  }
   const mudar = (f: (x: ColetaDados) => ColetaDados) => setD((x) => ({ ...f(x), salva: agora() }))
   /** Mudou a prova de um ambiente: a nota antiga da IA deixa de valer para ele. */
   const mudarAmb = (id: string, f: (a: AmbienteC) => AmbienteC) =>
@@ -290,7 +298,7 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
   }
 
   return {
-    d, atual, versao, url: (id: string) => urls.current.get(id), salvoAqui, preparando, avaliando, erro, limparErro: () => setErro(''),
+    d, atual, versao, url: (id: string) => urls.current.get(id), refazerUrl, salvoAqui, preparando, avaliando, erro, limparErro: () => setErro(''),
     perguntas, ficha, quem, prontos, faltam, respondidas, podeAvaliar, notasEmDia, ferramentas, montando, montar,
     irPara, concluir, adicionar, tirar, devolver, gravarAudio, escrever, mudarRegistro, apagarRegistro, anexar, apagarArquivo,
     responder, mudarFicha, pedirApoio, tirarApoio, resolverApoio, guardarAudio, pontoAgora, avaliar, descartar,

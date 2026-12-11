@@ -99,6 +99,8 @@
 .nv-c-folha h2 { margin: 0; font-size: 20px; font-weight: 700; display: flex; align-items: baseline; gap: 10px }
 .nv-c-folha h2 .nv-mono { font-size: 14px; color: var(--mut); font-weight: 500 }
 .nv-c-folha textarea { width: 100%; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); font: inherit; font-size: 16px; line-height: 1.5; color: var(--ink); resize: vertical }
+/* dono 11/12 (print do apoio): numa folha que rola, nada encolhe; o texto cresce com o que se escreve */
+.nv-c-folha > *, .nv-ap > * { flex-shrink: 0 }
 .nv-c-folha textarea:focus { outline: 0; border-color: var(--m); box-shadow: 0 0 0 4px color-mix(in srgb, var(--m) 18%, transparent) }
 .nv-c-rot { font-size: 13px; font-weight: 700; color: var(--mut); margin: 0 }
 .nv-c-chips { display: flex; flex-wrap: wrap; gap: 6px }
@@ -595,6 +597,8 @@
 .nv-ap-dica { font-size: 12.5px; color: var(--mut) }
 .nv-ap-dica.erro { color: var(--bad) }
 .nv-ap textarea, .nv-ap-parte > input { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; resize: none }
+.nv-ap textarea { flex: none; min-height: 128px; max-height: 45dvh; padding: 14px 16px; border-radius: 18px; font-size: 16px; line-height: 1.5; field-sizing: content; overflow-y: auto }
+.nv-ap-fotos .nv-ap-semfoto { width: 100%; height: 100%; display: grid; place-items: center; color: var(--mut); background: color-mix(in srgb, var(--mut) 10%, transparent) }
 .nv-ap-parte > input { min-height: 48px }
 .nv-ap-trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
 .nv-ap-bloco { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 16px; border: 1px solid var(--line); transition: border-color .25s, background .25s }

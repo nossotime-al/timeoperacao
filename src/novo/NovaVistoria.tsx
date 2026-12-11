@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import type { DadosChegada } from '../Chegada'
 import { DEMO } from '../lib/firebase'
 import { enderecoCadastro, textoDistancia } from '../lib/geo'
@@ -6,14 +6,26 @@ import { distanciaM, type Situacao } from '../lib/modelo'
 import { Ic } from './icones'
 import { tocar, type Linha } from './linha'
 import {
-  modosDa, filtrar, itensDoModo, modoDe, modoSugerido, reincidencia, sugeridos, ultima, useLocais,
+  gruposDa, filtrar, itensDoModo, modoDe, modoSugerido, reincidencia, sugeridos, ultima, useLocais,
   type Local, type Locais, type ModoId, type Ponto, type Sugestao,
 } from './locais'
 import { dataCurta, haQuanto, type Pasta } from './operacao'
 import { useChegada, type Chegada } from './useChegada'
+import { roteiroDe } from './roteiros'
 import { comTransicao, useEsc } from './movimento'
 import { Coleta } from './Coleta'
 import { acharColeta } from './useColeta'
+
+/**
+ * Tipos agrupados (dono 11/12, "Todas"): os da secretaria à vista; os que valem em qualquer secretaria ficam recolhidos
+ * num botão só, para a tela não poluir; a em branco sempre por último. Abre sozinho se o tipo escolhido estiver lá dentro.
+ */
+function useGrupos(sigla: string, modo: ModoId | null) {
+  const g = useMemo(() => gruposDa(sigla), [sigla])
+  const [mais, setMais] = useState(() => g.gerais.some((x) => x.id === modo))
+  const nomes = g.gerais.map((x) => x.curto).join(', ')
+  return { g, mais, nomes, alternar: () => { tocar(); setMais((v) => !v) } }
+}
 
 /** Quantos blocos o tipo traz; a vistoria em branco não traz nenhum: o vistoriador monta. */
 const qtos = (id: ModoId, blocos: string, sigla: string) => (id === 'livre' ? 'monta na hora' : `${itensDoModo(id, sigla).length} ${blocos}`)
@@ -254,6 +266,7 @@ function Deslizar({ rotulo, ativo, ok }: { rotulo: string; ativo: boolean; ok: (
 function Fluxo1(p: FluxoProps) {
   const { pasta, passo, modo, local } = p
   const [ficha, setFicha] = useState<Local | null>(null)
+  const gr = useGrupos(p.pasta.sigla, p.modo)
   useEsc(() => setFicha(null), Boolean(ficha))
   const etapas: [Passo, string, string][] = [
     ['modo', 'Tipo', modo ? modoDe(modo).curto : ''],
@@ -279,17 +292,27 @@ function Fluxo1(p: FluxoProps) {
         {passo === 'modo' && <>
           <h1 className="nv-v1-h1">Que tipo de visita?</h1>
           <div className="nv-v1-modos" role="radiogroup" aria-label="Tipo de visita">
-            {modosDa(pasta.sigla).map((m, i) => (
-              <button key={m.id} type="button" role="radio" aria-checked={modo === m.id} className={'nv-v1-modo toque' + (modo === m.id ? ' on' : '')}
-                style={{ '--m': m.cor, animationDelay: `${i * 40}ms` } as CSSProperties} onClick={() => p.escolherModo(m.id)}>
-                <span className="nv-v1-modo-ic"><Ic n={m.icone} t={22} /></span>
-                <span className="nv-cresce"><b>{m.nome}</b><small>{m.sub}</small></span>
-                <span className="nv-v1-modo-fim">
-                  {p.sugerido === m.id && <em>Mais usado aqui</em>}
-                  <small className="nv-mono">{qtos(m.id, m.blocos, pasta.sigla)}</small>
-                </span>
-              </button>
-            ))}
+            {[...gr.g.proprios, ...(gr.mais ? gr.g.gerais : []), gr.g.branco].map((m, i) => {
+              const geral = gr.g.gerais.includes(m)
+              return (<Fragment key={m.id}>
+                {m === gr.g.branco && (
+                  <button type="button" className={'nv-v1-mais toque' + (gr.mais ? ' aberto' : '')} aria-expanded={gr.mais} onClick={gr.alternar}>
+                    <span className="nv-v1-mais-ic"><Ic n="grade" t={20} /></span>
+                    <span className="nv-cresce"><b>Em qualquer secretaria</b><small>{gr.nomes}</small></span>
+                    <span className="nv-v1-mais-n">{gr.mais ? 'Recolher' : `+${gr.g.gerais.length}`}<Ic n="baixo" t={16} /></span>
+                  </button>
+                )}
+                <button type="button" role="radio" aria-checked={modo === m.id} className={'nv-v1-modo toque' + (modo === m.id ? ' on' : '') + (geral ? ' geral' : '')}
+                  style={{ '--m': m.cor, animationDelay: `${(geral ? 0 : i) * 40}ms` } as CSSProperties} onClick={() => p.escolherModo(m.id)}>
+                  <span className="nv-v1-modo-ic"><Ic n={m.icone} t={22} /></span>
+                  <span className="nv-cresce"><b>{m.nome}</b><small>{m.sub}</small></span>
+                  <span className="nv-v1-modo-fim">
+                    {p.sugerido === m.id && <em>Mais usado aqui</em>}
+                    <small className="nv-mono">{qtos(m.id, m.blocos, pasta.sigla)}</small>
+                  </span>
+                </button>
+              </Fragment>)
+            })}
           </div>
         </>}
         {passo === 'local' && <Lista1 {...p} abrirFicha={(l) => { tocar(); if (l.avulso) p.escolherLocal(l); else setFicha(l) }} fichaAberta={ficha} />}
@@ -406,6 +429,7 @@ function Medidor1({ c }: { c: Chegada }) {
 function Fluxo2(p: FluxoProps) {
   const { pasta, passo, modo, local } = p
   const [dossie, setDossie] = useState<Local | null>(null)
+  const gr = useGrupos(p.pasta.sigla, p.modo)
   useEsc(() => setDossie(null), Boolean(dossie))
   const n = passo === 'modo' ? 1 : passo === 'local' ? 2 : 3
   return (
@@ -420,15 +444,25 @@ function Fluxo2(p: FluxoProps) {
           <p className="nv-v2-rotulo nv-mono">Nova vistoria · {pasta.nome}</p>
           <h1 className="nv-v2-h1">O que você<br />vai fazer?</h1>
           <div className="nv-v2-modos" role="radiogroup" aria-label="Tipo de visita">
-            {modosDa(pasta.sigla).map((m, i) => (
-              <button key={m.id} type="button" role="radio" aria-checked={modo === m.id} className={'nv-v2-modo toque' + (p.sugerido === m.id ? ' sug' : '') + (modo === m.id ? ' on' : '')}
-                style={{ '--m': m.cor, animationDelay: `${60 + i * 50}ms` } as CSSProperties} onClick={() => p.escolherModo(m.id)}>
-                <span className="nv-v2-modo-ic"><Ic n={m.icone} t={24} /></span>
-                <b>{m.nome}</b>
-                <small>{m.sub}</small>
-                <span className="nv-v2-modo-fim nv-mono">{qtos(m.id, m.blocos, pasta.sigla)}{p.sugerido === m.id ? ' · sugerido' : ''}</span>
-              </button>
-            ))}
+            {[...gr.g.proprios, ...(gr.mais ? gr.g.gerais : []), gr.g.branco].map((m, i) => {
+              const geral = gr.g.gerais.includes(m)
+              return (<Fragment key={m.id}>
+                {m === gr.g.branco && (
+                  <button type="button" className={'nv-v2-mais toque' + (gr.mais ? ' aberto' : '')} aria-expanded={gr.mais} onClick={gr.alternar}>
+                    <span className="nv-mono">Em qualquer secretaria · {gr.g.gerais.length}</span>
+                    <b>{gr.nomes}</b>
+                    <Ic n="baixo" t={18} />
+                  </button>
+                )}
+                <button type="button" role="radio" aria-checked={modo === m.id} className={'nv-v2-modo toque' + (p.sugerido === m.id ? ' sug' : '') + (modo === m.id ? ' on' : '') + (geral ? ' geral' : '')}
+                  style={{ '--m': m.cor, animationDelay: `${geral ? 0 : 60 + i * 50}ms` } as CSSProperties} onClick={() => p.escolherModo(m.id)}>
+                  <span className="nv-v2-modo-ic"><Ic n={m.icone} t={24} /></span>
+                  <b>{m.nome}</b>
+                  <small>{m.sub}</small>
+                  <span className="nv-v2-modo-fim nv-mono">{qtos(m.id, m.blocos, pasta.sigla)}{p.sugerido === m.id ? ' · sugerido' : ''}</span>
+                </button>
+              </Fragment>)
+            })}
           </div>
         </>}
         {passo === 'local' && <Lista2 {...p} abrirLocal={(l) => { tocar(); if (l.avulso) p.escolherLocal(l); else setDossie(l) }} />}
@@ -556,6 +590,7 @@ function Medidor2({ c, avulso }: { c: Chegada; avulso?: boolean }) {
 function Fluxo3(p: FluxoProps) {
   const { pasta, passo, modo, local } = p
   const [todos, setTodos] = useState(false)
+  const gr = useGrupos(p.pasta.sigla, p.modo)
   const sug = useMemo(() => sugeridos(p.dados.locais).slice(0, 3), [p.dados.locais])
   const m = modo ? modoDe(modo) : null
   const avulso = p.dados.locais.find((l) => l.avulso)
@@ -577,12 +612,20 @@ function Fluxo3(p: FluxoProps) {
           <h2>Tipo de visita</h2>
           {passo === 'modo'
             ? <div className="nv-v3-modos" role="radiogroup" aria-label="Tipo de visita">
-              {modosDa(pasta.sigla).map((x) => (
-                <button key={x.id} type="button" role="radio" aria-checked={modo === x.id} className={'nv-v3-modo toque' + (modo === x.id ? ' on' : '')} style={{ '--m': x.cor } as CSSProperties} onClick={() => p.escolherModo(x.id)}>
-                  <Ic n={x.icone} t={20} />
-                  <span className="nv-col"><b>{x.curto}</b><small>{x.sub}</small></span>
-                  {p.sugerido === x.id && <em>Sugerido</em>}
-                </button>
+              {[...gr.g.proprios, ...(gr.mais ? gr.g.gerais : []), gr.g.branco].map((x) => (
+                <Fragment key={x.id}>
+                  {x === gr.g.branco && (
+                    <button type="button" className={'nv-v3-mais toque' + (gr.mais ? ' aberto' : '')} aria-expanded={gr.mais} onClick={gr.alternar}>
+                      <span className="nv-col"><b>{gr.mais ? 'Menos tipos' : `Mais ${gr.g.gerais.length} tipos para qualquer secretaria`}</b><small>{gr.nomes}</small></span>
+                      <Ic n="baixo" t={18} />
+                    </button>
+                  )}
+                  <button type="button" role="radio" aria-checked={modo === x.id} className={'nv-v3-modo toque' + (modo === x.id ? ' on' : '') + (gr.g.gerais.includes(x) ? ' geral' : '')} style={{ '--m': x.cor } as CSSProperties} onClick={() => p.escolherModo(x.id)}>
+                    <Ic n={x.icone} t={20} />
+                    <span className="nv-col"><b>{x.curto}</b><small>{x.sub}</small></span>
+                    {p.sugerido === x.id && <em>Sugerido</em>}
+                  </button>
+                </Fragment>
               ))}
             </div>
             : m && <button type="button" className="nv-v3-resumo toque" onClick={() => { tocar(); p.ir('modo') }}>
@@ -711,6 +754,7 @@ function Pronto({ linha, pasta, local, modo, d, fechar, comecar }: { linha: Linh
         : <>
           <h2>Na coleta: {itens.length} {m.blocos}</h2>
           <ol className="nv-v-pronto-itens">{itens.map((t, i) => <li key={t}><span className="nv-mono">{String(i + 1).padStart(2, '0')}</span>{t}</li>)}</ol>
+          {roteiroDe(modo) && <p className="nv-v-nota nv-v-fonte">Roteiro conferido em: {roteiroDe(modo)!.fonte}.</p>}
         </>}
       <p className="nv-v-nota">Tudo da coleta fica guardado neste aparelho enquanto você trabalha. {DEMO ? 'Prévia com dados de exemplo.' : 'Nada vai para o servidor neste rascunho.'}</p>
       <button type="button" className="nv-v-prim toque" onClick={comecar}>{modo === 'livre' ? 'Montar a vistoria' : 'Começar a coleta'}<Ic n="seta" /></button>

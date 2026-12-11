@@ -3,6 +3,7 @@ import { DEMO } from '../lib/firebase'
 import { pontoDaUnidade, type Situacao, type Unidade } from '../lib/modelo'
 import type { NomeIcone } from './icones'
 import { lerOrgao, notaDa, type Pasta } from './operacao'
+import { ROTEIROS, roteiroDe, type RoteiroId } from './roteiros'
 
 /*
  * Etapa 2 do rascunho (dono 11/12): tipo de visita, local e chegada, para cada secretaria.
@@ -11,7 +12,7 @@ import { lerOrgao, notaDa, type Pasta } from './operacao'
  * Com ?demo, usa os locais de exemplo do escopo (6 secretarias de Maceió), com um ponto no mapa para cada um.
  */
 
-export type ModoId = 'vistoria' | 'fiscalizacao' | 'auditoria' | 'urgencia' | 'sanitaria' | 'livre'
+export type ModoId = 'vistoria' | 'fiscalizacao' | 'auditoria' | 'urgencia' | 'sanitaria' | 'livre' | RoteiroId
 export type Modo = { id: ModoId; nome: string; curto: string; sub: string; icone: NomeIcone; blocos: string; cor: string }
 export const MODOS: Modo[] = [
   { id: 'vistoria', nome: 'Vistoria de unidade', curto: 'Vistoria', sub: 'Ambiente por ambiente', icone: 'vistoria', blocos: 'ambientes', cor: '#1F4FD1' },
@@ -22,10 +23,32 @@ export const MODOS: Modo[] = [
   { id: 'sanitaria', nome: 'Vigilância Sanitária', curto: 'Sanitária', sub: 'Licença, vacina, medicamentos e resíduos', icone: 'sanitaria', blocos: 'itens de inspeção', cor: '#0E9384' },
   // dono 11/12: em branco, para toda secretaria; o vistoriador monta os assuntos e as ferramentas na hora
   { id: 'livre', nome: 'Vistoria em branco', curto: 'Em branco', sub: 'Você monta na hora o que vai olhar', icone: 'fabrica', blocos: 'assuntos', cor: '#475467' },
+  // dono 11/12 ("Todas"): os roteiros novos, cada um conferido numa fonte oficial (roteiros.ts)
+  ...ROTEIROS.map(({ id, nome, curto, sub, icone, blocos, cor }) => ({ id, nome, curto, sub, icone, blocos, cor })),
 ]
 export const modoDe = (id: ModoId) => MODOS.find((m) => m.id === id) ?? MODOS[0]
-/** Os tipos de visita de cada secretaria: a Vigilância Sanitária só na Saúde; a em branco em todas, sempre por último. */
-export const modosDa = (sigla: string) => MODOS.filter((m) => m.id !== 'sanitaria' || sigla === 'SMS')
+const BASE: ModoId[] = ['vistoria', 'fiscalizacao', 'auditoria', 'urgencia']
+const daPasta = (id: ModoId, sigla: string) => {
+  if (id === 'sanitaria') return sigla === 'SMS'
+  const r = roteiroDe(id)
+  return r ? r.siglas !== 'todas' && r.siglas.includes(sigla) : false
+}
+const geral = (id: ModoId) => roteiroDe(id)?.siglas === 'todas'
+/**
+ * Os tipos de visita de cada secretaria, em três grupos:
+ *  proprios  os 4 de sempre e os roteiros só desta secretaria (a Sanitária só na Saúde, a merenda só na Educação...)
+ *  gerais    os que valem em qualquer secretaria (terceirizado, acessibilidade, incêndio); ficam recolhidos para não poluir
+ *  branco    a vistoria em branco, em todas, sempre por último
+ */
+export function gruposDa(sigla: string): { proprios: Modo[]; gerais: Modo[]; branco: Modo } {
+  return {
+    proprios: [...MODOS.filter((m) => BASE.includes(m.id)), ...MODOS.filter((m) => daPasta(m.id, sigla))],
+    gerais: MODOS.filter((m) => geral(m.id)),
+    branco: modoDe('livre'),
+  }
+}
+/** Todos os tipos de uma secretaria, na ordem da tela. */
+export const modosDa = (sigla: string) => { const g = gruposDa(sigla); return [...g.proprios, ...g.gerais, g.branco] }
 
 /** Ambientes da vistoria por secretaria (escopo do dono); as outras pastas usam os ambientes gerais. */
 const AMBIENTES: Record<string, string[]> = {
@@ -46,6 +69,8 @@ export function itensDoModo(modo: ModoId, sigla: string): string[] {
     'Sala de vacina e rede de frio', 'Medicamentos e insumos', 'Esterilização de materiais', 'Resíduos de saúde',
   ]
   if (modo === 'livre') return []
+  const r = roteiroDe(modo)
+  if (r) return r.itens
   return AMBIENTES[sigla] ?? ['Entrada / Recepção', 'Área de atendimento', 'Estrutura e sanitários']
 }
 /** O tipo de visita que mais acontece em cada pasta (abre marcado). */
