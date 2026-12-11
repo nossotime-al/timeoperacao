@@ -12,6 +12,7 @@ import { itensDoModo, type Local, type ModoId } from './locais'
 import type { Pasta } from './operacao'
 import type { AssinaturaResp, Extracao } from './relatorio'
 import { aplicarNotas, enviarArquivo, gravarNaNuvem, notaDaIA, type EstadoNuvem } from './nuvem'
+import { cancelarPedido, destinosDe, enviarPedido, ouvirPedido, type Destino } from './pedidos'
 
 /*
  * Estado da coleta (etapa 3), o mesmo para as três linhas. Só a disposição da tela muda de uma linha para outra.
@@ -285,13 +286,79 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
   })
   const mudarFicha = (id: string, v: string | number) => mudar((x) => ({ ...x, ficha: { ...x.ficha, [id]: v } }))
   const pedirApoio = (n: NovoApoio) => mudar((x) => ({ ...x, apoios: [...x.apoios, { ...n, texto: n.texto.trim(), onde: n.onde || undefined, pessoa: n.pessoa?.trim() || undefined, id: novoId(), em: agora() }] }))
-  const tirarApoio = (id: string) => {
-    const a = d.apoios.find((x) => x.id === id)
-    if (a?.audio) { const u = urls.current.get(a.audio.id); if (u) { URL.revokeObjectURL(u); urls.current.delete(a.audio.id) } }
+  /**
+   * Tira o pedido da visita. Já enviado: cancela lá enquanto ninguém aceitou. Aceito ou recusado lá, o pedido fica
+   * (a outra secretaria já respondeu) e devolve o motivo para o aviso.
+   */
+  async function tirarApoio(id: string): Promise<string | null> {
+    const a = dRef.current.apoios.find((x) => x.id === id)
+    if (!a) return null
+    if (a.enviado && (a.recebido || a.recusado) && !DEMO) return a.recusado ? `A ${a.para} já respondeu a este pedido; ele fica no relatório.` : `A ${a.para} já aceitou este pedido; ele segue lá.`
+    if (a.enviado && !(await cancelarPedido(a, inst.current))) return `Não deu para cancelar agora: a ${a.para} pode ter respondido. Tente de novo em instantes.`
+    if (a.audio) { const u = urls.current.get(a.audio.id); if (u) { URL.revokeObjectURL(u); urls.current.delete(a.audio.id) } }
     mudar((x) => ({ ...x, apoios: x.apoios.filter((y) => y.id !== id) }))
+    return null
   }
   /** T6: quem pediu ou quem foi marcado pode dar o pedido por resolvido (e desfazer). */
   const resolverApoio = (id: string) => mudar((x) => ({ ...x, apoios: x.apoios.map((a) => (a.id === id ? (a.resolvido ? { ...a, resolvido: undefined, resolvidoPor: undefined } : { ...a, recebido: a.recebido ?? agora(), resolvido: agora(), resolvidoPor: 'Você' }) : a)) }))
+
+  // ---------------------------------------------------------------- pedidos de verdade (fora da prévia; pedidos.ts)
+  // Para quem pedir: a lista da instituição no banco (guardada no aparelho para funcionar sem internet).
+  const [destinos, setDestinos] = useState<Destino[] | null>(null)
+  const inst = useRef('')
+  const deNome = useRef('')
+  useEffect(() => {
+    let vivo = true
+    void destinosDe(pasta.orgao).then((r) => { if (!vivo) return; inst.current = r.inst; deNome.current = r.de; setDestinos(r.lista) })
+    return () => { vivo = false }
+  }, [pasta.orgao])
+  // Cada pedido sai assim que é feito; sem internet, sai quando ela voltar. O banco recusar fica avisado uma vez.
+  const enviando = useRef(new Set<string>())
+  const avisouRecusa = useRef(false)
+  async function enviarPendentes() {
+    const x = dRef.current
+    if (DEMO || !inst.current) return
+    const fotos: Record<string, string> = {}
+    for (const a of x.ambientes) for (const arq of a.arquivos) if (arq.url) fotos[arq.id] = arq.url
+    for (const a of x.apoios.filter((y) => y.destino && !y.enviado && !enviando.current.has(y.id))) {
+      enviando.current.add(a.id)
+      const r = await enviarPedido(a, inst.current, { orgao: x.orgao, deNome: deNome.current || pasta.nome, vistoriador, localNome: x.localNome, vid: x.nuvem?.vid, fotos })
+      enviando.current.delete(a.id)
+      if (r === 'ok') mudar((y) => ({ ...y, apoios: y.apoios.map((b) => (b.id === a.id ? { ...b, enviado: agora() } : b)) }))
+      else if (r === 'recusado' && !avisouRecusa.current) { avisouRecusa.current = true; setErro(`O pedido para ${a.para} ficou nesta visita: o banco ainda não aceitou o envio. Ele sai sozinho quando for liberado.`) }
+    }
+  }
+  const pendentes = d.apoios.filter((a) => a.destino && !a.enviado).map((a) => a.id).join()
+  useEffect(() => {
+    if (DEMO || !pendentes) return
+    void enviarPendentes()
+    const volta = () => { void enviarPendentes() }
+    addEventListener('online', volta)
+    const t = setInterval(volta, 60000)
+    return () => { removeEventListener('online', volta); clearInterval(t) }
+  }, [pendentes, destinos])
+  // A resposta de lá: aceito vira Recebido; recusado traz a justificativa; o Chamado fechado no Nosso Time vira Resolvido.
+  const enviados = d.apoios.filter((a) => a.enviado && a.destino).map((a) => `${a.id}:${a.destino}`).join()
+  useEffect(() => {
+    if (DEMO || !enviados || !inst.current) return
+    const fins = dRef.current.apoios.filter((a) => a.enviado && a.destino).map((a) => ouvirPedido(a, inst.current, (r) => {
+      if (!r) return
+      const aplicar = (b: Apoio): Apoio => {
+        let n = { ...b }
+        if (r.status === 'aceito' && !n.recebido) n = { ...n, recebido: r.em ?? agora(), recebidoPor: r.por }
+        if (r.status === 'recusado' && !n.recusado) n = { ...n, recebido: n.recebido ?? r.em ?? agora(), recusado: r.em ?? agora(), recebidoPor: r.por, motivo: r.motivo }
+        // resolvido lá: vale uma vez (se quem pediu reabrir aqui, a reabertura fica)
+        if (r.resolvido && n.resolvidoLa !== r.resolvido) n = { ...n, resolvidoLa: r.resolvido, resolvido: r.resolvido, resolvidoPor: r.resolvidoPor || b.para }
+        // reaberto lá: some o resolvido que veio de lá (o que a pessoa marcou aqui fica)
+        if (!r.resolvido && n.resolvidoLa) n = { ...n, resolvidoLa: undefined, ...(n.resolvido === n.resolvidoLa ? { resolvido: undefined, resolvidoPor: undefined } : {}) }
+        return n
+      }
+      const atual = dRef.current.apoios.find((b) => b.id === a.id)
+      if (!atual || JSON.stringify(aplicar(atual)) === JSON.stringify(atual)) return
+      mudar((x) => ({ ...x, apoios: x.apoios.map((b) => (b.id === a.id ? aplicar(b) : b)) }))
+    }))
+    return () => fins.forEach((f) => f())
+  }, [enviados, destinos])
   /** Áudio gravado dentro do pedido de apoio: fica no aparelho, como os outros. */
   function guardarAudio(blob: Blob | null, dur: number) {
     if (!blob) return null
@@ -390,7 +457,7 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
     d, atual, versao, nuvem, url: (id: string) => urls.current.get(id), refazerUrl, salvoAqui, preparando, avaliando, erro, limparErro: () => setErro(''),
     perguntas, ficha, quem, prontos, faltam, respondidas, podeAvaliar, notasEmDia, ferramentas, montando, montar,
     irPara, concluir, adicionar, tirar, devolver, gravarAudio, escrever, mudarRegistro, apagarRegistro, anexar, apagarArquivo,
-    responder, mudarFicha, pedirApoio, tirarApoio, resolverApoio, guardarAudio, pontoAgora, avaliar, descartar,
+    responder, mudarFicha, pedirApoio, tirarApoio, resolverApoio, guardarAudio, pontoAgora, avaliar, descartar, destinos,
     assinar, fecharVisita, registrarExtracao,
     previa: DEMO, falaDeExemplo, fotoDeExemplo,
   }

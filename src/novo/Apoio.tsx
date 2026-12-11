@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { PARCEIRAS, PRIORIDADES, estadoApoio, type Apoio, type Prioridade } from './coleta'
+import { PRIORIDADES, estadoApoio, type Apoio, type Prioridade } from './coleta'
 import type { K } from './Coleta'
 import { Ic, type NomeIcone } from './icones'
 import { tocar } from './linha'
@@ -53,7 +53,8 @@ function Tocar({ url, dur }: { url?: string; dur: number }) {
 /** Um pedido, com a linha do tempo dele. Serve na coleta, na conferência e na nota. */
 export function ApoioCartao({ k, a, compacto }: { k: K; a: Apoio; compacto?: boolean }) {
   const est = estadoApoio(a)
-  const passos: [string, string | undefined][] = [['Registrado', a.em], ['Recebido', a.recebido], ['Resolvido', a.resolvido]]
+  // recusado lá: o terceiro passo vira Recusado, com a justificativa de quem recusou
+  const passos: [string, string | undefined][] = [['Registrado', a.em], ['Recebido', a.recebido], est === 'Recusado' ? ['Recusado', a.recusado] : ['Resolvido', a.resolvido]]
   const n = passos.filter(([, t]) => t).length
   return (
     <li className={'nv-ap-cartao p-' + (a.prioridade ?? 'normal') + (est === 'Resolvido' ? ' feito' : '')}>
@@ -63,6 +64,7 @@ export function ApoioCartao({ k, a, compacto }: { k: K; a: Apoio; compacto?: boo
         {a.prioridade && a.prioridade !== 'normal' && <span className={'nv-ap-pri ' + a.prioridade}>{a.prioridade === 'urgente' ? 'Urgente' : 'Alta'}</span>}
       </div>
       {a.texto && !compacto && <p className="nv-ap-texto">{a.texto}</p>}
+      {est === 'Recusado' && <p className="nv-ap-texto" role="note">{`${a.para} recusou${a.recebidoPor ? ` (${a.recebidoPor})` : ''}${a.motivo ? `: ${a.motivo}` : '.'}`}</p>}
       {(a.fotos?.length || a.audio || a.ponto || a.pessoa) && (
         <div className="nv-ap-provas">
           {a.fotos?.length ? <span className="nv-ap-prova"><Ic n="camera" t={15} />{a.fotos.length} {a.fotos.length === 1 ? 'foto' : 'fotos'}</span> : null}
@@ -71,7 +73,7 @@ export function ApoioCartao({ k, a, compacto }: { k: K; a: Apoio; compacto?: boo
           {a.pessoa && <span className="nv-ap-prova"><Ic n="pessoa" t={15} />{a.pessoa}</span>}
         </div>
       )}
-      <ol className="nv-ap-linha" aria-label={`Andamento: ${est}`} style={{ '--n': n } as CSSProperties}>
+      <ol className={'nv-ap-linha' + (est === 'Recusado' ? ' recusado' : '')} aria-label={`Andamento: ${est}${a.recebidoPor && est !== 'Registrado' ? `, por ${a.recebidoPor}` : ''}`} style={{ '--n': n } as CSSProperties}>
         {passos.map(([t, quando]) => (
           <li key={t} className={quando ? 'on' : ''}><i aria-hidden="true" /><span>{t}</span>{quando && <small className="nv-mono">{hora(quando)}</small>}</li>
         ))}
@@ -81,7 +83,7 @@ export function ApoioCartao({ k, a, compacto }: { k: K; a: Apoio; compacto?: boo
           <button type="button" className="toque" onClick={() => { tocar(); k.c.resolverApoio(a.id) }}>
             <Ic n={a.resolvido ? 'trocar' : 'ok'} t={15} w={2.2} />{a.resolvido ? 'Reabrir' : 'Marcar resolvido'}
           </button>
-          <button type="button" className="toque" onClick={() => { tocar(); k.c.tirarApoio(a.id) }} aria-label={`Tirar o pedido para ${a.para}`}><Ic n="lixo" t={15} />Tirar</button>
+          <button type="button" className="toque" onClick={() => { tocar(); void k.c.tirarApoio(a.id).then((m) => { if (m) k.aviso(m) }) }} aria-label={`Tirar o pedido para ${a.para}`}><Ic n="lixo" t={15} />Tirar</button>
         </div>
       )}
     </li>
@@ -125,7 +127,8 @@ export function FolhaApoio({ k, fechar }: { k: K; fechar: () => void }) {
   const gr = useRef(g); gr.current = g
   useEffect(() => () => { if (gr.current.gravando) void gr.current.parar(true) }, [])
 
-  const opcoes = PARCEIRAS.filter((p) => p.sigla !== k.pasta.sigla)
+  // as secretarias da instituição no banco (na prévia, a lista de exemplo); a própria pasta não entra
+  const opcoes = (c.destinos ?? []).filter((p) => p.sigla !== k.pasta.sigla && p.orgao !== k.pasta.orgao)
   const parceira = opcoes.find((p) => p.sigla === para)
   // fotos da visita, as do lugar escolhido primeiro
   const todas = useMemo(() => {
@@ -148,7 +151,7 @@ export function FolhaApoio({ k, fechar }: { k: K; fechar: () => void }) {
     if (!pronto) return
     if (g.gravando) return
     tocar()
-    c.pedirApoio({ para, tipo: tipo && tipo !== OUTRA ? tipo : undefined, texto, onde, prioridade, fotos: fotos.length ? fotos : undefined, audio, ponto: ponto ?? undefined, pessoa: marcar ? pessoa : undefined })
+    c.pedirApoio({ para, destino: parceira?.orgao, tipo: tipo && tipo !== OUTRA ? tipo : undefined, texto, onde, prioridade, fotos: fotos.length ? fotos : undefined, audio, ponto: ponto ?? undefined, pessoa: marcar ? pessoa : undefined })
     fechar()
     k.aviso(`${tipo && tipo !== OUTRA ? tipo : 'Pedido'} para ${para} registrado${prioridade === 'urgente' ? ', urgente' : ''}`)
   }
@@ -177,6 +180,8 @@ export function FolhaApoio({ k, fechar }: { k: K; fechar: () => void }) {
             <fieldset className="nv-ap-parte">
               <legend className="nv-c-rot">Para qual secretaria</legend>
               <div className="nv-c-parceiras nv-ap-parceiras" role="radiogroup" aria-label="Para qual secretaria">
+                {c.destinos === null && <span className="nv-ap-dica" role="status">Buscando as secretarias…</span>}
+                {c.destinos !== null && !opcoes.length && <span className="nv-ap-dica" role="status">Sem internet para listar as secretarias agora. Tente de novo em instantes.</span>}
                 {opcoes.map((p) => (
                   <button type="button" key={p.sigla} role="radio" aria-checked={para === p.sigla} className="toque"
                     onClick={() => { tocar(); setPara(p.sigla); setTipo('') }}>
@@ -279,7 +284,7 @@ export function FolhaApoio({ k, fechar }: { k: K; fechar: () => void }) {
                   )}
                 </div>
 
-                <p className="nv-c-nota">Com o relatório, vai para o painel da {para}, em Pedidos de outras secretarias, e você acompanha aqui. {c.previa ? 'Na prévia nada sai do aparelho e a resposta é simulada.' : ''}</p>
+                <p className="nv-c-nota">Vai na hora para o painel da {para}, em Pedidos de outras secretarias, e você acompanha aqui. {c.previa ? 'Na prévia nada sai do aparelho e a resposta é simulada.' : 'Sem internet, sai quando ela voltar.'}</p>
               </>
             )}
             <div className="nv-c-folha-bts">

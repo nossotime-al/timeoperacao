@@ -325,7 +325,7 @@ export async function gerarDocumento(e: Entrada): Promise<Documento> {
       if (a.tipo) texto(a.tipo, { tam: 9, cor: CINZA })
       if (a.texto) texto(a.texto, { tam: 10 })
       texto([`Pedido em ${dataHora(a.em)}`, a.onde ? `onde: ${a.onde}` : '', a.pessoa ? `quem: ${a.pessoa}` : '', a.ponto ? `GPS ${a.ponto.lat.toFixed(5)}, ${a.ponto.lng.toFixed(5)}` : '',
-        a.resolvido ? `resolvido em ${dataHora(a.resolvido)}` : a.recebido ? `recebido em ${dataHora(a.recebido)}` : 'aguardando a secretaria'].filter(Boolean).join(' · '), { tam: 8, cor: CINZA })
+        a.resolvido ? `resolvido em ${dataHora(a.resolvido)}` : a.recusado ? `recusado em ${dataHora(a.recusado)}${a.motivo ? `: ${a.motivo}` : ''}` : a.recebido ? `recebido em ${dataHora(a.recebido)}` : 'aguardando a secretaria'].filter(Boolean).join(' · '), { tam: 8, cor: CINZA })
       y -= 4
     }
   }
