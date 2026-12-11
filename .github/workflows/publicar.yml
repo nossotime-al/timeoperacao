@@ -30,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ inputs.versao || github.sha }}" }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - name: Aplicar a identidade (nomes, cores)
         run: python3 scripts/aplicar_config.py
