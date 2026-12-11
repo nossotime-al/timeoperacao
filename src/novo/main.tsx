@@ -14,6 +14,7 @@ import './notarel.css'
 import './fabnova.css'
 import './relatorio.css'
 import './painel.css'
+import './ajnovo.css'
 
 // Rascunho do novo layout: só o CSS novo entra aqui, para nada do visual de hoje vazar nem mudar.
 createRoot(document.getElementById('root')!).render(<StrictMode><NovoApp /></StrictMode>)

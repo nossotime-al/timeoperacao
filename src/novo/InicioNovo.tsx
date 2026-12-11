@@ -11,7 +11,7 @@ import type { Foco } from './Painel'
  * conformidade / alertas, retomar o rascunho, as pastas com nota, entrar na pasta, menu de quatro itens e Mais
  * (aparência deste celular e sair). Cada linha tem a sua disposição, não só a cor.
  */
-type Props = { linha: Linha; mudarLinha: (l: Linha) => void; nome?: string; op: Operacao | null; erro?: string; sair: () => void; entrarNaPasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; abrirPainel?: (f: Foco) => void; abrirMais?: boolean; aoAbrirMais?: () => void }
+type Props = { linha: Linha; mudarLinha: (l: Linha) => void; nome?: string; op: Operacao | null; erro?: string; sair: () => void; entrarNaPasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; abrirPainel?: (f: Foco) => void; abrirMais?: boolean; aoAbrirMais?: () => void; abrirAjustes?: () => void }
 type Folha = '' | 'rascunhos' | 'mais'
 export type Aba = { ic: NomeIcone; t: string; ir: () => void }
 
@@ -32,7 +32,7 @@ function useOnline() {
   return on
 }
 
-export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPasta, retomar, abrirPainel, abrirMais, aoAbrirMais }: Props) {
+export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPasta, retomar, abrirPainel, abrirMais, aoAbrirMais, abrirAjustes }: Props) {
   // vindo do Mais do painel: o Início abre já com a folha Mais
   const [folha, setFolha] = useState<Folha>(abrirMais ? 'mais' : '')
   useEffect(() => { if (abrirMais) aoAbrirMais?.() }, [])
@@ -57,7 +57,7 @@ export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPa
     { ic: 'casa', t: 'Início', ir: () => scrollTo({ top: 0, behavior: 'smooth' }) },
     { ic: 'lista', t: 'Vistorias', ir: () => painel({ secao: 'historico' }, 'Vistorias') },
     { ic: 'grafico', t: 'Painel', ir: () => painel({}, 'Painel') },
-    { ic: 'mais', t: 'Mais', ir: () => abrirFolha('mais') },
+    { ic: 'mais', t: 'Mais', ir: () => (abrirAjustes ? (tocar(), abrirAjustes()) : abrirFolha('mais')) },
   ]
   const rasc = (cls: string) => (
     <button type="button" className={cls + ' toque nv-rasc'} aria-label={`Rascunhos salvos: ${nRasc}`} onClick={() => abrirFolha('rascunhos')}>
@@ -313,7 +313,7 @@ function Cockpit({ op, online, rasc, pasta, retomar }: { op: Operacao; online: b
 }
 
 // ---------------------------------------------------------------- 3 · Marca (cor do cliente): cenário na cor da prefeitura, cartões por cima
-const iniciaisDe = (nome?: string) => (nome || '').split(' ').filter(Boolean).map((x) => x[0]).slice(0, 2).join('').toUpperCase()
+export const iniciaisDe = (nome?: string) => (nome || '').split(' ').filter(Boolean).map((x) => x[0]).slice(0, 2).join('').toUpperCase()
 function Marca({ op, nome, rasc, pasta, retomar }: { op: Operacao; nome?: string; rasc: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void }) {
   const t = op.tendencia
   const delta = t.length >= 2 ? t[t.length - 1] - t[0] : 0
@@ -417,21 +417,23 @@ function FolhaRascunhos({ linha, op, abrir, fechar }: { linha: Linha; op: Operac
   )
 }
 
-const AMOSTRA: Record<Linha, { bg: string; fg: string; ac: string; sub: string }> = {
+export const AMOSTRA: Record<Linha, { bg: string; fg: string; ac: string; sub: string }> = {
   1: { bg: '#F3F5FA', fg: '#0A1530', ac: 'linear-gradient(135deg,#3D6BFF,#1FC2EC)', sub: 'Vidro e blocos' },
   2: { bg: '#061630', fg: '#f5f8ff', ac: '#8fb8ff', sub: 'Painel de comando' },
   3: { bg: '#103656', fg: '#fff', ac: '#FFC857', sub: 'Marca em tela cheia' },
 }
+/** Miniatura de cada proposta: a disposição em pequeno, com a cor dela. Usada no Mais e nos Ajustes. */
+export function miniLinha(l: Linha, cls: string) {
+  const a = AMOSTRA[l]
+  return (
+    <span className={cls} style={{ background: a.bg }} aria-hidden="true">
+      <i style={{ background: a.fg, opacity: .9 }} /><i style={{ background: a.ac }} /><i style={{ background: a.fg, opacity: .12 }} /><i style={{ background: a.fg, opacity: .12 }} />
+    </span>
+  )
+}
 function FolhaMais({ linha, nome, mudar, sair, fechar }: { linha: Linha; nome?: string; mudar: (l: Linha) => void; sair: () => void; fechar: () => void }) {
   const iniciais = iniciaisDe(nome)
-  const mini = (l: Linha, cls: string) => {
-    const a = AMOSTRA[l]
-    return (
-      <span className={cls} style={{ background: a.bg }} aria-hidden="true">
-        <i style={{ background: a.fg, opacity: .9 }} /><i style={{ background: a.ac }} /><i style={{ background: a.fg, opacity: .12 }} /><i style={{ background: a.fg, opacity: .12 }} />
-      </span>
-    )
-  }
+  const mini = miniLinha
   if (linha === 2) return (
     <>
       <div className="ck-gav-cab"><img src={iconeNt} alt="" width={46} height={46} className="ck-logo" /><span className="nv-cresce"><b>{nome || 'Sua conta'}</b><span className="ck-hud">ACESSO POR CONVITE</span></span><button type="button" className="ck-volta toque" aria-label="Fechar" onClick={fechar}><Ic n="fechar" t={18} w={2} /></button></div>
