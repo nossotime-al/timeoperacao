@@ -6,7 +6,7 @@ import { carimbarComDados, localizacao } from '../lib/imagem'
 import { novoId } from '../lib/modelo'
 import {
   apagarColeta, chaveDe, conferenciaDo, contar, falaExemplo, fichaDo, gravarColeta, lerColeta, nomeLivre, notaSimulada,
-  pesosContra, prontoAmb, quemDo, type AmbienteC, type Arquivo, type ColetaDados, type Registro, type Resposta,
+  pesosContra, prontoAmb, quemDo, TODAS, type AmbienteC, type Apoio, type NovoApoio, type Arquivo, type ColetaDados, type Ferramenta, type Pergunta, type Registro, type Resposta,
 } from './coleta'
 import { itensDoModo, type Local, type ModoId } from './locais'
 import type { Pasta } from './operacao'
@@ -44,6 +44,7 @@ function nova(pasta: Pasta, local: Local, modo: ModoId): ColetaDados {
     versao: 1, orgao: pasta.orgao, localId: local.id, localNome: local.nome, modo, iniciada: agora(), salva: agora(),
     ambientes, ativo: ambientes.findIndex((a) => !prontoAmb(a)) >= 0 ? ambientes.findIndex((a) => !prontoAmb(a)) : 0,
     conferencia: {}, ficha: modo === 'fiscalizacao' ? { avanco: 40 } : {}, apoios: [],
+    ...(modo === 'livre' ? { montagem: { titulo: '', ferramentas: [...TODAS], perguntas: [], pronta: false } } : {}),
   }
 }
 
@@ -89,7 +90,21 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
     mudar((x) => ({ ...x, ambientes: x.ambientes.map((a) => (a.id === id ? { ...f(a), ia: undefined } : a)) }))
 
   const atual = d.ambientes[Math.min(d.ativo, d.ambientes.length - 1)]
-  const perguntas = useMemo(() => conferenciaDo(d.modo), [d.modo])
+  const perguntas = useMemo(() => d.montagem ? d.montagem.perguntas : conferenciaDo(d.modo), [d.modo, d.montagem])
+  /** As ferramentas desta visita: todas, menos na vistoria em branco, onde o vistoriador escolhe. */
+  const ferramentas = useMemo(() => new Set<Ferramenta>(d.montagem?.pronta ? d.montagem.ferramentas : TODAS), [d.montagem])
+  const montando = !!d.montagem && !d.montagem.pronta
+  /** Fecha a montagem da vistoria em branco: os assuntos viram os blocos da coleta. */
+  function montar(m: { titulo: string; assuntos: string[]; ferramentas: Ferramenta[]; perguntas: string[] }) {
+    const qualquer = !m.ferramentas.includes('foto') && !m.ferramentas.includes('fala')
+    mudar((x) => {
+      const nomes: string[] = []
+      for (const n of m.assuntos) if (n.trim()) nomes.push(nomeLivre(n, nomes))
+      const ambientes: AmbienteC[] = nomes.map((nome) => ({ id: novoId(), nome, registros: [], arquivos: [], ...(qualquer ? { qualquer } : {}) }))
+      const perguntas: Pergunta[] = m.perguntas.filter((t) => t.trim()).map((t) => ({ id: novoId(), t: t.trim() }))
+      return { ...x, ambientes, ativo: 0, montagem: { titulo: m.titulo.trim(), ferramentas: m.ferramentas, perguntas, pronta: true } }
+    })
+  }
   const ficha = useMemo(() => fichaDo(d.modo), [d.modo])
   const quem = useMemo(() => quemDo(d.modo, pasta.sigla), [d.modo, pasta.sigla])
   const prontos = d.ambientes.filter(prontoAmb).length
@@ -114,7 +129,8 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
   function adicionar(nome: string) {
     if (!nome.trim()) return
     mudar((x) => {
-      const a: AmbienteC = { id: novoId(), nome: nomeLivre(nome, x.ambientes.map((y) => y.nome)), registros: [], arquivos: [], extra: true }
+      const qualquer = !!x.montagem && !x.montagem.ferramentas.includes('foto') && !x.montagem.ferramentas.includes('fala')
+      const a: AmbienteC = { id: novoId(), nome: nomeLivre(nome, x.ambientes.map((y) => y.nome)), registros: [], arquivos: [], extra: true, ...(qualquer ? { qualquer } : {}) }
       return { ...x, ambientes: [...x.ambientes, a], ativo: x.ambientes.length }
     })
   }
@@ -155,14 +171,15 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
     const u = urls.current.get(id); if (u) { URL.revokeObjectURL(u); urls.current.delete(id) }
   }
   /** Fotos ganham o carimbo de hoje (data, hora, ambiente, endereço e GPS; da galeria, o aviso). PDF entra como anexo. */
-  async function anexar(ambId: string, lista: File[]) {
-    if (!lista.length) return
+  async function anexar(ambId: string, lista: File[]): Promise<string[]> {
+    const feitos: string[] = []
+    if (!lista.length) return feitos
     const amb = d.ambientes.find((a) => a.id === ambId)
-    if (!amb) return
+    if (!amb) return feitos
     const ruins = lista.filter((f) => !f.type.startsWith('image/') && f.type !== 'application/pdf')
     if (ruins.length) setErro('Só fotos e PDF entram como anexo.')
     const bons = lista.filter((f) => !ruins.includes(f))
-    if (!bons.length) return
+    if (!bons.length) return feitos
     setPreparando((n) => n + bons.length)
     const onde = (bons.some((f) => f.type.startsWith('image/')) ? await localizacao() : null) ?? (d.chegada ? { lat: d.chegada.lat, lng: d.chegada.lng } : null)
     for (const f of bons) {
@@ -179,9 +196,11 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
         urls.current.set(arq.id, URL.createObjectURL(blob))
         void midiaDemo(arq.id, blob)
         mudarAmb(ambId, (a) => ({ ...a, arquivos: [...a.arquivos, arq] }))
+        feitos.push(arq.id)
       } catch { setErro('Não deu para preparar um dos arquivos. Tente de novo.') }
       finally { setPreparando((n) => Math.max(0, n - 1)) }
     }
+    return feitos
   }
   function apagarArquivo(ambId: string, id: string) {
     mudarAmb(ambId, (a) => ({ ...a, arquivos: a.arquivos.filter((x) => x.id !== id) }))
@@ -195,8 +214,37 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
     return { ...x, conferencia: c }
   })
   const mudarFicha = (id: string, v: string | number) => mudar((x) => ({ ...x, ficha: { ...x.ficha, [id]: v } }))
-  const pedirApoio = (para: string, texto: string, onde?: string) => mudar((x) => ({ ...x, apoios: [...x.apoios, { id: novoId(), para, texto: texto.trim(), em: agora(), onde: onde || undefined }] }))
-  const tirarApoio = (id: string) => mudar((x) => ({ ...x, apoios: x.apoios.filter((a) => a.id !== id) }))
+  const pedirApoio = (n: NovoApoio) => mudar((x) => ({ ...x, apoios: [...x.apoios, { ...n, texto: n.texto.trim(), onde: n.onde || undefined, pessoa: n.pessoa?.trim() || undefined, id: novoId(), em: agora() }] }))
+  const tirarApoio = (id: string) => {
+    const a = d.apoios.find((x) => x.id === id)
+    if (a?.audio) { const u = urls.current.get(a.audio.id); if (u) { URL.revokeObjectURL(u); urls.current.delete(a.audio.id) } }
+    mudar((x) => ({ ...x, apoios: x.apoios.filter((y) => y.id !== id) }))
+  }
+  /** T6: quem pediu ou quem foi marcado pode dar o pedido por resolvido (e desfazer). */
+  const resolverApoio = (id: string) => mudar((x) => ({ ...x, apoios: x.apoios.map((a) => (a.id === id ? (a.resolvido ? { ...a, resolvido: undefined, resolvidoPor: undefined } : { ...a, recebido: a.recebido ?? agora(), resolvido: agora(), resolvidoPor: 'Você' }) : a)) }))
+  /** Áudio gravado dentro do pedido de apoio: fica no aparelho, como os outros. */
+  function guardarAudio(blob: Blob | null, dur: number) {
+    if (!blob) return null
+    const id = novoId()
+    urls.current.set(id, URL.createObjectURL(blob)); void midiaDemo(id, blob)
+    setVersao((n) => n + 1)
+    return { id, dur: Math.round(dur) }
+  }
+  /** Ponto do pedido: o GPS do aparelho; sem sinal, o da chegada; sem chegada, o do cadastro. */
+  async function pontoAgora(): Promise<Apoio['ponto'] | null> {
+    const p = await localizacao()
+    if (p) return { ...p, origem: 'aparelho' }
+    if (d.chegada) return { lat: d.chegada.lat, lng: d.chegada.lng, origem: 'chegada' }
+    return local.referencia ? { ...local.referencia, origem: 'cadastro' } : null
+  }
+  // Na prévia, a secretaria de destino "recebe" o pedido uns segundos depois (simulado). Fora dela, só quando o painel responder.
+  useEffect(() => {
+    if (!DEMO) return
+    const falta = d.apoios.filter((a) => !a.recebido)
+    if (!falta.length) return
+    const t = setTimeout(() => mudar((x) => ({ ...x, apoios: x.apoios.map((a) => (a.recebido ? a : { ...a, recebido: agora() })) })), 6000)
+    return () => clearTimeout(t)
+  }, [d.apoios])
 
   // ---------------------------------------------------------------- nota da IA
   async function avaliar(): Promise<boolean> {
@@ -243,9 +291,9 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
 
   return {
     d, atual, versao, url: (id: string) => urls.current.get(id), salvoAqui, preparando, avaliando, erro, limparErro: () => setErro(''),
-    perguntas, ficha, quem, prontos, faltam, respondidas, podeAvaliar, notasEmDia,
+    perguntas, ficha, quem, prontos, faltam, respondidas, podeAvaliar, notasEmDia, ferramentas, montando, montar,
     irPara, concluir, adicionar, tirar, devolver, gravarAudio, escrever, mudarRegistro, apagarRegistro, anexar, apagarArquivo,
-    responder, mudarFicha, pedirApoio, tirarApoio, avaliar, descartar,
+    responder, mudarFicha, pedirApoio, tirarApoio, resolverApoio, guardarAudio, pontoAgora, avaliar, descartar,
     previa: DEMO, falaDeExemplo, fotoDeExemplo,
   }
 }

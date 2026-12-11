@@ -1,0 +1,282 @@
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
+import { PARCEIRAS, PRIORIDADES, estadoApoio, type Apoio, type Prioridade } from './coleta'
+import type { K } from './Coleta'
+import { Ic, type NomeIcone } from './icones'
+import { tocar } from './linha'
+import { useEsc } from './movimento'
+import { mmss, useGravador } from './useGravador'
+
+/*
+ * Apoio de outra secretaria. No escopo do dono é o "Acionar Parceira": escolher a secretaria e escrever a demanda.
+ * Aqui, acima dele (dono 11/12, "faça superior"):
+ *  - a demanda já vem pronta para cada secretaria (tapa-buraco, poda, poste apagado...), e ainda dá para escrever;
+ *  - prioridade em três níveis; urgente vai ao topo do painel de quem recebe (melhorias T4);
+ *  - a prova vai junto: fotos com carimbo (as da visita ou uma nova), áudio gravado ali e o ponto no mapa;
+ *  - pode marcar uma pessoa por nome, e-mail ou usuário (T6, para quem tem autoridade no Time ADM);
+ *  - o pedido é acompanhado na própria vistoria e no relatório: registrado, recebido, resolvido.
+ *    Quem pediu ou quem foi marcado pode dar por resolvido (T6). Na prévia o "recebido" é simulado e nada sai do aparelho.
+ */
+const ICONE: Record<string, NomeIcone> = {
+  SEMINFRA: 'obra', ALURB: 'limpeza', SEMSC: 'escudo', 'Defesa Civil': 'alerta', 'Iluminação': 'brilho', SMS: 'saude', SEMDES: 'social',
+}
+const OUTRA = 'Outra demanda'
+const hora = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '')
+const mapa = (p: { lat: number; lng: number }) => `https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`
+const ORIGEM = { aparelho: 'GPS do aparelho', chegada: 'GPS da chegada', cadastro: 'endereço do cadastro' }
+
+/** Toca o áudio de um pedido com o mesmo botão (tocar, parar). */
+function Tocar({ url, dur }: { url?: string; dur: number }) {
+  const [on, setOn] = useState(false)
+  const el = useRef<HTMLAudioElement | null>(null)
+  useEffect(() => () => el.current?.pause(), [])
+  if (!url) return <span className="nv-ap-prova"><Ic n="microfone" t={15} />{mmss(dur)}</span>
+  return (
+    <button type="button" className="nv-ap-prova toque" aria-pressed={on} aria-label={on ? 'Parar o áudio' : `Ouvir o áudio de ${mmss(dur)}`}
+      onClick={() => {
+        tocar()
+        if (!el.current) { el.current = new Audio(url); el.current.onended = () => setOn(false) }
+        if (on) { el.current.pause(); el.current.currentTime = 0; setOn(false) } else { void el.current.play(); setOn(true) }
+      }}>
+      <Ic n={on ? 'parar' : 'play'} t={15} />{mmss(dur)}
+    </button>
+  )
+}
+
+/** Um pedido, com a linha do tempo dele. Serve na coleta, na conferência e na nota. */
+export function ApoioCartao({ k, a, compacto }: { k: K; a: Apoio; compacto?: boolean }) {
+  const est = estadoApoio(a)
+  const passos: [string, string | undefined][] = [['Registrado', a.em], ['Recebido', a.recebido], ['Resolvido', a.resolvido]]
+  const n = passos.filter(([, t]) => t).length
+  return (
+    <li className={'nv-ap-cartao p-' + (a.prioridade ?? 'normal') + (est === 'Resolvido' ? ' feito' : '')}>
+      <div className="nv-ap-cab">
+        <span className="nv-ap-sig" aria-hidden="true"><Ic n={ICONE[a.para] ?? 'apoio'} t={18} /></span>
+        <span className="nv-ap-tit"><b>{a.tipo || 'Pedido de apoio'}</b><small>{[a.para, a.onde || 'a visita toda'].join(' · ')}</small></span>
+        {a.prioridade && a.prioridade !== 'normal' && <span className={'nv-ap-pri ' + a.prioridade}>{a.prioridade === 'urgente' ? 'Urgente' : 'Alta'}</span>}
+      </div>
+      {a.texto && !compacto && <p className="nv-ap-texto">{a.texto}</p>}
+      {(a.fotos?.length || a.audio || a.ponto || a.pessoa) && (
+        <div className="nv-ap-provas">
+          {a.fotos?.length ? <span className="nv-ap-prova"><Ic n="camera" t={15} />{a.fotos.length} {a.fotos.length === 1 ? 'foto' : 'fotos'}</span> : null}
+          {a.audio && <Tocar url={k.c.url(a.audio.id)} dur={a.audio.dur} />}
+          {a.ponto && <a className="nv-ap-prova toque" href={mapa(a.ponto)} target="_blank" rel="noopener noreferrer"><Ic n="pin" t={15} />No mapa</a>}
+          {a.pessoa && <span className="nv-ap-prova"><Ic n="pessoa" t={15} />{a.pessoa}</span>}
+        </div>
+      )}
+      <ol className="nv-ap-linha" aria-label={`Andamento: ${est}`} style={{ '--n': n } as CSSProperties}>
+        {passos.map(([t, quando]) => (
+          <li key={t} className={quando ? 'on' : ''}><i aria-hidden="true" /><span>{t}</span>{quando && <small className="nv-mono">{hora(quando)}</small>}</li>
+        ))}
+      </ol>
+      {!compacto && (
+        <div className="nv-ap-acoes">
+          <button type="button" className="toque" onClick={() => { tocar(); k.c.resolverApoio(a.id) }}>
+            <Ic n={a.resolvido ? 'trocar' : 'ok'} t={15} w={2.2} />{a.resolvido ? 'Reabrir' : 'Marcar resolvido'}
+          </button>
+          <button type="button" className="toque" onClick={() => { tocar(); k.c.tirarApoio(a.id) }} aria-label={`Tirar o pedido para ${a.para}`}><Ic n="lixo" t={15} />Tirar</button>
+        </div>
+      )}
+    </li>
+  )
+}
+
+export function ApoiosLista({ k, compacto, rotulo = 'Pedidos de apoio desta visita' }: { k: K; compacto?: boolean; rotulo?: string }) {
+  if (!k.c.d.apoios.length) return null
+  return <ul className="nv-ap-lista" aria-label={rotulo}>{k.c.d.apoios.map((a) => <ApoioCartao key={a.id} k={k} a={a} compacto={compacto} />)}</ul>
+}
+
+/** A folha de acionar outra secretaria. */
+export function FolhaApoio({ k, fechar }: { k: K; fechar: () => void }) {
+  const c = k.c
+  const aqui = c.atual?.nome ?? ''
+  const [para, setPara] = useState('')
+  const [tipo, setTipo] = useState('')
+  const [prioridade, setPrioridade] = useState<Prioridade>('normal')
+  const [onde, setOnde] = useState(aqui)
+  const [texto, setTexto] = useState('')
+  const [fotos, setFotos] = useState<string[]>([])
+  const [audio, setAudio] = useState<Apoio['audio']>()
+  const [ponto, setPonto] = useState<Apoio['ponto'] | null>(null)
+  const [buscando, setBuscando] = useState(false)
+  const [marcar, setMarcar] = useState(false)
+  const [pessoa, setPessoa] = useState('')
+  const [novo, setNovo] = useState(c.d.apoios.length === 0)
+  const camera = useRef<HTMLInputElement>(null)
+  const g = useGravador((blob, dur) => { const r = c.guardarAudio(blob, dur); if (r) setAudio(r) })
+  useEsc(fechar)
+  // um microfone só: se a fala do ambiente estava gravando, ela fecha e fica no ambiente
+  useEffect(() => { if (k.g.gravando) void k.g.parar() }, [])
+  const gr = useRef(g); gr.current = g
+  useEffect(() => () => { if (gr.current.gravando) void gr.current.parar(true) }, [])
+
+  const opcoes = PARCEIRAS.filter((p) => p.sigla !== k.pasta.sigla)
+  const parceira = opcoes.find((p) => p.sigla === para)
+  // fotos da visita, as do lugar escolhido primeiro
+  const todas = useMemo(() => {
+    const ambs = [...c.d.ambientes].sort((x, y) => Number(y.nome === onde) - Number(x.nome === onde))
+    return ambs.flatMap((a) => a.arquivos.filter((x) => !x.doc).map((x) => ({ id: x.id, amb: a.nome })))
+  }, [c.d.ambientes, onde])
+  const podeFoto = c.ferramentas.has('foto') || c.ferramentas.has('anexo')
+  const precisaTexto = !tipo || tipo === OUTRA
+  const pronto = !!para && (!precisaTexto || texto.trim().length > 2)
+  const pri = PRIORIDADES.find((p) => p.id === prioridade)!
+
+  const marcarPonto = async () => { tocar(); setBuscando(true); setPonto(await c.pontoAgora()); setBuscando(false) }
+  const fotografar = async (lista: FileList | null) => {
+    const alvo = c.d.ambientes.find((a) => a.nome === onde) ?? c.atual
+    if (!lista || !alvo) return
+    const ids = await c.anexar(alvo.id, [...lista])
+    if (ids.length) setFotos((x) => [...x, ...ids])
+  }
+  const enviar = () => {
+    if (!pronto) return
+    if (g.gravando) return
+    tocar()
+    c.pedirApoio({ para, tipo: tipo && tipo !== OUTRA ? tipo : undefined, texto, onde, prioridade, fotos: fotos.length ? fotos : undefined, audio, ponto: ponto ?? undefined, pessoa: marcar ? pessoa : undefined })
+    fechar()
+    k.aviso(`${tipo && tipo !== OUTRA ? tipo : 'Pedido'} para ${para} registrado${prioridade === 'urgente' ? ', urgente' : ''}`)
+  }
+
+  return createPortal(
+    <div className="nv-folha-fundo nv-c-fundo" onClick={fechar}>
+      <form className="nv-c-folha nv-ap" role="dialog" aria-modal="true" aria-labelledby="nv-ap-t" onClick={(e) => e.stopPropagation()}
+        onSubmit={(e) => { e.preventDefault(); enviar() }} style={{ '--m': k.m.cor } as CSSProperties}>
+        <span className="nv-c-pega" aria-hidden="true" />
+        <header className="nv-ap-topo">
+          <span className="nv-ap-sig grande" aria-hidden="true"><Ic n="apoio" t={22} /></span>
+          <div><h2 id="nv-ap-t">Acionar outra secretaria</h2><small>{k.local.avulso ? 'Ponto avulso' : k.local.nome}</small></div>
+          <button type="button" className="nv-c-x toque" onClick={fechar} aria-label="Fechar"><Ic n="fechar" t={18} /></button>
+        </header>
+
+        {c.d.apoios.length > 0 && (
+          <section className="nv-ap-feitos">
+            <p className="nv-c-rot">Nesta visita <span className="nv-mono">{c.d.apoios.length}</span></p>
+            <ApoiosLista k={k} />
+            {!novo && <button type="button" className="nv-ap-novo toque" onClick={() => { tocar(); setNovo(true) }}><Ic n="somar" t={18} w={2.2} />Novo pedido</button>}
+          </section>
+        )}
+
+        {novo && (
+          <>
+            <fieldset className="nv-ap-parte">
+              <legend className="nv-c-rot">Para qual secretaria</legend>
+              <div className="nv-c-parceiras nv-ap-parceiras" role="radiogroup" aria-label="Para qual secretaria">
+                {opcoes.map((p) => (
+                  <button type="button" key={p.sigla} role="radio" aria-checked={para === p.sigla} className="toque"
+                    onClick={() => { tocar(); setPara(p.sigla); setTipo('') }}>
+                    <span className="nv-ap-sig" aria-hidden="true"><Ic n={ICONE[p.sigla] ?? 'apoio'} t={18} /></span>
+                    <b>{p.sigla}</b><small>{p.faz}</small>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            {parceira && (
+              <>
+                <fieldset className="nv-ap-parte">
+                  <legend className="nv-c-rot">Qual a demanda</legend>
+                  <div className="nv-c-chips" role="radiogroup" aria-label="Qual a demanda">
+                    {[...parceira.tipos, OUTRA].map((t) => (
+                      <button type="button" key={t} role="radio" aria-checked={tipo === t} className="toque" onClick={() => { tocar(); setTipo(t) }}>{t}</button>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <fieldset className="nv-ap-parte">
+                  <legend className="nv-c-rot">Prioridade</legend>
+                  <div className="nv-ap-pris" role="radiogroup" aria-label="Prioridade">
+                    {PRIORIDADES.map((p) => (
+                      <button type="button" key={p.id} role="radio" aria-checked={prioridade === p.id} className={'toque ' + p.id}
+                        onClick={() => { tocar(); setPrioridade(p.id) }}><i aria-hidden="true" />{p.nome}</button>
+                    ))}
+                  </div>
+                  <small className="nv-ap-dica" aria-live="polite">{pri.desc}</small>
+                </fieldset>
+
+                {aqui && (
+                  <fieldset className="nv-ap-parte">
+                    <legend className="nv-c-rot">Onde</legend>
+                    <div className="nv-c-chips" role="radiogroup" aria-label="Onde precisa do apoio">
+                      <button type="button" role="radio" aria-checked={onde === aqui} className="toque" onClick={() => { tocar(); setOnde(aqui) }}>{aqui}</button>
+                      <button type="button" role="radio" aria-checked={onde === ''} className="toque" onClick={() => { tocar(); setOnde('') }}>A visita toda</button>
+                    </div>
+                  </fieldset>
+                )}
+
+                <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={2} aria-label="Detalhe do pedido"
+                  placeholder={precisaTexto ? 'Descreva o que precisa ser feito' : 'Detalhe, se quiser (ex.: galho sobre a fiação da entrada)'} />
+
+                <fieldset className="nv-ap-parte">
+                  <legend className="nv-c-rot">Prova junto ao pedido</legend>
+                  <div className="nv-ap-trio">
+                    <div className={'nv-ap-bloco' + (fotos.length ? ' on' : '')}>
+                      <span className="nv-ap-bloco-t"><Ic n="camera" t={18} /><b>Fotos</b><small className="nv-mono">{fotos.length}</small></span>
+                      {podeFoto && (
+                        <>
+                          <button type="button" className="nv-ap-mini toque" onClick={() => camera.current?.click()}>Fotografar</button>
+                          <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void fotografar(e.target.files); e.target.value = '' }} />
+                        </>
+                      )}
+                    </div>
+                    <div className={'nv-ap-bloco' + (audio || g.gravando ? ' on' : '')}>
+                      <span className="nv-ap-bloco-t"><Ic n="microfone" t={18} /><b>Áudio</b>{(audio || g.gravando) && <small className="nv-mono">{mmss(g.gravando ? g.seg : audio!.dur)}</small>}</span>
+                      {g.gravando
+                        ? <button type="button" className="nv-ap-mini grava toque" onClick={() => void g.parar()}><span className="nv-ap-ondas" aria-hidden="true">{g.niveis.slice(-5).map((v, i) => <i key={i} style={{ transform: `scaleY(${0.25 + v})` }} />)}</span>Parar</button>
+                        : audio
+                          ? <span className="nv-ap-linha2"><Tocar url={c.url(audio.id)} dur={audio.dur} /><button type="button" className="nv-c-x toque" onClick={() => { tocar(); setAudio(undefined) }} aria-label="Tirar o áudio"><Ic n="fechar" t={14} /></button></span>
+                          : <button type="button" className="nv-ap-mini toque" onClick={() => { tocar(); void g.comecar() }}>Gravar</button>}
+                    </div>
+                    <div className={'nv-ap-bloco' + (ponto ? ' on' : '')}>
+                      <span className="nv-ap-bloco-t"><Ic n="pin" t={18} /><b>Ponto</b></span>
+                      {ponto
+                        ? <a className="nv-ap-mini toque" href={mapa(ponto)} target="_blank" rel="noopener noreferrer">Ver no mapa</a>
+                        : <button type="button" className="nv-ap-mini toque" disabled={buscando} onClick={() => void marcarPonto()}>{buscando ? 'Buscando…' : 'Marcar'}</button>}
+                    </div>
+                  </div>
+                  {g.erro && <small className="nv-ap-dica erro" role="alert">{g.erro}</small>}
+                  {ponto && <small className="nv-ap-dica nv-mono">{ponto.lat.toFixed(5)}, {ponto.lng.toFixed(5)} · {ORIGEM[ponto.origem]}</small>}
+                  {todas.length > 0 && (
+                    <div className="nv-ap-fotos" role="group" aria-label="Fotos da visita para juntar ao pedido">
+                      {todas.map((f) => {
+                        const on = fotos.includes(f.id)
+                        return (
+                          <button type="button" key={f.id} className="toque" aria-pressed={on} aria-label={`Foto de ${f.amb}${on ? ', vai junto' : ''}`}
+                            onClick={() => { tocar(); setFotos((x) => (on ? x.filter((y) => y !== f.id) : [...x, f.id])) }}>
+                            {c.url(f.id) ? <img src={c.url(f.id)} alt="" /> : <span className="nv-gira" />}
+                            <i aria-hidden="true"><Ic n="ok" t={12} w={3} /></i>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                </fieldset>
+
+                <div className="nv-ap-parte">
+                  <button type="button" className="nv-ap-marcar toque" aria-expanded={marcar} onClick={() => { tocar(); setMarcar((x) => !x) }}>
+                    <Ic n="pessoa" t={18} />Marcar uma pessoa da {para}<Ic n="baixo" t={16} />
+                  </button>
+                  {marcar && (
+                    <>
+                      <input value={pessoa} onChange={(e) => setPessoa(e.target.value)} placeholder="Nome e sobrenome, e-mail ou usuário" aria-label="Pessoa marcada" autoComplete="off" />
+                      <small className="nv-ap-dica">Só quem tem autoridade no Time ADM marca pessoas. Quem for marcado também pode dar o pedido por resolvido.</small>
+                    </>
+                  )}
+                </div>
+
+                <p className="nv-c-nota">Com o relatório, vai para o painel da {para}, em Pedidos de outras secretarias, e você acompanha aqui. {c.previa ? 'Na prévia nada sai do aparelho e a resposta é simulada.' : ''}</p>
+              </>
+            )}
+            <div className="nv-c-folha-bts">
+              <button type="button" className="nv-v-sec toque" onClick={fechar}>Cancelar</button>
+              <button type="submit" className={'nv-v-prim toque nv-ap-ir ' + prioridade} disabled={!pronto || g.gravando}>
+                {para ? `Acionar ${para}${prioridade !== 'normal' ? ' · ' + pri.nome : ''}` : 'Escolha a secretaria'}
+              </button>
+            </div>
+          </>
+        )}
+      </form>
+    </div>,
+    document.body,
+  )
+}

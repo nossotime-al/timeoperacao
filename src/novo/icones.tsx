@@ -42,6 +42,9 @@ const P = {
   enviar: 'M12 19V5 M6 11l6-6 6 6',
   apoio: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M2 20c0-3 2.7-5 6-5s6 2 6 5 M14.5 15.2c.5-.1 1-.2 1.5-.2 3.3 0 6 2 6 5',
   conferencia: 'M9 3h6v3H9z M7 4.5H5V21h14V4.5h-2 M9 13.5l2 2 4-4',
+  sanitaria: 'M12 3l8 3v6c0 4.6-3.4 8.4-8 9-4.6-.6-8-4.4-8-9V6z M12 8.5v6 M9 11.5h6',
+  fabrica: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M16.5 13.5v6 M13.5 16.5h6',
+  somar: 'M12 5v14 M5 12h14',
   docpdf: 'M7 3h7l4 4v14H7z M14 3v4h4 M9.5 13h5 M9.5 16.5h3',
   // pastas (mesmos desenhos do escopo, redesenhados em traço)
   saude: 'M12 21s-7.5-4.4-7.5-10.2A4.3 4.3 0 0 1 12 8a4.3 4.3 0 0 1 7.5 2.8C19.5 16.6 12 21 12 21z M12 11v5 M9.5 13.5h5',
