@@ -66,6 +66,9 @@ export type ColetaDados = {
   versao: 1; orgao: string; localId: string; localNome: string; modo: ModoId; iniciada: string; salva: string
   ambientes: AmbienteC[]; ativo: number; conferencia: Record<string, Resposta>; ficha: Record<string, string | number>
   apoios: Apoio[]; chegada?: ChegadaResumo; iaEm?: string; iaModelo?: string; montagem?: Montagem
+  /** etapa 4: assinatura do responsável (opcional), quando a visita foi concluída e cada vez que o documento foi baixado */
+  assinatura?: { nome: string; cargo: string; png: string; em: string }; concluida?: string
+  extracoes?: { por: string; email: string; em: string; codigo: string }[]
 }
 
 // ---------------------------------------------------------------- conferência e ficha de cada tipo de visita

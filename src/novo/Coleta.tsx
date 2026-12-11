@@ -12,6 +12,8 @@ import { comTransicao, useEsc } from './movimento'
 import type { Pasta } from './operacao'
 import { ApoiosLista, FolhaApoio } from './Apoio'
 import { Fabrica } from './Fabrica'
+import { Relatorio } from './Relatorio'
+import type { Usuario } from './relatorio'
 import { useColeta, type Coleta as C } from './useColeta'
 import { mmss, useGravador, type Gravador } from './useGravador'
 
@@ -36,6 +38,8 @@ type Props = {
   sair: () => void
   /** a tela de fora pergunta aqui antes de voltar: fecha a folha aberta ou volta da nota para a coleta */
   gancho: MutableRefObject<(() => boolean) | null>
+  /** quem está usando: vai no relatório e na marca d'água de cada download */
+  usuario?: Usuario
 }
 
 export type K = {
@@ -45,13 +49,13 @@ export type K = {
   apagar: (a: AmbienteC) => void
 }
 
-export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho }: Props) {
+export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho, usuario = { nome: 'Vistoriador(a)', email: '' } }: Props) {
   const c = useColeta({ pasta, local, modo, chegada })
   const m0 = modoDe(c.d.modo)
   // na vistoria em branco, o nome que o vistoriador deu vale em todas as telas
   const m = c.d.montagem?.titulo ? { ...m0, nome: c.d.montagem.titulo, curto: c.d.montagem.titulo } : m0
   const [folha, setFolha] = useState<Folha>(null)
-  const [vista, setVista] = useState<'coleta' | 'nota'>('coleta')
+  const [vista, setVista] = useState<'coleta' | 'nota' | 'relatorio'>('coleta')
   const [aviso, setAviso] = useState<{ t: string; desfazer?: () => void } | null>(null)
   const avisar = (t: string, desfazer?: () => void) => setAviso(t ? { t, desfazer } : null)
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), aviso.desfazer ? 6500 : 3400); return () => clearTimeout(t) }, [aviso])
@@ -66,6 +70,7 @@ export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho }: Pro
   gancho.current = () => {
     if (g.gravando) { void g.parar(); return true }
     if (folha) { setFolha(null); return true }
+    if (vista === 'relatorio') { comTransicao(() => setVista('nota')); return true }
     if (vista === 'nota') { comTransicao(() => setVista('coleta')); return true }
     return false
   }
@@ -86,8 +91,10 @@ export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho }: Pro
 
   return (
     <div className={`nv-c nv-c${linha}`} style={estilo}>
-      {vista === 'nota'
-        ? <Nota linha={linha} k={k} voltar={() => comTransicao(() => setVista('coleta'))} />
+      {vista === 'relatorio' && c.notasEmDia
+        ? <Relatorio linha={linha} k={k} usuario={usuario} voltar={() => comTransicao(() => { setVista('nota'); scrollTo({ top: 0 }) })} />
+        : vista !== 'coleta'
+        ? <Nota linha={linha} k={k} voltar={() => comTransicao(() => setVista('coleta'))} seguir={() => { tocar(); comTransicao(() => { setVista('relatorio'); scrollTo({ top: 0 }) }) }} />
         : c.montando ? <Fabrica linha={linha} k={k} />
         : linha === 2 ? <Coleta2 k={k} /> : linha === 3 ? <Coleta3 k={k} /> : <Coleta1 k={k} />}
       {folha?.t === 'escrever' && <FolhaEscrever k={k} amb={folha.amb} fechar={() => setFolha(null)} />}
@@ -818,13 +825,12 @@ function Avaliando({ texto, linha }: { texto: string; linha: Linha }) {
 }
 
 // ---------------------------------------------------------------- a nota de cada ambiente (depois da IA)
-function Nota({ linha, k, voltar }: { linha: Linha; k: K; voltar: () => void }) {
+function Nota({ linha, k, voltar, seguir }: { linha: Linha; k: K; voltar: () => void; seguir: () => void }) {
   const { c, m } = k
   const ambs = c.d.ambientes
   const conta = (s: Situacao) => ambs.filter((a) => a.ia?.situacao === s).length
   const resumo: [Situacao, number][] = [['Bom', conta('Bom')], ['Regular', conta('Regular')], ['Péssimo', conta('Péssimo')]]
   const chegada = c.d.chegada
-  const seguir = () => { tocar(); k.aviso('O relatório e a nota final da visita são a etapa 4 do rascunho.') }
   const titulo = nomeDoLocal(k.local, k.pasta.sigla)
   const fonte = roteiroDe(c.d.modo)?.fonte
   const cartao = (a: AmbienteC, i: number) => a.ia && (

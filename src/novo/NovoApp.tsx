@@ -63,7 +63,7 @@ export function NovoApp() {
       </>
     )
   }
-  if (pasta) return <NovaVistoria key={pasta.orgao} linha={linha} pasta={pasta} uid={DEMO ? undefined : perfil.id} retomar={retomando} sair={() => { setRetomando(undefined); setPasta(null) }} />
+  if (pasta) return <NovaVistoria key={pasta.orgao} linha={linha} pasta={pasta} uid={DEMO ? undefined : perfil.id} usuario={{ nome: perfil.name || perfil.email, email: perfil.email }} retomar={retomando} sair={() => { setRetomando(undefined); setPasta(null) }} />
   return <InicioNovo linha={linha} mudarLinha={mudarLinha} nome={perfil.name} op={op} erro={erroOp} sair={() => void sair()} entrarNaPasta={entrarNaPasta} retomar={retomar} />
 }
 
