@@ -10,6 +10,7 @@ import {
 } from './coleta'
 import { itensDoModo, type Local, type ModoId } from './locais'
 import type { Pasta } from './operacao'
+import type { AssinaturaResp, Extracao } from './relatorio'
 
 /*
  * Estado da coleta (etapa 3), o mesmo para as três linhas. Só a disposição da tela muda de uma linha para outra.
@@ -95,7 +96,7 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
   const mudar = (f: (x: ColetaDados) => ColetaDados) => setD((x) => ({ ...f(x), salva: agora() }))
   /** Mudou a prova de um ambiente: a nota antiga da IA deixa de valer para ele. */
   const mudarAmb = (id: string, f: (a: AmbienteC) => AmbienteC) =>
-    mudar((x) => ({ ...x, ambientes: x.ambientes.map((a) => (a.id === id ? { ...f(a), ia: undefined } : a)) }))
+    mudar((x) => ({ ...x, concluida: undefined, ambientes: x.ambientes.map((a) => (a.id === id ? { ...f(a), ia: undefined } : a)) }))
 
   const atual = d.ambientes[Math.min(d.ativo, d.ambientes.length - 1)]
   const perguntas = useMemo(() => d.montagem ? d.montagem.perguntas : conferenciaDo(d.modo), [d.modo, d.montagem])
@@ -291,6 +292,14 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
     if (amb) await anexar(ambId, [await desenharAmbiente(amb.nome, amb.arquivos.length)])
   }
 
+  // etapa 4: o relatório
+  /** Assinatura do responsável pelo local (opcional). null tira. Mexer na assinatura reabre a visita, porque o documento muda. */
+  const assinar = (a: AssinaturaResp | null) => mudar((x) => ({ ...x, assinatura: a ?? undefined, concluida: undefined }))
+  /** Fecha a visita: o documento passa a valer com esta hora. */
+  const fecharVisita = (em: string = agora()) => mudar((x) => ({ ...x, concluida: x.concluida ?? em }))
+  /** Cada download fica registrado: quem, quando e com que código. */
+  const registrarExtracao = (e: Extracao) => mudar((x) => ({ ...x, extracoes: [...(x.extracoes ?? []), e].slice(-50) }))
+
   function descartar() {
     apagarColeta(chave)
     for (const u of urls.current.values()) URL.revokeObjectURL(u)
@@ -302,6 +311,7 @@ export function useColeta({ pasta, local, modo, chegada }: Entrada) {
     perguntas, ficha, quem, prontos, faltam, respondidas, podeAvaliar, notasEmDia, ferramentas, montando, montar,
     irPara, concluir, adicionar, tirar, devolver, gravarAudio, escrever, mudarRegistro, apagarRegistro, anexar, apagarArquivo,
     responder, mudarFicha, pedirApoio, tirarApoio, resolverApoio, guardarAudio, pontoAgora, avaliar, descartar,
+    assinar, fecharVisita, registrarExtracao,
     previa: DEMO, falaDeExemplo, fotoDeExemplo,
   }
 }

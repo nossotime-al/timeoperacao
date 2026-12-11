@@ -14,6 +14,7 @@ import { useChegada, type Chegada } from './useChegada'
 import { VISA, roteiroDe } from './roteiros'
 import { comTransicao, useEsc } from './movimento'
 import { Coleta } from './Coleta'
+import type { Usuario } from './relatorio'
 import { acharColeta } from './useColeta'
 
 /**
@@ -67,12 +68,12 @@ const qtos = (id: ModoId, blocos: string, sigla: string) => (id === 'livre' ? 'm
  * Voltar do celular volta um passo. Nada é gravado no banco: a coleta (o que grava) é a etapa 3.
  */
 type Passo = 'modo' | 'local' | 'chegada' | 'pronto' | 'coleta'
-type Props = { linha: Linha; pasta: Pasta; uid?: string; sair: () => void; /** nome do local de um rascunho do Início: abre direto a coleta dele */ retomar?: string }
+type Props = { linha: Linha; pasta: Pasta; uid?: string; usuario?: Usuario; sair: () => void; /** nome do local de um rascunho do Início: abre direto a coleta dele */ retomar?: string }
 
 const tomNota = (n?: Situacao) => (n === 'Bom' ? 'bom' : n === 'Regular' ? 'regular' : n === 'Péssimo' ? 'pessimo' : 'nunca')
 const statusDe = (l: Local) => { const u = ultima(l); return u ? `${u.nota} · ${haQuanto(u.data)}` : 'Nunca vistoriado' }
 
-export function NovaVistoria({ linha, pasta, uid, sair, retomar }: Props) {
+export function NovaVistoria({ linha, pasta, uid, usuario, sair, retomar }: Props) {
   const dados = useLocais(pasta, uid)
   const sugerido = useMemo(() => modoSugerido(pasta.sigla, dados.locais.flatMap((l) => l.historico)), [dados.locais, pasta.sigla])
   const [passo, setPasso] = useState<Passo>('modo')
@@ -136,7 +137,7 @@ export function NovaVistoria({ linha, pasta, uid, sair, retomar }: Props) {
   const props: FluxoProps = { pasta, dados: dadosDoModo, sugerido, passo, modo, local, escolherModo, escolherLocal, abrir, voltar, fechar, emBreve, ir, retomarLocal }
   const estilo = { '--c': pasta.cor } as CSSProperties
   if (passo === 'coleta' && local && modo) {
-    return <Coleta key={local.id + modo} linha={linha} pasta={pasta} local={local} modo={modo} chegada={fim} sair={fechar} gancho={gancho} />
+    return <Coleta key={local.id + modo} linha={linha} pasta={pasta} local={local} modo={modo} chegada={fim} sair={fechar} gancho={gancho} usuario={usuario} />
   }
   return (
     <div className={`nv-v nv-v${linha}`} style={estilo}>
