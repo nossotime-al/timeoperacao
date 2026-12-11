@@ -9,7 +9,7 @@ export type RoteiroId =
   | 'merenda' | 'transporte'
   | 'medicao' | 'recebimento' | 'drenagem'
   | 'cras' | 'acolhimento' | 'beneficios'
-  | 'coleta'
+  | 'coleta' | 'descarte'
   | 'farmacia' | 'endemias'
   | 'terceirizado' | 'acessibilidade' | 'incendio'
 
@@ -289,6 +289,36 @@ export const ROTEIROS: Roteiro[] = [
     fonte: 'Termo de referência da SLUM Maceió para coleta e transporte de resíduos (itens 7.2, 7.16 e 13.1)',
   },
 
+  {
+    id: 'descarte', nome: 'Descarte irregular', curto: 'Descarte', sub: 'Entulho, terreno baldio, queima e Ecoponto', icone: 'entulho', blocos: 'pontos do descarte', cor: '#A16207',
+    siglas: ['ALURB'],
+    itens: ['Ponto de descarte', 'Entulho de obra', 'Terreno baldio', 'Queima e óleo', 'Ecoponto da região'],
+    conferencia: [
+      { id: 'via', t: 'Calçada, rua, boca de lobo e canal estão sem lixo jogado?' },
+      { id: 'contido', t: 'O entulho da obra fica contido no próprio local até ser levado, sem ocupar a via?' },
+      { id: 'destino', t: 'A obra comprova que leva o entulho para um local autorizado?' },
+      { id: 'terreno', t: 'O terreno baldio está limpo, drenado e com muro ou cerca?' },
+      { id: 'queima', t: 'O local está sem queima de lixo a céu aberto?' },
+      { id: 'oleo', t: 'A via e a água estão sem óleo, graxa, tinta ou combustível derramado?' },
+      { id: 'ecoponto', t: 'A região administrativa tem Ecoponto de entulho funcionando?' },
+    ],
+    ficha: {
+      titulo: 'Ponto conferido',
+      campos: [
+        { id: 'tipo', rotulo: 'O que foi jogado', tipo: 'opcoes', opcoes: ['Lixo de casa', 'Entulho de obra', 'Óleo ou tinta', 'Nada'] },
+        { id: 'volume', rotulo: 'Volume aproximado', tipo: 'texto', dica: 'Ex.: cerca de 2 m³' },
+        { id: 'resultado', rotulo: 'Situação', tipo: 'opcoes', opcoes: ['Sem descarte', 'Descarte pequeno', 'Descarte grave'], ruim: ['Descarte pequeno', 'Descarte grave'] },
+      ],
+    },
+    quem: ['Fiscal da ALURB', 'Morador(a)', 'Responsável pela obra', 'Dono(a) do terreno'],
+    falas: [
+      'Ponto limpo depois do mutirão, calçada e boca de lobo sem lixo.',
+      'Entulho de reforma ocupando metade da calçada, sem caçamba. A obra não mostrou para onde leva.',
+      'Terreno baldio sem muro, com lixo queimando e chorume descendo para o canal.',
+    ],
+    fonte: 'Código de Limpeza Urbana de Maceió, Lei municipal 6.933/2019 (arts. 18, 28, 30 e 57)',
+  },
+
   // ------------------------------------------------------------------ Saúde
   {
     id: 'farmacia', nome: 'Farmácia e almoxarifado', curto: 'Farmácia', sub: 'Temperatura, validade, controlados e estoque', icone: 'pilula', blocos: 'pontos do estoque', cor: '#0891B2',
@@ -404,17 +434,17 @@ export const ROTEIROS: Roteiro[] = [
     fonte: 'ABNT NBR 9050 (rampas, corrimãos, áreas de giro e de transferência)',
   },
   {
-    id: 'incendio', nome: 'Prevenção de incêndio', curto: 'Incêndio', sub: 'Extintores, acesso livre, lacre e validade', icone: 'chama', blocos: 'pontos de proteção', cor: '#C2410C',
+    id: 'incendio', nome: 'Prevenção de incêndio', curto: 'Incêndio', sub: 'Extintores, sinalização, saídas e AVCB', icone: 'chama', blocos: 'pontos de proteção', cor: '#C2410C',
     siglas: 'todas',
-    itens: ['Extintores', 'Sinalização e acesso', 'Saídas e portas', 'Auto de vistoria dos Bombeiros'],
+    itens: ['Extintores', 'Hidrantes', 'Sinalização', 'Saídas de emergência', 'Auto de vistoria dos Bombeiros'],
     conferencia: [
-      { id: 'altura', t: 'O gatilho de cada extintor fica no máximo a 1,60 m do piso?' },
-      { id: 'livre', t: 'O acesso aos extintores está desobstruído e sinalizado?' },
-      { id: 'lacre', t: 'Os extintores estão lacrados, com o ponteiro do manômetro na faixa de operação?' },
-      { id: 'inmetro', t: 'Todos têm o selo do Inmetro e a inspeção anual em dia?' },
-      { id: 'porta', t: 'Há um extintor a no máximo 5 m da porta principal?' },
-      { id: 'percurso', t: 'De qualquer ponto, anda-se no máximo 20 m até um extintor (25 m em risco baixo)?' },
-      { id: 'avcb', t: 'O auto de vistoria do Corpo de Bombeiros está válido?' },
+      { id: 'extintor', t: 'Os extintores estão carregados, lacrados e em perfeito estado, prontos para uso?' },
+      { id: 'visivel', t: 'Os extintores ficam em local visível e com acesso livre?' },
+      { id: 'hidrante', t: 'Onde há hidrante, o registro fica a 1,20 m do piso e alcança até 30 m do ponto mais distante?' },
+      { id: 'sinal', t: 'Saídas, escadas, rampas e corredores têm sinalização fotoluminescente?' },
+      { id: 'pavimento', t: 'Em prédio de mais de um andar, cada pavimento está identificado?' },
+      { id: 'saida', t: 'As saídas de emergência estão livres e destrancadas?' },
+      { id: 'avcb', t: 'O AVCB, ou o Auto de Conformidade do processo simplificado, está válido?' },
     ],
     ficha: {
       titulo: 'Contagem de extintores',
@@ -426,11 +456,11 @@ export const ROTEIROS: Roteiro[] = [
     },
     quem: ['Brigadista', 'Gestor(a) do local', 'Vigilante', 'Servidor(a)'],
     falas: [
-      'Extintores sinalizados, lacrados e com a inspeção de março. Acesso livre em todos.',
-      'Extintor do corredor atrás de cadeiras empilhadas e outro com a etiqueta vencida.',
+      'Extintores lacrados e carregados, saídas sinalizadas e AVCB dentro da validade.',
+      'Extintor do corredor atrás de cadeiras empilhadas e placa de saída apagada.',
       'Saída de emergência trancada com cadeado e nenhum extintor no pavimento de cima. Risco grave.',
     ],
-    fonte: 'Corpo de Bombeiros do Espírito Santo, NT 12/2020 (extintores, mesma base da NBR 12693)',
+    fonte: 'Corpo de Bombeiros de Alagoas, Portaria CBMAL 178/2013 (arts. 8, 9, 15, 25, 37, 38, 53, 57 a 60) e Lei estadual 7.456/2013',
   },
 ]
 
