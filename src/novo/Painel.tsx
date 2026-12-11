@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { abrirWhatsApp } from '../lib/whatsapp'
 import { Ic } from './icones'
 import { tocar, type Linha } from './linha'
@@ -22,12 +22,17 @@ import { codigoDe, dataHora, parecer, resumoTexto, veredito, type Usuario } from
  */
 
 export type Foco = { secao?: 'historico'; orgao?: string; local?: string }
-type Props = { linha: Linha; op: Operacao; usuario: Usuario; foco?: Foco; sair: () => void }
+type Op = Pick<Operacao, 'pastas' | 'conformidade'>
+type Props = {
+  linha: Linha; op: Op; usuario: Usuario; foco?: Foco; sair: () => void
+  /** dentro da pasta (aba Ranking e histórico): o cabeçalho e as abas vêm da pasta, e o voltar do celular é dela */
+  topo?: ReactNode; gancho?: RefObject<(() => boolean) | null>
+}
 type Folha = null | { t: 'visita'; v: Visto } | { t: 'boletim' } | { t: 'faltam' } | { t: 'pastas' }
 const SIT: Record<string, string> = { Boa: 'bom', Regular: 'regular', 'Péssima': 'pessimo' }
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 
-export function Painel({ linha, op, usuario, foco, sair }: Props) {
+export function Painel({ linha, op, usuario, foco, sair, topo, gancho }: Props) {
   const dados = usePainel(op.pastas, usuario)
   const [orgao, setOrgao] = useState(foco?.orgao ?? '')
   const [regiao, setRegiao] = useState('')
@@ -54,7 +59,9 @@ export function Painel({ linha, op, usuario, foco, sair }: Props) {
   // voltar do celular: fecha a folha aberta; sem folha, volta ao Início
   const folhaRef = useRef(folha)
   folhaRef.current = folha
+  if (gancho) gancho.current = () => { if (!folhaRef.current) return false; setFolha(null); return true }
   useEffect(() => {
+    if (topo) return
     try { history.pushState({ nv: 'painel' }, '') } catch { /* sem histórico */ }
     const f = () => {
       if (folhaRef.current) { setFolha(null); try { history.pushState({ nv: 'painel' }, '') } catch { /* idem */ } }
@@ -65,9 +72,9 @@ export function Painel({ linha, op, usuario, foco, sair }: Props) {
   }, [])
   const voltar = () => { tocar(); try { history.back() } catch { sair() } }
 
-  const k: KP = { linha, op, b, pasta, orgao, regiao, busca, hist, carregando: dados.carregando, erro: dados.erro, escolherPasta, escolherRegiao, setBusca, abrir, setFolha, voltar, aviso: setAviso, secao: foco?.secao }
+  const k: KP = { topo, linha, op, b, pasta, orgao, regiao, busca, hist, carregando: dados.carregando, erro: dados.erro, escolherPasta, escolherRegiao, setBusca, abrir, setFolha, voltar, aviso: setAviso, secao: foco?.secao }
   return (
-    <div className={`nv-p nv-p${linha}`}>
+    <div className={`nv-p nv-p${linha}` + (topo ? ' fixo' : '')}>
       {linha === 2 ? <Painel2 k={k} /> : linha === 3 ? <Painel3 k={k} /> : <Painel1 k={k} />}
       {folha && (
         <FolhaP fechar={() => setFolha(null)} rotulo={folha.t === 'visita' ? `Relatório ${folha.v.id}` : folha.t === 'boletim' ? 'Boletim consolidado' : folha.t === 'faltam' ? 'Faltam vistoriar' : 'Escolher a pasta'}>
@@ -82,7 +89,7 @@ export function Painel({ linha, op, usuario, foco, sair }: Props) {
   )
 }
 type KP = {
-  linha: Linha; op: Operacao; b: Panorama; pasta: Pasta | null; orgao: string; regiao: string; busca: string; hist: Visto[]; carregando: boolean; erro: string
+  topo?: ReactNode; linha: Linha; op: Op; b: Panorama; pasta: Pasta | null; orgao: string; regiao: string; busca: string; hist: Visto[]; carregando: boolean; erro: string
   escolherPasta: (o: string) => void; escolherRegiao: (r: string) => void; setBusca: (s: string) => void; abrir: (v: Visto) => void
   setFolha: (f: Folha) => void; voltar: () => void; aviso: (t: string) => void; secao?: 'historico'
 }
@@ -157,11 +164,13 @@ function Painel1({ k }: { k: KP }) {
   const max = Math.max(1, ...b.ocorrencias.map((o) => o.locais))
   return (
     <>
-      <header className="nv-p-topo">
-        <button type="button" className="nv-v-redondo toque" onClick={k.voltar} aria-label="Voltar ao Início"><Ic n="voltar" /></button>
-        <div className="nv-cresce"><small>Painel · situação pela última visita</small><h1>{nomeEscopo(k)}</h1></div>
-      </header>
-      <Chips itens={chipsPastas(k)} val={k.orgao} mudar={k.escolherPasta} rotulo="Pasta" />
+      {k.topo ?? <>
+        <header className="nv-p-topo">
+          <button type="button" className="nv-v-redondo toque" onClick={k.voltar} aria-label="Voltar ao Início"><Ic n="voltar" /></button>
+          <div className="nv-cresce"><small>Painel · situação pela última visita</small><h1>{nomeEscopo(k)}</h1></div>
+        </header>
+        <Chips itens={chipsPastas(k)} val={k.orgao} mudar={k.escolherPasta} rotulo="Pasta" />
+      </>}
       {k.b.regioes.length > 0 && <Chips itens={chipsRegioes(k)} val={k.regiao} mudar={k.escolherRegiao} rotulo="Região" classe="nv-p-chips-reg" />}
       <Vazio k={k} />
       {!k.carregando && <div className="nv-p1-grid">
@@ -278,6 +287,7 @@ function Painel2({ k }: { k: KP }) {
   return (
     <>
       <div className="nv-i2-luz" aria-hidden="true" />
+      {k.topo ?? <>
       <header className="nv-p-topo">
         <button type="button" className="nv-v-redondo toque" onClick={k.voltar} aria-label="Voltar ao Início"><Ic n="voltar" /></button>
         <div className="nv-cresce"><small className="nv-mono">PAINEL · {k.regiao ? k.regiao.toUpperCase() : 'GERAL MACEIÓ'}</small><h1>{k.pasta ? k.pasta.sigla : 'Rede'}</h1></div>
@@ -294,8 +304,10 @@ function Painel2({ k }: { k: KP }) {
           )
         })}
       </div>
+      </>}
       <Vazio k={k} />
       {!k.carregando && <>
+        {k.topo && <button type="button" className="nv-p2-exp nv-p2-exp-fixo toque" onClick={() => { tocar(); k.setFolha({ t: 'boletim' }) }}><Ic n="baixar" t={18} /><span className="nv-mono">BOLETIM DA {k.pasta?.sigla}</span></button>}
         <div className="nv-p2-kpis">
           <span><b className="nv-mono">{b.conformidade}%</b><small className="nv-mono">CONFORMES</small></span>
           <span><b className="nv-mono rosa">{b.pessimas}</b><small className="nv-mono">PÉSSIMAS</small></span>
@@ -371,15 +383,18 @@ function Painel3({ k }: { k: KP }) {
   const oc = b.ocorrencias[0]
   return (
     <>
-      <header className="nv-p3-cab">
-        <div className="nv-p3-a">
-          <button type="button" className="nv-c3-redondo toque" onClick={k.voltar} aria-label="Voltar ao Início"><Ic n="voltar" /></button>
-          <button type="button" className="nv-p3-troca toque" onClick={() => { tocar(); k.setFolha({ t: 'pastas' }) }} aria-haspopup="dialog">{k.pasta?.sigla ?? 'Todas as pastas'}<Ic n="baixo" t={16} /></button>
-        </div>
-        <small>Painel</small>
-        <h1>{nomeEscopo(k)}</h1>
+      {k.topo}
+      <header className={'nv-p3-cab' + (k.topo ? ' fixo' : '')}>
+        {!k.topo && <>
+          <div className="nv-p3-a">
+            <button type="button" className="nv-c3-redondo toque" onClick={k.voltar} aria-label="Voltar ao Início"><Ic n="voltar" /></button>
+            <button type="button" className="nv-p3-troca toque" onClick={() => { tocar(); k.setFolha({ t: 'pastas' }) }} aria-haspopup="dialog">{k.pasta?.sigla ?? 'Todas as pastas'}<Ic n="baixo" t={16} /></button>
+          </div>
+          <small>Painel</small>
+          <h1>{nomeEscopo(k)}</h1>
+        </>}
         {!k.carregando && <div className="nv-p3-num">
-          <Rosca b={b} t={92} w={10} escuro />
+          <Rosca b={b} t={92} w={10} escuro={!k.topo} />
           <span><b>{b.boas}</b>boas</span><span><b>{b.regulares}</b>regulares</span><span><b className="rosa">{b.pessimas}</b>péssimas</span>
         </div>}
         {b.regioes.length > 0 && <Chips itens={chipsRegioes(k)} val={k.regiao} mudar={k.escolherRegiao} rotulo="Região" classe="nv-p3-reg" />}
@@ -509,7 +524,7 @@ function Acoes({ estado, baixar, copiar, whats, rotulo }: { estado: Baixa; baixa
   )
 }
 
-function DocVisita({ v, op, usuario, aviso }: { v: Visto; op: Operacao; usuario: Usuario; aviso: (t: string) => void }) {
+function DocVisita({ v, op, usuario, aviso }: { v: Visto; op: Op; usuario: Usuario; aviso: (t: string) => void }) {
   const pasta = op.pastas.find((p) => p.orgao === v.orgao)!
   const ver = useMemo(() => veredito(v.coleta, v.perguntas), [v])
   const m = modoDe(v.modo)

@@ -16,6 +16,8 @@ import { comTransicao, useEsc } from './movimento'
 import { Coleta } from './Coleta'
 import type { Usuario } from './relatorio'
 import { acharColeta } from './useColeta'
+import { AbasPasta, type AbaPasta } from './AbasPasta'
+import { Painel } from './Painel'
 
 /**
  * Tipos agrupados (dono 11/12, "Todas"): os da secretaria à vista; os que valem em qualquer secretaria ficam recolhidos
@@ -81,6 +83,10 @@ export function NovaVistoria({ linha, pasta, uid, usuario, sair, retomar }: Prop
   const [local, setLocal] = useState<Local | null>(null)
   const [fim, setFim] = useState<DadosChegada | null>(null)
   const [aviso, setAviso] = useState('')
+  // antes da vistoria, como no modelo do dono: a pasta tem duas abas, Nova vistoria e Ranking e histórico
+  const [aba, setAba] = useState<AbaPasta>('vistoria')
+  const ganchoPainel = useRef<(() => boolean) | null>(null)
+  const mudarAba = (a: AbaPasta) => comTransicao(() => { setAba(a); scrollTo({ top: 0 }) })
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(''), 3200); return () => clearTimeout(t) }, [aviso])
 
   const ir = (p: Passo) => comTransicao(() => { setPasso(p); if (linha !== 3) scrollTo({ top: 0 }) })
@@ -113,6 +119,7 @@ export function NovaVistoria({ linha, pasta, uid, usuario, sair, retomar }: Prop
 
   // voltar um passo; false = sai da nova vistoria
   const voltarUm = (): boolean => {
+    if (aba === 'ranking') { if (!ganchoPainel.current?.()) mudarAba('vistoria'); return true }
     if (passo === 'coleta') return gancho.current?.() ?? false
     if (passo === 'chegada') { ir('local'); return true }
     if (passo === 'local') { ir('modo'); return true }
@@ -134,10 +141,20 @@ export function NovaVistoria({ linha, pasta, uid, usuario, sair, retomar }: Prop
   const fechar = () => { tocar(); saindo.current = true; try { history.back() } catch { sair() } }
   const voltar = () => { tocar(); if (!voltarUm()) fechar() }
 
-  const props: FluxoProps = { pasta, dados: dadosDoModo, sugerido, passo, modo, local, escolherModo, escolherLocal, abrir, voltar, fechar, emBreve, ir, retomarLocal }
+  const abas = <AbasPasta linha={linha} pasta={pasta} aba={aba} mudar={mudarAba} />
+  const props: FluxoProps = { pasta, dados: dadosDoModo, sugerido, passo, modo, local, escolherModo, escolherLocal, abrir, voltar, fechar, emBreve, ir, retomarLocal, abas }
   const estilo = { '--c': pasta.cor } as CSSProperties
   if (passo === 'coleta' && local && modo) {
     return <Coleta key={local.id + modo} linha={linha} pasta={pasta} local={local} modo={modo} chegada={fim} sair={fechar} gancho={gancho} usuario={usuario} />
+  }
+  if (aba === 'ranking' && passo === 'modo') {
+    return (
+      <div className={`nv-vr nv-vr${linha}`} style={estilo}>
+        <Painel linha={linha} op={{ pastas: [pasta], conformidade: pasta.vistorias ? Math.round((pasta.bom / pasta.vistorias) * 100) : 0 }}
+          usuario={usuario ?? { nome: 'Vistoriador', email: '' }} foco={{ orgao: pasta.orgao }} sair={fechar} gancho={ganchoPainel}
+          topo={<TopoPasta linha={linha} pasta={pasta} fechar={fechar} abas={abas} />} />
+      </div>
+    )
   }
   return (
     <div className={`nv-v nv-v${linha}`} style={estilo}>
@@ -160,6 +177,7 @@ type FluxoProps = {
   pasta: Pasta; dados: Locais; sugerido: ModoId; passo: Passo; modo: ModoId | null; local: Local | null
   escolherModo: (m: ModoId) => void; escolherLocal: (l: Local) => void; abrir: (d: DadosChegada | null) => void
   voltar: () => void; fechar: () => void; emBreve: (t: string) => void; ir: (p: Passo) => void; retomarLocal: (l: Local) => void
+  /** abas da pasta (Nova vistoria · Ranking e histórico), só no primeiro passo, antes da vistoria */ abas: ReactNode
 }
 
 /** Os tipos de estabelecimento da Vigilância, logo abaixo dela; cada linha usa o desenho dos tipos da sua linha. */
@@ -332,6 +350,7 @@ function Fluxo1(p: FluxoProps) {
         <button type="button" className="nv-v-redondo toque" aria-label={passo === 'modo' ? 'Fechar' : 'Voltar'} onClick={p.voltar}><Ic n={passo === 'modo' ? 'fechar' : 'voltar'} /></button>
         <span className="nv-cresce"><small><i className="nv-v-ponto" aria-hidden="true" />{pasta.sigla} · {pasta.nome}</small><b>Nova vistoria</b></span>
       </header>
+      {passo === 'modo' && p.abas}
       <ol className="nv-v1-passos" aria-label="Etapas">
         {etapas.map(([id, t, v], i) => (
           <li key={id} className={i < idx ? 'feito' : i === idx ? 'agora' : ''} aria-current={i === idx ? 'step' : undefined}>
@@ -496,6 +515,7 @@ function Fluxo2(p: FluxoProps) {
         <span className="nv-v2-sigla"><i className="nv-v-ponto" aria-hidden="true" />{pasta.sigla}</span>
         <span className="nv-v2-passo nv-mono" aria-label={`Etapa ${n} de 3`}>{[1, 2, 3].map((i) => <i key={i} className={i <= n ? 'on' : ''} />)}0{n}/03</span>
       </header>
+      {passo === 'modo' && p.abas}
       <main className="nv-v2-corpo" key={passo}>
         {passo === 'modo' && <>
           <p className="nv-v2-rotulo nv-mono">Nova vistoria · {pasta.nome}</p>
@@ -669,6 +689,7 @@ function Fluxo3(p: FluxoProps) {
         <span className="nv-cresce"><small>Nova vistoria</small><b>{pasta.nome}</b></span>
         <span className="nv-v3-pasta" aria-hidden="true"><Ic n={pasta.icone} t={20} /></span>
       </header>
+      {passo === 'modo' && p.abas}
       <ol className="nv-v3-linha">
         <li className={estado('modo')}>
           <span className="nv-v3-bola">{modo && passo !== 'modo' ? <Ic n="ok" t={14} w={2.6} /> : 1}</span>
@@ -839,4 +860,12 @@ function Pronto({ linha, pasta, local, modo, d, fechar, comecar }: { linha: Linh
 
 function Esqueleto() {
   return <div aria-busy="true" aria-label="Carregando os locais">{[0, 1, 2, 3].map((i) => <div key={i} className="nv-esq" style={{ height: 68, marginTop: 10 }} />)}</div>
+}
+
+/** Cabeçalho da aba Ranking e histórico: o mesmo da nova vistoria de cada linha, com as abas da pasta logo abaixo. */
+function TopoPasta({ linha, pasta, fechar, abas }: { linha: Linha; pasta: Pasta; fechar: () => void; abas: ReactNode }) {
+  const sair = <button type="button" className="nv-v-redondo toque" aria-label="Fechar a pasta" onClick={fechar}><Ic n="fechar" /></button>
+  if (linha === 2) return <div className="nv-v2"><header className="nv-v2-topo">{sair}<span className="nv-v2-sigla"><i className="nv-v-ponto" aria-hidden="true" />{pasta.sigla}</span><span className="nv-cresce" /><span className="nv-v2-passo nv-mono">RANKING · HISTÓRICO</span></header>{abas}</div>
+  if (linha === 3) return <div className="nv-v3"><header className="nv-v3-topo">{sair}<span className="nv-cresce"><small>Ranking e histórico</small><b>{pasta.nome}</b></span><span className="nv-v3-pasta" aria-hidden="true"><Ic n={pasta.icone} t={20} /></span></header>{abas}</div>
+  return <div className="nv-v1"><header className="nv-v1-topo">{sair}<span className="nv-cresce"><small><i className="nv-v-ponto" aria-hidden="true" />{pasta.sigla} · {pasta.nome}</small><b>Ranking e histórico</b></span></header>{abas}</div>
 }
