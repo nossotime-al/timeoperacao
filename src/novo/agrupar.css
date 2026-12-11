@@ -1,0 +1,157 @@
+/*
+ * Vistorias prontas por secretaria, assunto e unidade (dono 11/12).
+ * .nv-ag* = estrutura comum; o acabamento de cada linha vem pelo prefixo: .au-ag (Aurora), .ck-ag (Cockpit), .mc-ag (Marca).
+ */
+
+/* ---------------------------------------------------------------- interruptor Por secretaria · Por data */
+.nv-ag-troca { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-top: 12px; padding: 4px; isolation: isolate }
+.nv-ag-troca-luz { position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 2); transform: translateX(calc(var(--i) * 100%)); transition: transform .42s var(--mola), background-color .2s }
+.nv-ag-troca button { min-height: 42px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; opacity: .62; transition: opacity .25s, color .25s }
+.nv-ag-troca button.on { opacity: 1 }
+.nv-ag-troca button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px }
+
+/* ---------------------------------------------------------------- trilha */
+.nv-ag { margin-top: 18px }
+.nv-ag-trilha { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; animation: nv-some .3s var(--suave) both }
+.nv-ag-volta { flex: none; width: 38px; height: 38px; border: 0; display: grid; place-items: center; font: inherit; color: inherit }
+.nv-ag-trilha ol { flex: 1; min-width: 0; list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none; white-space: nowrap; mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent) }
+.nv-ag-trilha ol::-webkit-scrollbar { display: none }
+.nv-ag-trilha li { display: flex; align-items: center; flex: none }
+.nv-ag-trilha li + li::before { content: ''; width: 6px; height: 6px; margin: 0 8px 0 4px; border-top: 1.8px solid currentColor; border-right: 1.8px solid currentColor; transform: rotate(45deg); opacity: .35 }
+.nv-ag-trilha button, .nv-ag-trilha [aria-current] { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: inherit }
+.nv-ag-trilha [aria-current] { max-width: 58vw; overflow: hidden; text-overflow: ellipsis; font-weight: 800 }
+.nv-ag-trilha button:focus-visible, .nv-ag-volta:focus-visible { outline: 2px solid currentColor; outline-offset: 2px }
+
+/* ---------------------------------------------------------------- níveis */
+.nv-ag-corpo { outline: none }
+.nv-ag-corpo.desce { animation: nv-ag-desce .38s var(--suave) both }
+.nv-ag-corpo.sobe { animation: nv-ag-sobe .38s var(--suave) both }
+@keyframes nv-ag-desce { from { opacity: 0; transform: translateX(22px) } to { opacity: 1; transform: none } }
+@keyframes nv-ag-sobe { from { opacity: 0; transform: translateX(-22px) } to { opacity: 1; transform: none } }
+.nv-ag-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
+.nv-ag-lista > li { animation: nv-entra .4s var(--suave) both; animation-delay: var(--d, 0ms) }
+.nv-ag-item { width: 100%; min-height: 76px; border: 0; text-align: left; display: flex; align-items: center; gap: 14px; padding: 14px 12px 14px 14px; font: inherit; color: inherit }
+.nv-ag-item:focus-visible { outline: 2px solid currentColor; outline-offset: 3px }
+.nv-ag-item > .nv-cresce { min-width: 0 }
+.nv-ag-item b { display: block; font-size: 16px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.nv-ag-item small { display: block; margin-top: 2px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.nv-ag-ic { flex: none; width: 48px; height: 48px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent) }
+.nv-ag-n { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1 }
+.nv-ag-n b { font-size: 22px; font-weight: 800; letter-spacing: -.03em }
+.nv-ag-n small { margin-top: 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase }
+.nv-ag-seta { flex: none; display: grid; place-items: center; opacity: .5; transition: transform .3s var(--mola), opacity .2s }
+@media (hover: hover) { .nv-ag-item:hover .nv-ag-seta { transform: translateX(3px); opacity: .9 } }
+.nv-ag-faixa { display: flex; gap: 2px; height: 5px; margin-top: 10px; max-width: 220px; border-radius: 3px; overflow: hidden }
+.nv-ag-faixa i { min-width: 4px; transform-origin: left; animation: nv-p-cresce .7s var(--suave) both }
+.nv-ag-faixa .bom { background: var(--ok) } .nv-ag-faixa .regular { background: var(--warn) } .nv-ag-faixa .pessimo { background: var(--bad) }
+.nv-ag-uni { min-height: 68px; padding-left: 18px; position: relative }
+.nv-ag-uni::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0; background: var(--nada) }
+.nv-ag-uni.bom::before { background: var(--ok) } .nv-ag-uni.regular::before { background: var(--warn) } .nv-ag-uni.pessimo::before { background: var(--bad) }
+.nv-ag-reg + .nv-ag-reg { margin-top: 18px }
+.nv-ag-reg h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase }
+.nv-ag-reg h3 small { font-size: 11px; padding: 2px 7px; border-radius: 99px; letter-spacing: 0 }
+.nv-ag-cabeca { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; padding: 16px 16px 16px 18px }
+.nv-ag-cabeca b { display: block; font-size: 18px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2 }
+.nv-ag-cabeca small { display: block; margin-top: 4px; font-size: 12.5px }
+.nv-ag-conta { flex: none; display: flex; gap: 10px; font-size: 14px; font-weight: 800 }
+.nv-ag-conta span { display: inline-flex; align-items: center; gap: 5px }
+.nv-ag-conta i { width: 8px; height: 8px; border-radius: 50% }
+.nv-ag-conta .bom i { background: var(--ok) } .nv-ag-conta .regular i { background: var(--warn) } .nv-ag-conta .pessimo i { background: var(--bad) }
+.nv-ag-corpo > .au-pmes:first-of-type h3, .nv-ag-corpo > .mc-psem:first-of-type h3 { margin-top: 14px }
+
+/* tablet e computador: secretarias e assuntos em duas colunas */
+@media (min-width: 700px) {
+  .nv-ag-lista:not(.uni) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .nv-ag-troca { max-width: 420px }
+}
+@media (min-width: 1000px) { .nv-ag-lista.uni { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+
+/* ================================================================ 1 · Aurora */
+.au-agtroca { border-radius: 16px; background: #fff; box-shadow: var(--au-sh); color: var(--au-ink) }
+.au-agtroca .nv-ag-troca-luz { border-radius: 12px; background: var(--au-prim); box-shadow: 0 8px 18px -10px rgba(10,31,78,.7) }
+.au-agtroca button.on { color: #fff }
+.au-ag { color: var(--au-ink) }
+.au-ag .nv-ag-volta { border-radius: 12px; background: #fff; box-shadow: var(--au-sh); color: var(--au-prim) }
+.au-ag .nv-ag-trilha { color: var(--au-mut) }
+.au-ag .nv-ag-trilha button { border-radius: 10px }
+.au-ag .nv-ag-trilha button:hover { background: rgba(10,31,78,.05) }
+.au-ag .nv-ag-trilha [aria-current] { color: var(--au-ink) }
+.au-ag .nv-ag-item { border-radius: 22px; background: #fff; box-shadow: var(--au-sh) }
+.au-ag .nv-ag-item small { color: var(--au-mut) }
+.au-ag .nv-ag-ic { border-radius: 16px; background: linear-gradient(140deg, color-mix(in srgb, var(--c) 16%, #fff), color-mix(in srgb, var(--c) 6%, #fff)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 18%, transparent) }
+.au-ag .nv-ag-n small { color: var(--au-mut) }
+.au-ag .nv-ag-faixa { background: #EEF1F7 }
+.au-ag .nv-ag-reg h3 { color: var(--au-mut) }
+.au-ag .nv-ag-reg h3 small { background: #fff; box-shadow: inset 0 0 0 1px #E1E6EF }
+.au-ag .nv-ag-cabeca { border-radius: 22px; background: linear-gradient(135deg, #0A1F4E, #1B3A8A 60%, #3D6BFF); color: #fff; box-shadow: 0 18px 34px -20px rgba(10,31,78,.8) }
+.au-ag .nv-ag-cabeca small { color: rgba(255,255,255,.72) }
+.au-ag .nv-ag-conta span { padding: 4px 9px; border-radius: 99px; background: rgba(255,255,255,.12) }
+
+/* ================================================================ 2 · Cockpit */
+.ck-agtroca { border-radius: 12px; border: 1px solid var(--ck-line2); background: var(--s1); color: var(--ck-ink) }
+.ck-agtroca .nv-ag-troca-luz { border-radius: 8px; background: rgba(143,184,255,.12); box-shadow: inset 0 0 0 1px var(--cy), 0 0 18px -6px rgba(143,184,255,.6) }
+.ck-agtroca button { font: 500 12.5px var(--mono); letter-spacing: .06em; text-transform: uppercase }
+.ck-agtroca button.on { color: var(--cy) }
+.ck-ag { color: var(--ck-ink) }
+.ck-ag .nv-ag-trilha { color: var(--ck-mut) }
+.ck-ag .nv-ag-trilha button, .ck-ag .nv-ag-trilha [aria-current] { font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase }
+.ck-ag .nv-ag-trilha [aria-current] { color: var(--cy) }
+.ck-ag .nv-ag-volta { border-radius: 10px; border: 1px solid var(--ck-line2); background: var(--s1); color: var(--cy) }
+.ck-ag .nv-ag-lista { gap: 8px }
+.ck-ag .nv-ag-item { border-radius: 14px; border: 1px solid var(--ck-line2); background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01)); transition: border-color .2s, box-shadow .2s, transform .38s var(--mola) }
+@media (hover: hover) { .ck-ag .nv-ag-item:hover { border-color: rgba(143,184,255,.4); box-shadow: 0 0 26px -12px rgba(143,184,255,.6) } }
+.ck-ag .nv-ag-item b { font-weight: 600 }
+.ck-ag .nv-ag-item small { font-family: var(--mono); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--ck-mut) }
+.ck-ag .nv-ag-ic { border-radius: 12px; background: transparent; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); color: color-mix(in srgb, var(--c) 55%, #fff); box-shadow: 0 0 18px -8px var(--c), inset 0 0 14px -8px var(--c) }
+.ck-ag .nv-ag-n b { font-family: var(--mono); font-weight: 500; color: var(--cy) }
+.ck-ag .nv-ag-n small { font-family: var(--mono); font-weight: 500; color: var(--ck-mut) }
+.ck-ag .nv-ag-faixa { height: 4px; background: rgba(140,170,255,.12) }
+.ck-ag .nv-ag-faixa i { box-shadow: 0 0 8px currentColor }
+.ck-ag .nv-ag-faixa .bom { color: var(--ok) } .ck-ag .nv-ag-faixa .regular { color: var(--warn) } .ck-ag .nv-ag-faixa .pessimo { color: var(--bad) }
+.ck-ag .nv-ag-uni::before { box-shadow: 0 0 10px currentColor }
+.ck-ag .nv-ag-uni.bom::before { color: var(--ok) } .ck-ag .nv-ag-uni.regular::before { color: var(--warn) } .ck-ag .nv-ag-uni.pessimo::before { color: var(--bad) }
+.ck-ag .nv-p-nota { height: 24px; border-radius: 6px; font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; border: 1px solid var(--ck-line2); background: transparent }
+.ck-ag .nv-p-nota.bom { color: var(--ok); border-color: rgba(52,211,153,.4); background: rgba(52,211,153,.08) } .ck-ag .nv-p-nota.bom i { background: var(--ok) }
+.ck-ag .nv-p-nota.regular { color: var(--warn); border-color: rgba(251,191,36,.45); background: rgba(251,191,36,.08) } .ck-ag .nv-p-nota.regular i { background: var(--warn) }
+.ck-ag .nv-p-nota.pessimo { color: var(--bad); border-color: rgba(251,113,133,.45); background: rgba(251,113,133,.08) } .ck-ag .nv-p-nota.pessimo i { background: var(--bad) }
+.ck-ag .nv-ag-reg h3 { font: 500 11px var(--mono); letter-spacing: .12em; color: var(--cy) }
+.ck-ag .nv-ag-reg h3 small { border: 1px solid var(--ck-line2); color: var(--ck-mut) }
+.ck-ag .nv-ag-cabeca { border-radius: 14px; border: 1px solid rgba(143,184,255,.35); background: linear-gradient(180deg, rgba(143,184,255,.08), rgba(143,184,255,.02)); box-shadow: 0 0 40px -16px rgba(143,184,255,.45) }
+.ck-ag .nv-ag-cabeca b { font-weight: 600 }
+.ck-ag .nv-ag-cabeca small { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--ck-mut) }
+.ck-ag .nv-ag-conta { font: 500 13px var(--mono) }
+.ck-ag .nv-ag-conta i { box-shadow: 0 0 8px currentColor }
+.ck-ag .ck-plog { margin-top: 8px }
+
+/* ================================================================ 3 · Marca */
+.mc-agtroca { margin-top: 14px; border-radius: 99px; background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); color: #fff }
+.mc-agtroca .nv-ag-troca-luz { border-radius: 99px; background: var(--gold); box-shadow: 0 8px 20px -10px rgba(255,200,87,.9) }
+.mc-agtroca button { font-weight: 700 }
+.mc-agtroca button.on { color: var(--brand2) }
+.mc-pcorpo .mc-agtroca { background: #fff; box-shadow: inset 0 0 0 1px var(--mc-line); color: var(--mc-ink) }
+.mc-pcorpo .mc-agtroca .nv-ag-troca-luz { background: var(--brand); box-shadow: none }
+.mc-pcorpo .mc-agtroca button.on { color: #fff }
+.mc-ag { margin-top: 4px; color: var(--mc-ink) }
+.mc-ag .nv-ag-trilha { color: var(--mc-mut) }
+.mc-ag .nv-ag-trilha button { border-radius: 99px }
+.mc-ag .nv-ag-trilha button:hover { background: rgba(16,54,86,.06) }
+.mc-ag .nv-ag-trilha [aria-current] { color: var(--brand) }
+.mc-ag .nv-ag-volta { border-radius: 50%; background: var(--brand); color: #fff; box-shadow: 0 8px 18px -10px rgba(16,54,86,.8) }
+.mc-ag .nv-ag-item { border-radius: 24px; background: #fff; box-shadow: 0 1px 2px rgba(13,34,56,.05), 0 18px 36px -18px rgba(13,34,56,.28) }
+.mc-ag .nv-ag-item b { font-weight: 800 }
+.mc-ag .nv-ag-item small { color: var(--mc-mut) }
+.mc-ag .nv-ag-ic { border-radius: 50%; background: color-mix(in srgb, var(--c) 13%, #fff); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 6%, transparent) }
+.mc-ag .nv-ag-n b { color: var(--brand) }
+.mc-ag .nv-ag-n small { color: var(--mc-mut) }
+.mc-ag .nv-ag-faixa { height: 6px; border-radius: 3px; background: #E6ECF2 }
+.mc-ag .nv-ag-seta { width: 32px; height: 32px; border-radius: 50%; background: #EEF2F6; color: var(--brand); opacity: 1 }
+.mc-ag .nv-ag-reg h3 { color: var(--mc-mut); font-size: 13px; letter-spacing: .04em; text-transform: none; font-weight: 800 }
+.mc-ag .nv-ag-reg h3 small { background: var(--gold); color: var(--brand2) }
+.mc-ag .nv-ag-cabeca { border-radius: 24px; background: linear-gradient(120deg, #FFD36E, var(--gold) 50%, #F8B93A); color: var(--brand2); box-shadow: 0 20px 36px -18px rgba(244,166,42,.9), inset 0 1px 0 rgba(255,255,255,.5) }
+.mc-ag .nv-ag-cabeca small { color: var(--brand2); opacity: .75; font-weight: 600 }
+.mc-ag .nv-ag-conta span { padding: 4px 9px; border-radius: 99px; background: rgba(255,255,255,.55) }
+
+@media (prefers-reduced-motion: reduce) {
+  .nv-ag-corpo.desce, .nv-ag-corpo.sobe, .nv-ag-lista > li, .nv-ag-faixa i, .nv-ag-trilha { animation: none }
+  .nv-ag-troca-luz, .nv-ag-seta { transition: none }
+}

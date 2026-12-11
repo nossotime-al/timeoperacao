@@ -162,7 +162,8 @@ async function operacaoReal(uid: string, estrito = false): Promise<Operacao> {
   for (const { s, vistorias, unidades } of lidos) {
     const nomeDe = (id: number) => unidades.find((u) => u.id === id)?.name ?? `Local ${id}`
     for (const v of vistorias) {
-      if (v.status === 'completed') { const n = notaDa(v); if (n) feitas.push({ orgao: s.orgao, local: nomeDe(v.unit_id), nota: n, data: v.inspected_on }) }
+      // dono 11/12: na contagem só entram as unidades da área da secretaria (as do cadastro dela)
+      if (v.status === 'completed') { const u = unidades.find((x) => x.id === v.unit_id), n = notaDa(v); if (u && n) feitas.push({ orgao: s.orgao, local: u.name, nota: n, data: v.inspected_on }) }
       else if (v.owner === uid) {
         const feitos = v.rooms.filter((r) => r.situacao || (r.falas ?? []).length).length
         const em = v.updated_at ? new Date(v.updated_at) : null

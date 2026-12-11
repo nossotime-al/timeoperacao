@@ -9,6 +9,7 @@ import { Menu, type Aba } from './InicioNovo'
 import { Microfone } from './PastaNova'
 import { Nota, Rosca, SIT, Tendencia, Vazio, chipsRegioes, descProb, nomeEscopo, plural, type KP } from './Painel'
 import { Ajuda, ComAjuda } from './AjudaNova'
+import { Agrupado, TrocaVer, useVer } from './Agrupar'
 
 /*
  * Ranking, painel, histórico (Vistorias) e boletim nas três propostas aprovadas em 11/12.
@@ -44,9 +45,19 @@ export function PainelNovo({ k, vista, mudarVista, irMais }: { k: KP; vista: Vis
 function useHist(k: KP) {
   const [nota, setNota] = useState<Filtro>('')
   const vs = useMemo(() => (nota ? k.hist.filter((v) => v.nivel === nota) : k.hist), [k.hist, nota])
-  return { nota, setNota: (n: Filtro) => { tocar(); setNota(n) }, vs }
+  const { ver, mudar } = useVer()
+  return { nota, setNota: (n: Filtro) => { tocar(); setNota(n) }, vs, ver, mudarVer: mudar }
 }
 type Hist = ReturnType<typeof useHist>
+/** Dentro da pasta, ou com uma secretaria só, o agrupamento começa no assunto. */
+const soAssunto = (k: KP) => Boolean(k.orgao) || k.op.pastas.length <= 1
+const Troca = ({ k, h, cls }: { k: KP; h: Hist; cls: string }) => <TrocaVer ver={h.ver} mudar={h.mudarVer} soAssunto={soAssunto(k)} cls={cls} />
+/** Vistorias prontas: agrupadas (secretaria, assunto, unidade) ou por data, como a pessoa escolheu. */
+function Prontas({ k, h, cls, lista, vazioCls }: { k: KP; h: Hist; cls: string; lista: (vs: Visto[]) => ReactNode; vazioCls: string }) {
+  const vazio = <p className={vazioCls}>{h.nota && !k.busca ? 'Nenhuma visita com essa nota.' : nada(k)}</p>
+  if (h.ver === 'data') return <>{!h.vs.length && vazio}{h.vs.length > 0 && lista(h.vs)}</>
+  return <Agrupado vs={h.vs} pastas={k.op.pastas} cls={cls} soAssunto={soAssunto(k)} lista={lista} subir={k.subir} vazio={vazio} />
+}
 const FILTROS: [Filtro, string, string][] = [['', 'Todas', ''], ['Péssima', 'Péssimas', 'pessimo'], ['Regular', 'Regulares', 'regular'], ['Boa', 'Boas', 'bom']]
 
 function FiltroNota({ h, cls }: { h: Hist; cls: string }) {
@@ -219,9 +230,15 @@ function HistAu({ k, h, titulo = false }: { k: KP; h: Hist; titulo?: boolean }) 
     <section className="au-psec au-phist" id="nv-p-hist" aria-label="Histórico de vistorias">
       {titulo && <div className="au-pcab"><h2>Histórico<Ajuda chave="historico" /></h2><small>{plural(k.hist.length, 'visita', 'visitas')}</small></div>}
       <BuscaP k={k} cls="au" />
+      <Troca k={k} h={h} cls="au" />
       <FiltroNota h={h} cls="au" />
-      {!h.vs.length && <p className="au-pnada">{h.nota && !k.busca ? 'Nenhuma visita com essa nota.' : nada(k)}</p>}
-      {porMes(h.vs).map(([mes, vs]) => (
+      <Prontas k={k} h={h} cls="au" vazioCls="au-pnada" lista={(vs) => <ListaAu k={k} vs={vs} />} />
+    </section>
+  )
+}
+function ListaAu({ k, vs: todas }: { k: KP; vs: Visto[] }) {
+  return <>
+      {porMes(todas).map(([mes, vs]) => (
         <div key={mes} className="au-pmes">
           <h3>{mes}</h3>
           <ul>
@@ -240,8 +257,7 @@ function HistAu({ k, h, titulo = false }: { k: KP; h: Hist; titulo?: boolean }) 
           </ul>
         </div>
       ))}
-    </section>
-  )
+  </>
 }
 
 // ================================================================ 2 · Cockpit
@@ -353,21 +369,26 @@ function HistCk({ k, h, titulo = false }: { k: KP; h: Hist; titulo?: boolean }) 
     <section className="ck-phist" id="nv-p-hist" aria-label="Histórico de vistorias">
       {titulo && <div className="ck-pcab"><span className="ck-lbl">Registro de visitas<Ajuda chave="historico" /></span><span className="ck-lbl">{k.hist.length}</span></div>}
       <BuscaP k={k} cls="ck" />
+      <Troca k={k} h={h} cls="ck" />
       <FiltroNota h={h} cls="ck" />
-      {!h.vs.length && <p className="ck-pnada">{h.nota && !k.busca ? 'Nenhuma visita com essa nota.' : nada(k)}</p>}
-      {h.vs.length > 0 && <ol className="ck-pn ck-plog">
-        {h.vs.map((v, i) => (
-          <li key={v.id}>
-            {(i === 0 || h.vs[i - 1].data.slice(0, 10) !== v.data.slice(0, 10)) && <span className="ck-pdata nv-mono">— {diaMes(v.data)} · {semana(v.data)}</span>}
-            <button type="button" className={'toque ' + SIT[v.nivel]} onClick={() => k.abrir(v)}>
-              <i className={'nv-pn-ponto ' + SIT[v.nivel]} aria-hidden="true" />
-              <span className="nv-cresce"><b>{v.local.nome}</b><small className="nv-mono">{v.sigla} · {modoDe(v.modo).curto}{v.origem === 'aparelho' ? ' · NESTE APARELHO' : ''}</small></span>
-              <em className="nv-mono">{v.nivel}</em>
-            </button>
-          </li>
-        ))}
-      </ol>}
+      <Prontas k={k} h={h} cls="ck" vazioCls="ck-pnada" lista={(vs) => <ListaCk k={k} vs={vs} />} />
     </section>
+  )
+}
+function ListaCk({ k, vs }: { k: KP; vs: Visto[] }) {
+  return (
+    <ol className="ck-pn ck-plog">
+      {vs.map((v, i) => (
+        <li key={v.id}>
+          {(i === 0 || vs[i - 1].data.slice(0, 10) !== v.data.slice(0, 10)) && <span className="ck-pdata nv-mono">— {diaMes(v.data)} · {semana(v.data)}</span>}
+          <button type="button" className={'toque ' + SIT[v.nivel]} onClick={() => k.abrir(v)}>
+            <i className={'nv-pn-ponto ' + SIT[v.nivel]} aria-hidden="true" />
+            <span className="nv-cresce"><b>{v.local.nome}</b><small className="nv-mono">{v.sigla} · {modoDe(v.modo).curto}{v.origem === 'aparelho' ? ' · NESTE APARELHO' : ''}</small></span>
+            <em className="nv-mono">{v.nivel}</em>
+          </button>
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -393,7 +414,7 @@ function Mc({ k, vista }: P) {
           </header>
         )}
         {!k.carregando && (vist
-          ? <><BuscaP k={k} cls="mc" /><FiltroNota h={h} cls="mc" /></>
+          ? <><BuscaP k={k} cls="mc" /><Troca k={k} h={h} cls="mc" /><FiltroNota h={h} cls="mc" /></>
           : k.topo
           ? <div className="mc-phoje">
             <div className="nv-cresce"><small>Na {sigla ?? 'rede'} hoje</small><b>{b.conformidade}%</b><span>conformes · {b.vistoriados} de {plural(b.locaisTotal, 'local', 'locais')}</span></div>
@@ -450,7 +471,7 @@ function Mc({ k, vista }: P) {
             <span className="nv-cresce"><b>Boletim {k.pasta ? `da ${k.pasta.sigla}` : 'da rede'}</b><small>PDF, WhatsApp e cópia{k.regiao ? ` · ${k.regiao}` : ''}</small></span>
             <Ic n="seta" t={22} w={2.4} />
           </button>
-          {k.topo && <><div className="mc-pt"><h2>Linha do tempo<Ajuda chave="historico" /></h2><small>{plural(k.hist.length, 'visita', 'visitas')}</small></div><BuscaP k={k} cls="mc" /><FiltroNota h={h} cls="mc" /><HistMc k={k} h={h} /></>}
+          {k.topo && <><div className="mc-pt"><h2>Linha do tempo<Ajuda chave="historico" /></h2><small>{plural(k.hist.length, 'visita', 'visitas')}</small></div><BuscaP k={k} cls="mc" /><Troca k={k} h={h} cls="mc" /><FiltroNota h={h} cls="mc" /><HistMc k={k} h={h} /></>}
         </>)}
       </div>
       {k.topo && <Rodape k={k} cls="mc">Ver {b.faltam.length === 1 ? 'o local' : `os ${b.faltam.length} locais`} que {b.faltam.length === 1 ? 'falta' : 'faltam'}</Rodape>}
@@ -474,8 +495,13 @@ function porSemana(vs: Visto[]): [string, Visto[]][] {
 function HistMc({ k, h }: { k: KP; h: Hist }) {
   return (
     <section className="mc-phist" id="nv-p-hist" aria-label="Histórico de vistorias">
-      {!h.vs.length && <p className="mc-pnada">{h.nota && !k.busca ? 'Nenhuma visita com essa nota.' : nada(k)}</p>}
-      {porSemana(h.vs).map(([t, vs]) => (
+      <Prontas k={k} h={h} cls="mc" vazioCls="mc-pnada" lista={(vs) => <ListaMc k={k} vs={vs} />} />
+    </section>
+  )
+}
+function ListaMc({ k, vs: todas }: { k: KP; vs: Visto[] }) {
+  return <>
+      {porSemana(todas).map(([t, vs]) => (
         <div key={t} className="mc-psem">
           <h3>{t}</h3>
           <ul className="mc-card">
@@ -489,8 +515,7 @@ function HistMc({ k, h }: { k: KP; h: Hist }) {
           </ul>
         </div>
       ))}
-    </section>
-  )
+  </>
 }
 
 export { cls3 }

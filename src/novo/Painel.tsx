@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode, type RefObject } from 'react'
 import { abrirWhatsApp } from '../lib/whatsapp'
 import { Ic } from './icones'
 import { tocar, type Linha } from './linha'
@@ -92,21 +92,25 @@ export function Painel({ linha, op, usuario, foco, sair, topo, gancho, recarrega
   // voltar do celular: fecha a folha aberta; sem folha, volta ao Início
   const folhaRef = useRef(folha)
   folhaRef.current = folha
-  if (gancho) gancho.current = () => { if (!folhaRef.current) return false; setFolha(null); return true }
+  // dentro das vistorias agrupadas, o voltar sobe um nível (unidade, assunto, secretaria) antes de sair
+  const subir = useRef<(() => boolean) | null>(null)
+  if (gancho) gancho.current = () => { if (folhaRef.current) { setFolha(null); return true } return subir.current?.() ?? false }
   useEffect(() => {
     if (topo) return
     try { history.pushState({ nv: 'painel' }, '') } catch { /* sem histórico */ }
     const f = () => {
       if (folhaRef.current) { setFolha(null); try { history.pushState({ nv: 'painel' }, '') } catch { /* idem */ } }
+      else if (!querMais.current && !saindo.current && subir.current?.()) { try { history.pushState({ nv: 'painel' }, '') } catch { /* idem */ } }
       else sair(querMais.current)
     }
     addEventListener('popstate', f)
     return () => removeEventListener('popstate', f)
   }, [])
-  const voltar = () => { tocar(); try { history.back() } catch { sair() } }
+  const saindo = useRef(false)
+  const voltar = () => { tocar(); saindo.current = true; try { history.back() } catch { sair() } }
 
   const atualizar = async () => { await Promise.all([lidos.recarregar(), recarregarOp?.()]) }
-  const k: KP = { atualizar, topo, linha, op, b, pasta, orgao, regiao, busca, hist, carregando: dados.carregando, erro: dados.erro, escolherPasta, escolherRegiao, setBusca, abrir, setFolha, voltar, aviso: setAviso, secao: foco?.secao }
+  const k: KP = { atualizar, topo, linha, op, b, pasta, orgao, regiao, busca, hist, carregando: dados.carregando, erro: dados.erro, escolherPasta, escolherRegiao, setBusca, abrir, setFolha, voltar, aviso: setAviso, secao: foco?.secao, subir }
   return (
     <div className={'nv-pn ' + (topo ? 'r' : cls3(linha) + ' nv-pn-solto')}>
       <PainelNovo k={k} vista={vista} mudarVista={(v) => { tocar(); setVista(v) }} irMais={() => { querMais.current = true; voltar() }} />
@@ -128,6 +132,8 @@ export type KP = {
   topo?: ReactNode; linha: Linha; op: Op; b: Panorama; pasta: Pasta | null; orgao: string; regiao: string; busca: string; hist: Visto[]; carregando: boolean; erro: string
   escolherPasta: (o: string) => void; escolherRegiao: (r: string) => void; setBusca: (s: string) => void; abrir: (v: Visto) => void
   setFolha: (f: Folha) => void; voltar: () => void; aviso: (t: string) => void; secao?: 'historico'
+  /** o voltar do celular sobe um nível nas vistorias agrupadas */
+  subir?: MutableRefObject<(() => boolean) | null>
 }
 
 // ---------------------------------------------------------------- peças comuns

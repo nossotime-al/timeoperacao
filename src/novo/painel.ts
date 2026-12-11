@@ -169,8 +169,17 @@ async function doBanco(pastas: Pasta[], estrito = false): Promise<{ vistos: Vist
 // ---------------------------------------------------------------- as contas do painel
 export type Recorte = { orgao: string; regiao: string; desde?: string }
 
+/**
+ * Dono 11/12: nas vistorias só entram as unidades da área de cada secretaria (na Saúde, unidades de saúde; na Educação,
+ * escolas; na Assistência, CRAS, Centro POP, abrigos e afins). Ficam de fora o ponto avulso, o local cadastrado na hora
+ * e os estabelecimentos da Vigilância Sanitária, que não são unidades da secretaria.
+ */
+export function daArea(v: Visto, unidades: Map<string, Local[]>): boolean {
+  return !v.local.avulso && (unidades.get(v.orgao) ?? []).some((l) => l.id === v.local.id)
+}
+
 export function panorama(todos: Visto[], unidades: Map<string, Local[]>, r: Recorte): Panorama {
-  const daPasta = todos.filter((v) => !r.orgao || v.orgao === r.orgao)
+  const daPasta = todos.filter((v) => (!r.orgao || v.orgao === r.orgao) && daArea(v, unidades))
   const locaisPasta = r.orgao ? (unidades.get(r.orgao) ?? []) : [...unidades.values()].flat()
   const regioes = r.orgao ? [...new Set(locaisPasta.map((l) => l.regiao).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true })) : []
   const naRegiao = (l: Local) => !r.regiao || l.regiao === r.regiao
