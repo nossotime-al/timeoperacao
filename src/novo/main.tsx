@@ -7,6 +7,7 @@ import './coleta.css'
 import './aurora.css'
 import './cockpit.css'
 import './marca.css'
+import './pasta.css'
 import './relatorio.css'
 import './painel.css'
 

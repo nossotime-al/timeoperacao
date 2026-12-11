@@ -13,7 +13,7 @@ export type AbaPasta = 'vistoria' | 'ranking'
 let focarAba = false
 export function AbasPasta({ linha, pasta, aba, mudar }: { linha: Linha; pasta: Pasta; aba: AbaPasta; mudar: (a: AbaPasta) => void }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
-  const itens: [AbaPasta, string, NomeIcone][] = [['vistoria', 'Nova vistoria', 'mais'], ['ranking', linha === 2 ? 'Ranking' : 'Ranking e histórico', 'grafico']]
+  const itens: [AbaPasta, string, NomeIcone][] = [['vistoria', 'Nova vistoria', 'mais2'], ['ranking', linha === 2 ? 'Ranking' : 'Ranking e histórico', 'trofeu']]
   useLayoutEffect(() => { if (!focarAba) return; focarAba = false; refs.current[aba === 'vistoria' ? 0 : 1]?.focus({ preventScroll: true }) }, [aba])
   const ir = (a: AbaPasta) => { if (a === aba) return; tocar(); mudar(a) }
   const teclas = (e: KeyboardEvent) => {
@@ -28,7 +28,7 @@ export function AbasPasta({ linha, pasta, aba, mudar }: { linha: Linha; pasta: P
       {itens.map(([id, t, ic], i) => (
         <button key={id} ref={(el) => { refs.current[i] = el }} type="button" role="tab" id={`nv-ab-${id}`} aria-selected={aba === id} tabIndex={aba === id ? 0 : -1}
           className={'nv-ab-b' + (aba === id ? ' on' : '')} onClick={() => ir(id)}>
-          <Ic n={ic} t={17} w={2} />
+          {linha === 3 && <Ic n={ic} t={17} w={2.2} />}
           <span>{t}</span>
           {id === 'ranking' && pasta.pessimo > 0 && <em className="nv-ab-alerta" aria-label={`${pasta.pessimo} ${pasta.pessimo === 1 ? 'péssima' : 'péssimas'}`}>{pasta.pessimo}</em>}
         </button>
