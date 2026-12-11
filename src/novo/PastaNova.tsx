@@ -168,7 +168,7 @@ function VisaNova({ gr, modo, escolher, cls }: { gr: Grupos; modo: ModoId | null
 }
 
 /** Barra de etapas com rótulos (Aurora e Marca). */
-function Etapas({ cls, passo, modo, local, sigla }: { cls: string; passo: Passo; modo: ModoId | null; local: Local | null; sigla: string }) {
+function Etapas({ cls, passo, modo, local }: { cls: string; passo: Passo; modo: ModoId | null; local: Local | null; sigla: string }) {
   const n = passo === 'modo' ? 0 : passo === 'local' ? 1 : 2
   const itens = [
     n > 0 && modo ? (cls === 'mc' ? modoDe(modo).curto : `Tipo · ${modoDe(modo).curto}`) : 'Tipo',

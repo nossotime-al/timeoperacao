@@ -262,7 +262,7 @@ function pontoLivre(p: Pasta, alvo: 'ponto' | 'estabelecimento'): Local {
 }
 
 /** Um estabelecimento que não está na lista, cadastrado na hora pelo nome ou pelo CNPJ digitado na busca. */
-export function novoEstabelecimento(texto: string, p: Pasta): Local {
+export function novoEstabelecimento(texto: string, _p: Pasta): Local {
   const t = texto.trim(), cnpj = /^[\d./-]{11,}$/.test(t)
   const nome = cnpj ? `Estabelecimento CNPJ ${t}` : t
   return {
