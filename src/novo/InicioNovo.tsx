@@ -2,7 +2,8 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import iconeNt from '../assets/icone-nt.svg'
 import { Ic, type NomeIcone } from './icones'
 import { LINHAS, tocar, type Linha } from './linha'
-import { haQuanto, type Operacao, type Pasta, type Rascunho } from './operacao'
+import { haQuanto, type Operacao, type Pasta, type Prioridade, type Rascunho } from './operacao'
+import type { Foco } from './Painel'
 
 /*
  * Início novo (aprovado pelo dono em 11/12, nas três linhas). Cobre tudo o que o Início do escopo tem
@@ -11,7 +12,7 @@ import { haQuanto, type Operacao, type Pasta, type Rascunho } from './operacao'
  * tipos de local de cada pasta e o que precisa de você primeiro.
  *   1 Claro · Visão da operação   2 Escuro · Centro de comando   3 Cor do cliente · Precisa de você
  */
-type Props = { linha: Linha; mudarLinha: (l: Linha) => void; nome?: string; op: Operacao | null; erro?: string; sair: () => void; entrarNaPasta: (p: Pasta) => void; retomar: (r: Rascunho) => void }
+type Props = { linha: Linha; mudarLinha: (l: Linha) => void; nome?: string; op: Operacao | null; erro?: string; sair: () => void; entrarNaPasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; abrirPainel?: (f: Foco) => void }
 type Folha = '' | 'rascunhos' | 'mais'
 
 const VERDE = '#12b76a', AMARELO = '#f79009', VERMELHO = '#f04438'
@@ -29,7 +30,7 @@ function useOnline() {
   return on
 }
 
-export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPasta, retomar }: Props) {
+export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPasta, retomar, abrirPainel }: Props) {
   const [folha, setFolha] = useState<Folha>('')
   const [aviso, setAviso] = useState<{ t: string; d: string } | null>(null)
   const online = useOnline()
@@ -38,6 +39,8 @@ export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPa
   const pasta = (p: Pasta) => { tocar(); entrarNaPasta(p) }
   const abrirRascunho = (r: Rascunho) => { tocar(); setFolha(''); retomar(r) }
   const emBreve = (t: string) => { tocar(); setAviso({ t, d: 'Esta tela entra na próxima etapa do rascunho' }) }
+  // etapa 5: Painel abre o ranking; Vistorias abre o histórico; Revisar abre o relatório do local crítico
+  const painel = (f: Foco, t: string) => { if (!abrirPainel || !op) return emBreve(t); tocar(); abrirPainel(f) }
   const nRasc = op?.rascunhos.length ?? 0
 
   const botaoRascunhos = (
@@ -50,7 +53,7 @@ export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPa
   let corpo: ReactNode
   if (!op) corpo = <Carregando erro={erro} />
   else if (linha === 2) corpo = <Comando op={op} online={online} botao={botaoRascunhos} pasta={pasta} retomar={abrirRascunho} />
-  else if (linha === 3) corpo = <Prioridades op={op} nome={nome} botao={botaoRascunhos} pasta={pasta} retomar={abrirRascunho} acao={emBreve} />
+  else if (linha === 3) corpo = <Prioridades op={op} nome={nome} botao={botaoRascunhos} pasta={pasta} retomar={abrirRascunho} acao={(t, p) => (p?.tom === 'critico' ? painel({ orgao: p.orgao, local: p.titulo }, t) : emBreve(t))} />
   else corpo = <Operacao1 op={op} status={status} botao={botaoRascunhos} pasta={pasta} retomar={abrirRascunho} />
 
   const abas: [NomeIcone, string][] = linha === 3 ? [['casa', 'Hoje'], ['grade', 'Pastas'], ['grafico', 'Painel'], ['mais', 'Mais']] : [['casa', 'Início'], ['lista', 'Vistorias'], ['grafico', 'Painel'], ['mais', 'Mais']]
@@ -60,7 +63,7 @@ export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPa
       <nav className="nv-abas" aria-label="Menu">
         {abas.map(([ic, t], i) => (
           <button key={t} type="button" className="nv-aba" aria-current={i === 0 ? 'page' : undefined}
-            onClick={() => (i === 0 ? scrollTo({ top: 0, behavior: 'smooth' }) : i === 3 ? (tocar(), setFolha('mais')) : emBreve(t))}>
+            onClick={() => (i === 0 ? scrollTo({ top: 0, behavior: 'smooth' }) : i === 3 ? (tocar(), setFolha('mais')) : i === 2 ? painel({}, t) : linha !== 3 ? painel({ secao: 'historico' }, t) : emBreve(t))}>
             <span className="nv-aba-pill"><Ic n={ic} t={22} /></span>{t}
           </button>
         ))}
@@ -278,7 +281,7 @@ function Comando({ op, online, botao, pasta, retomar }: { op: Operacao; online: 
 }
 
 // ---------------------------------------------------------------- Linha 3 · Cor do cliente · Precisa de você
-function Prioridades({ op, nome, botao, pasta, retomar, acao }: { op: Operacao; nome?: string; botao: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; acao: (t: string) => void }) {
+function Prioridades({ op, nome, botao, pasta, retomar, acao }: { op: Operacao; nome?: string; botao: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; acao: (t: string, p?: Prioridade) => void }) {
   const primeiro = (nome || '').split(' ')[0]
   const cor = { critico: VERMELHO, rascunho: AMARELO, atencao: '#1F4FD1' }
   return (
@@ -299,7 +302,7 @@ function Prioridades({ op, nome, botao, pasta, retomar, acao }: { op: Operacao; 
               <div key={i} className="nv-prio" style={{ '--c': cor[p.tom] } as CSSProperties}>
                 <span className="nv-cresce"><b>{p.titulo}</b><small>{p.detalhe}</small></span>
                 <button type="button" className={'nv-prio-b toque' + (i === 0 ? ' forte' : '')}
-                  onClick={() => { if (p.tom === 'rascunho' && op.rascunhos[0]) retomar(op.rascunhos[0]); else acao(p.acao) }}>{p.acao}</button>
+                  onClick={() => { if (p.tom === 'rascunho' && op.rascunhos[0]) retomar(op.rascunhos[0]); else acao(p.acao, p) }}>{p.acao}</button>
               </div>
             ))}
           </div>
