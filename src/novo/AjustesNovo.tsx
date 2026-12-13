@@ -311,8 +311,8 @@ function AjCk({ k }: { k: K }) {
       <Aparencia k={k} />
       <h2 className="ck-lbl ajn-ck-h">Módulos</h2>
       <div className="ajn-ck-mods">
-        <button type="button" className="ck-pn ajn-ck-mod toque" onClick={() => k.abrir({ t: 'suporte' })}><span className="ajn-ck-mic" aria-hidden="true"><Ic n="apoio" t={18} /></span><span className="nv-cresce"><b>Suporte</b><small className="nv-mono">CANAL DIRETO · TIME ADM</small></span><Ic n="direita" t={17} /></button>
-        {k.acessos && k.adm && <button type="button" className="ck-pn ajn-ck-mod toque" onClick={k.acessos}><span className="ajn-ck-mic" aria-hidden="true"><Ic n="pessoa" t={18} /></span><span className="nv-cresce"><b>Acessos</b><small className="nv-mono">{k.adm.pessoas} ATIVOS · {k.adm.convites} CONVITES</small></span><Ic n="direita" t={17} /></button>}
+        <button type="button" className="ck-pn ajn-ck-mod toque" onClick={() => k.abrir({ t: 'suporte' })}><span className="ajn-ck-mic" aria-hidden="true"><Ic n="apoio" t={18} /></span><span className="nv-cresce"><b>Suporte</b><small className="nv-mono">Canal direto · Time ADM</small></span><Ic n="direita" t={17} /></button>
+        {k.acessos && k.adm && <button type="button" className="ck-pn ajn-ck-mod toque" onClick={k.acessos}><span className="ajn-ck-mic" aria-hidden="true"><Ic n="pessoa" t={18} /></span><span className="nv-cresce"><b>Acessos</b><small className="nv-mono">{k.adm.pessoas} ativos · {k.adm.convites} convites</small></span><Ic n="direita" t={17} /></button>}
       </div>
       <button type="button" className={'ck-bt bad ajn-sair ajn-ck-sair toque' + (k.saindo ? ' armado' : '')} onClick={k.botaoSair} aria-live="polite">
         <Ic n="sair" t={18} w={2} /><span className="nv-mono">{k.saindo ? 'Confirmar saída' : 'Sair da conta'}</span><Pavio on={k.saindo} />

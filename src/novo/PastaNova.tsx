@@ -147,7 +147,7 @@ function Radar({ c, avulso }: { c: Chegada; avulso?: boolean }) {
         {c.gps && !avulso && d && <><circle cx={ux} cy={uy} r="12" className="voce-halo" /><circle cx={ux} cy={uy} r="6" className="voce" /></>}
         {d && !avulso && c.distTxt && <text x={ux + 12} y={uy - 10} className="rot">{c.distTxt.toUpperCase()}</text>}
       </svg>
-      {!avulso && <span className="ck-radar-lim nv-mono">RAIO {c.limite} M</span>}
+      {!avulso && <span className="ck-radar-lim nv-mono">Raio de {c.limite} m</span>}
     </div>
   )
 }

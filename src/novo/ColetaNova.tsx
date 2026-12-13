@@ -333,7 +333,7 @@ export function ColetaCk({ k }: { k: K }) {
                     </div>
                     <h2>{a.nome}<Ajuda chave="registrar" /></h2>
                     <Vazio k={k} a={a} />
-                    <Fotos k={k} a={a} mais="+ FOTO" />
+                    <Fotos k={k} a={a} mais="+ Foto" />
                     <Falas k={k} a={a} dica={<><b>IA ›</b> transcreve a fala e escreve a nota quando você avaliar.</>} />
                     <NotaIA a={a} />
                     <Previa k={k} a={a} />

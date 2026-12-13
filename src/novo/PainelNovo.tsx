@@ -24,6 +24,7 @@ export type Vista = 'ranking' | 'painel' | 'vistorias'
 type Filtro = '' | 'Péssima' | 'Regular' | 'Boa'
 type P = { k: KP; vista: Vista }
 const cls3 = (l: Linha) => (l === 2 ? 'ck' : l === 3 ? 'mc' : 'au')
+const semanaCk = (iso: string) => { const d = new Date(iso.slice(0, 10) + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''); return d.charAt(0).toUpperCase() + d.slice(1) }
 const semana = (iso: string) => new Date(iso.slice(0, 10) + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '').toUpperCase()
 const diaMes = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 
@@ -277,7 +278,7 @@ function Ck({ k, vista }: P) {
             <span className="ck-hud"><i className="ck-led" />{vist ? 'Registro de visitas' : `Painel · ${escopoNome(k)}`}{!vist && <Ajuda chave="panorama" />}</span>
             <h1>{vist ? <>Vistorias<Ajuda chave="historico" /></> : nomeEscopo(k)}</h1>
           </div>
-          {vist ? <span className="ck-pconta nv-mono">{k.hist.length}</span> : <BotaoPasta k={k} cls="ck" rot="PASTA" />}
+          {vist ? <span className="ck-pconta nv-mono">{k.hist.length}</span> : <BotaoPasta k={k} cls="ck" rot="Pasta" />}
           {k.atualizar && <BotaoAtualizar pele="ck-ibt" recarregar={k.atualizar} />}
         </header>
       )}
@@ -325,7 +326,7 @@ function Ck({ k, vista }: P) {
                 <div className="nv-cresce">
                   <div className="ck-poc-a"><b>{o.item}</b><span className="nv-mono">{o.locais}×</span></div>
                   <Pilha o={o} max={max} />
-                  <small className="nv-mono">{o.pessimo} PÉSSIMO · {o.regular} REGULAR{o.categoria ? ` · ${o.categoria.toUpperCase()}` : ''}</small>
+                  <small className="nv-mono">{o.pessimo} péssimo · {o.regular} regular{o.categoria ? ` · ${o.categoria}` : ''}</small>
                   {o.impacto && <small>{o.impacto}</small>}
                 </div>
               </li>
@@ -380,7 +381,7 @@ function ListaCk({ k, vs }: { k: KP; vs: Visto[] }) {
     <ol className="ck-pn ck-plog">
       {vs.map((v, i) => (
         <li key={v.id}>
-          {(i === 0 || vs[i - 1].data.slice(0, 10) !== v.data.slice(0, 10)) && <span className="ck-pdata nv-mono">— {diaMes(v.data)} · {semana(v.data)}</span>}
+          {(i === 0 || vs[i - 1].data.slice(0, 10) !== v.data.slice(0, 10)) && <span className="ck-pdata nv-mono">— {diaMes(v.data)} · {semanaCk(v.data)}</span>}
           <button type="button" className={'toque ' + SIT[v.nivel]} onClick={() => k.abrir(v)}>
             <i className={'nv-pn-ponto ' + SIT[v.nivel]} aria-hidden="true" />
             <span className="nv-cresce"><b>{v.local.nome}</b><small className="nv-mono">{v.sigla} · {modoDe(v.modo).curto}{v.origem === 'aparelho' ? ' · neste aparelho' : ''}</small></span>
