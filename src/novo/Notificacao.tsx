@@ -9,6 +9,10 @@ import { useEsc } from './movimento'
 import { clsDa } from './PastaNova'
 import { traco, type Ponto } from './Relatorio'
 import { roteiroDe } from './roteiros'
+import { cnpjValido, diaDe, falado, formatarCnpj, fuso, horaDe, juntar, partesDe, situacaoNotif, so, textoNotificacao } from './notificacaoRegras'
+
+export { cnpjValido, falado, formatarCnpj, partesDe, situacaoNotif, textoNotificacao }
+const agora = () => new Date().toISOString()
 
 /*
  * Pedido do dono (13/12, com a foto do formulário em papel): "Acrescenta isso na vigilância, faça com que o formulário seja
@@ -49,34 +53,6 @@ type Texto = (typeof TEXTOS)[number]
 const ORDEM = ['numero', ...CAMPOS_NOTIF.filter((c) => c.tipo !== 'date').map((c) => c.id), 'legislacao', 'motivo', 'senhoria', 'prazo', 'localCiencia']
 const ROTULO: Record<string, string> = { numero: 'Número', legislacao: 'Legislação infringida', motivo: 'Em virtude de', senhoria: 'Notificado (v. senhoria)', prazo: 'Prazo em dias', localCiencia: 'Local da ciência', ...Object.fromEntries(CAMPOS_NOTIF.map((c) => [c.id, c.rotulo])) }
 const PRAZOS = ['5', '10', '15', '30', '60']
-
-const so = (t: string) => (t ?? '').replace(/\D/g, '')
-export const formatarCnpj = (t: string) => {
-  const d = so(t).slice(0, 14)
-  if (d.length !== 14) return t
-  return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`
-}
-/** confere os dígitos do CNPJ (o mesmo cálculo da Receita) */
-export function cnpjValido(t: string): boolean {
-  const d = so(t)
-  if (d.length !== 14 || /^(\d)\1+$/.test(d)) return false
-  const dv = (n: number) => {
-    const pesos = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
-    const s = pesos.reduce((a, p, i) => a + Number(d[i]) * p, 0) % 11
-    return s < 2 ? 0 : 11 - s
-  }
-  return dv(12) === Number(d[12]) && dv(13) === Number(d[13])
-}
-const agora = () => new Date().toISOString()
-const fuso = { timeZone: 'America/Sao_Paulo' } as const
-/** "2026-12-13" e "14:44" no fuso de Maceió */
-const diaDe = (iso: string) => new Intl.DateTimeFormat('sv-SE', fuso).format(new Date(iso))
-const horaDe = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { ...fuso, hour: '2-digit', minute: '2-digit' })
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-export const partesDe = (iso: string) => {
-  const [a, m, d] = diaDe(iso).split('-')
-  return { dia: String(Number(d)), mes: MESES[Number(m) - 1], ano: a, hora: horaDe(iso), data: `${d}/${m}/${a}` }
-}
 
 // ---------------------------------------------------------------- o que o aparelho lembra de cada estabelecimento
 const chaveEstab = (orgao: string, cnpj: string, nome: string) => `nv-estab:${orgao}:${so(cnpj).length === 14 ? so(cnpj) : nome.trim().toLowerCase()}`
@@ -139,35 +115,6 @@ function achados(k: K): string[] {
   return [...nao.map((t) => `Em desacordo: ${t.charAt(0).toLowerCase() + t.slice(1)}.`), ...ruins]
 }
 
-/** Pronta quando tem o essencial e as duas assinaturas (ou a recusa registrada). */
-export function situacaoNotif(n?: Notificacao) {
-  if (!n) return { feitos: 0, total: 9, falta: [] as string[], pronta: false, assinada: false }
-  const itens: [string, boolean][] = [
-    ['razão social ou nome', !!(n.campos.razao?.trim() || n.campos.fantasia?.trim())],
-    ['CNPJ', !!n.campos.cnpj?.trim()],
-    ['endereço', !!n.campos.endereco?.trim()],
-    ['legislação', !!n.legislacao.trim()],
-    ['o motivo', n.motivo.trim().length >= 10],
-    ['o notificado', !!n.senhoria.trim()],
-    ['o prazo', Number(n.prazo) > 0],
-    ['a assinatura do técnico', !!n.tecnico],
-    ['a ciência do notificado', !!(n.notificado || n.recusa)],
-  ]
-  const falta = itens.filter(([, ok]) => !ok).map(([t]) => t)
-  return { feitos: itens.length - falta.length, total: itens.length, falta, pronta: !falta.length, assinada: !!(n.tecnico || n.notificado || n.recusa) }
-}
-
-/** O texto da notificação, como sai no documento (o notificado lê antes de assinar). */
-export function textoNotificacao(n: Notificacao): { abertura: string; motivo: string; fecho: string } {
-  const p = partesDe(n.quando)
-  const v = (t: string, vazio = '________') => (t?.trim() ? t.trim() : vazio)
-  return {
-    abertura: `Ao(s) ${p.dia} dia(s) do mês de ${p.mes} do ano ${p.ano}, às ${p.hora.replace(':', 'h')}, no exercício de FISCALIZAÇÃO E CONTROLE SANITÁRIO, verifiquei(amos) que o estabelecimento acima citado infringiu a legislação em vigor: ${v(n.legislacao)}, em virtude de:`,
-    motivo: v(n.motivo, '(descrever as irregularidades)'),
-    fecho: `Pelo qual NOTIFICAMOS v. senhoria ${v(n.senhoria)} (proprietário e representante legal da empresa) a tudo presente, a fim de sanar as irregularidades acima citadas, no prazo de ${v(n.prazo, '___')} dias, sob pena de iniciarmos o Processo Administrativo Sanitário competente, para aplicação das sanções legais previstas. Para tanto, extraímos o presente documento em 03 (três) vias, assinadas por mim (nós), inspetor(es) da Vigilância Sanitária, cientificando-o do teor.`,
-  }
-}
-
 // ---------------------------------------------------------------- ditado (reconhecimento de voz do aparelho, em português)
 type SR = {
   lang: string; interimResults: boolean; continuous: boolean; maxAlternatives: number
@@ -180,29 +127,6 @@ const reconhecedor = (): (new () => SR) | undefined => {
   return (w.SpeechRecognition ?? w.webkitSpeechRecognition) as (new () => SR) | undefined
 }
 type Alvo = { id: string; ler: () => string; por: (v: string) => void; linhas: boolean }
-
-/** Comandos falados viram pontuação; "próximo campo" passa para o campo seguinte. */
-export function falado(t: string, linhas: boolean): { texto: string; proximo: boolean } {
-  let s = ' ' + t + ' '
-  const proximo = /\bpr[oó]ximo campo\b/i.test(s)
-  s = s.replace(/\s*\bpr[oó]ximo campo\b\s*/gi, ' ')
-  s = s.replace(/\s*\bponto e v[ií]rgula\b/gi, ';')
-  s = s.replace(/\s*\bv[ií]rgula\b/gi, ',')
-  s = s.replace(/\s*\bponto final\b/gi, '.')
-  s = s.replace(/\s*\bdois pontos\b/gi, ':')
-  s = s.replace(/\s*\bponto de interroga[cç][aã]o\b/gi, '?')
-  s = s.replace(/\s*\b(nova linha|pr[oó]xima linha|novo par[aá]grafo)\b\s*/gi, linhas ? '\n' : ' ')
-  s = s.replace(/[ \t]+([,.;:?])/g, '$1').replace(/([,.;:?])(?=[^\s\n\d])/g, '$1 ').replace(/[ \t]{2,}/g, ' ').replace(/ *\n */g, '\n')
-  s = s.replace(/(^|[.?]\s+|\n)(\p{Ll})/gu, (_m, a: string, b: string) => a + b.toUpperCase())
-  return { texto: s.replace(/^[ \t]+|[ \t]+$/g, ''), proximo }
-}
-function juntar(base: string, t: string): string {
-  if (!t) return base
-  if (!base.trim()) return t.charAt(0).toUpperCase() + t.slice(1)
-  if (/^[,.;:?\n]/.test(t) || /[\s\n]$/.test(base)) return base + t
-  const cap = /[.?]\s*$/.test(base)
-  return base + ' ' + (cap ? t.charAt(0).toUpperCase() + t.slice(1) : t)
-}
 
 function useDitado(avisar: (t: string) => void, proximoDe: (id: string) => Alvo | null) {
   const Rec = reconhecedor()

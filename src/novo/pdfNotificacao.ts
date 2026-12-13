@@ -7,7 +7,7 @@ import type { ColetaDados, Notificacao } from './coleta'
 import type { Local } from './locais'
 import { arquivoDaColeta } from './nuvem'
 import type { Pasta } from './operacao'
-import { partesDe, situacaoNotif, textoNotificacao } from './Notificacao'
+import { partesDe, situacaoNotif, textoNotificacao } from './notificacaoRegras'
 import { dataHoraSeg, type Usuario } from './relatorio'
 
 /*
