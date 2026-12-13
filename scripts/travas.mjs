@@ -195,6 +195,8 @@ const travas = [
     },
   },
 ]
+// chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
+await import('../src/chamada/trava.mjs')
 let ruim = 0
 for (const t of travas) {
   if (t.falhou()) { ruim++; console.error(`TRAVA: o erro voltou — ${t.erro}`) } else console.log(`ok — ${t.erro}`)

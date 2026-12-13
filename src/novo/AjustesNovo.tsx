@@ -10,6 +10,7 @@ import { useEsc } from './movimento'
 import type { Operacao } from './operacao'
 import { clsDa } from './PastaNova'
 import { Ajuda } from './AjudaNova'
+import { BotoesLigar } from '../chamada/Chamada'
 import type { ChaveAjuda } from './ajudaNova'
 
 /*
@@ -147,11 +148,12 @@ export function FolhaN({ linha, rotulo, fechar, larga, children }: { linha: Linh
   )
 }
 /** Cabeçalho das folhas: ícone, título, linha de apoio e fechar. */
-export function CabFolha({ linha, ic, sobre, t, fechar, ajuda }: { linha: Linha; ic: NomeIcone; sobre?: string; t: string; fechar: () => void; ajuda?: ChaveAjuda }) {
+export function CabFolha({ linha, ic, sobre, t, fechar, ajuda, extra }: { linha: Linha; ic: NomeIcone; sobre?: string; t: string; fechar: () => void; ajuda?: ChaveAjuda; extra?: ReactNode }) {
   return (
     <div className="ajn-fcab">
       <span className="ajn-fic" aria-hidden="true"><Ic n={ic} t={21} /></span>
       <div className="nv-cresce">{sobre && <small className={linha === 2 ? 'nv-mono' : ''}>{sobre}</small>}<h2>{t}{ajuda && <Ajuda chave={ajuda} />}</h2></div>
+      {extra}
       <button type="button" className="ajn-x toque" aria-label="Fechar" onClick={fechar}><Ic n="fechar" t={18} /></button>
     </div>
   )
@@ -554,7 +556,9 @@ function SuporteNovo({ linha, usuario, fechar }: { linha: Linha; usuario: { nome
   const hora = (t: number) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
   return (
     <div className="ajn-sup">
-      <CabFolha linha={linha} ic="apoio" sobre={linha === 2 ? 'Canal direto com o Time ADM' : 'Time ADM · uma conversa só'} t="Suporte" fechar={fechar} />
+      {/* dono 13/12: chamada de voz e de vídeo com o Time ADM, com a tela compartilhada se a pessoa quiser */}
+      <CabFolha linha={linha} ic="apoio" sobre={linha === 2 ? 'Canal direto com o Time ADM' : 'Time ADM · uma conversa só'} t="Suporte" fechar={fechar}
+        extra={<BotoesLigar destino={{ origem: 'suporte', para: 'suporte', app: 'Time em Campo', orgao: ORGAO }} />} />
       <div className="ajn-sup-msgs" aria-live="polite">
         {msgs.length === 0 && (
           <div className="ajn-sup-vazio">

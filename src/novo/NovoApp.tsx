@@ -10,6 +10,7 @@ import { InicioNovo } from './InicioNovo'
 import { NovaVistoria } from './NovaVistoria'
 import { Painel, type Foco } from './Painel'
 import { useLinha } from './linha'
+import { ligarChamadas } from '../chamada/app'
 import { semRascunhos, useOperacao, type Pasta, type Rascunho } from './operacao'
 
 /*
@@ -82,6 +83,10 @@ export function NovoApp() {
     if (!p) return
     setRetomando(r.local); setPasta(p)
   }
+
+  // dono 13/12: chamada de voz e vídeo com o suporte (no exemplo, o Time ADM é simulado e nada é enviado)
+  const nomeChamada = perfil?.approved ? nomeLocal || perfil.name || perfil.email : null
+  useEffect(() => (nomeChamada ? ligarChamadas(nomeChamada) : undefined), [nomeChamada])
 
   if (carregando || sessao === null) return <Abrindo />
   const problema = sessao && !DEMO ? (!perfil ? 'sem-acesso' : perfil.ativo === false ? 'desativado' : !perfil.approved ? 'sem-acesso' : null) : null
