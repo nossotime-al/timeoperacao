@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from 'pdf-lib'
+import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib'
 import { get, ref } from 'firebase/database'
 import marcaUrl from '../assets/marca.png'
 import { db, DEMO } from '../lib/firebase'
@@ -7,7 +7,7 @@ import type { ColetaDados, Notificacao } from './coleta'
 import type { Local } from './locais'
 import { arquivoDaColeta } from './nuvem'
 import type { Pasta } from './operacao'
-import { partesDe, situacaoNotif, textoNotificacao } from './notificacaoRegras'
+import { partesDe, situacaoNotif } from './notificacaoRegras'
 import { dataHoraSeg, type Usuario } from './relatorio'
 
 /*
