@@ -478,7 +478,7 @@ function FluxoCk(p: PropsNovo) {
         <button type="button" role={visa ? undefined : 'radio'} aria-checked={visa ? undefined : modo === m.id} aria-expanded={visa ? gr.visa : undefined} aria-keyshortcuts={String(i + 1)}
           className={(destaque ? 'ck-pn glow cant ck-tipo-hero' : 'ck-tipo') + ' toque' + (gr.marcado(m.id) ? ' on' : '') + (gr.g.gerais.includes(m) ? ' geral' : '')}
           style={{ '--m': m.cor, animationDelay: `${i * 35}ms` } as CSSProperties} onClick={() => (visa ? gr.alternarVisa() : p.escolherModo(m.id))}>
-          <span className="ck-num nv-mono">{String(i + 1).padStart(2, '0')}</span>
+          <span className="ck-num nv-mono">{i + 1}</span>
           {!destaque && <span className="ck-tipo-ic"><Ic n={m.icone} t={20} w={1.9} /></span>}
           <span className="nv-col nv-cresce"><b>{m.nome}</b>{destaque && <small className="nv-mono">{qtosCurto(m.id, m.blocos, pasta.sigla)}{p.sugerido === m.id ? ' · mais usado' : ''}</small>}</span>
           {!destaque && <small className="nv-mono ck-tipo-q">{qtosCurto(m.id, m.blocos, pasta.sigla)}</small>}
@@ -499,7 +499,7 @@ function FluxoCk(p: PropsNovo) {
           <div className="ck-tipos" role="radiogroup" aria-label="Tipo de visita">
             {ordem.slice(0, 1 + resto.length).map(linha)}
             {gr.g.gerais.length > 0 && <button type="button" className={'ck-tipo toque' + (gr.mais ? ' aberto' : '')} aria-expanded={gr.mais} onClick={gr.alternar} aria-keyshortcuts={String(ordem.length + 1)}>
-              <span className="ck-num nv-mono">{String(ordem.length + 1).padStart(2, '0')}</span>
+              <span className="ck-num nv-mono">{ordem.length + 1}</span>
               <span className="ck-tipo-ic"><Ic n="fabrica" t={20} w={1.9} /></span>
               <span className="nv-col nv-cresce"><b>Qualquer secretaria</b>{gr.mais && <small>{gr.nomes}</small>}</span>
               <small className="nv-mono ck-tipo-q">{gr.mais ? 'recolher' : `+${gr.g.gerais.length}`}</small>
@@ -507,7 +507,7 @@ function FluxoCk(p: PropsNovo) {
             </button>}
             {gr.mais && ordem.slice(1 + resto.length).map((m, i) => linha(m, 1 + resto.length + i))}
             {gr.g.branco && <button type="button" role="radio" aria-checked={modo === gr.g.branco!.id} className={'ck-tipo toque' + (modo === gr.g.branco!.id ? ' on' : '')} onClick={() => p.escolherModo(gr.g.branco!.id)} aria-keyshortcuts={String(ordem.length + 2)}>
-              <span className="ck-num nv-mono">{String(ordem.length + 2).padStart(2, '0')}</span>
+              <span className="ck-num nv-mono">{ordem.length + 2}</span>
               <span className="ck-tipo-ic"><Ic n="lapis" t={20} w={1.9} /></span>
               <span className="nv-col nv-cresce"><b>Em branco</b></span>
               <small className="nv-mono ck-tipo-q">livre</small><Ic n="direita" t={18} />
@@ -549,11 +549,11 @@ function ListaCk({ p }: { p: PropsNovo }) {
           return (
             <li key={l.id} style={{ animationDelay: `${Math.min(i, 12) * 26}ms` }}>
               <button type="button" className={'ck-local toque' + (dossie?.id === l.id ? ' on' : '')} onClick={() => abrir(l)}>
-                <span className="ck-local-d nv-mono">{d != null ? <><b>{num}</b>{un?.toUpperCase()}</> : <b className="ck-local-tp">{l.tipo.slice(0, 4)}</b>}</span>
+                <span className="ck-local-d nv-mono">{d != null ? <><b>{num}</b>{un}</> : <b className="ck-local-tp">{l.tipo.slice(0, 4)}</b>}</span>
                 <span className="nv-col nv-cresce"><b>{l.nome}</b><small className="nv-mono">{[l.tipo, l.regiao, l.codigo].filter(Boolean).join(' · ')}</small></span>
                 <span className="ck-local-fim nv-mono">
-                  <span className={'ck-st ' + tomNota(u?.nota)}><i aria-hidden="true" />{(u ? u.nota : 'Nunca').toUpperCase()}</span>
-                  {l.rascunho ? <em className="ck-tag ok">RASC.</em> : r && <em className="ck-tag bad">REINC.</em>}
+                  <span className={'ck-st ' + tomNota(u?.nota)}><i aria-hidden="true" />{u ? u.nota : 'Nunca'}</span>
+                  {l.rascunho ? <em className="ck-tag ok">Rascunho</em> : r && <em className="ck-tag bad">Reincidente</em>}
                 </span>
               </button>
             </li>
@@ -585,14 +585,14 @@ function DossieCk({ l, dist, p, fechar }: { l: Local; dist: number | null; p: Pr
         <div className="ck-dossie-mapa" aria-hidden="true">
           <svg viewBox="0 0 340 130" preserveAspectRatio="xMidYMid slice"><path d="M-10 92 C80 70,150 110,230 80 S310 50,350 60" className="rua" /><path d="M120 -10 L150 140" className="rua fina" /><path d="M250 -10 L228 140" className="rua fina" /><circle cx="170" cy="68" r="34" className="raio" /><circle cx="170" cy="68" r="18" className="raio2" /><circle cx="170" cy="68" r="7" className="ponto" /></svg>
           {l.referencia && <small className="nv-mono">{l.referencia.lat.toFixed(4)} · {l.referencia.lng.toFixed(4)}</small>}
-          <em className={'ck-tag ' + tomNota(u?.nota)}>{u ? `${u.nota.toUpperCase()} · ${dias(u.data)}D` : 'NUNCA'}</em>
+          <em className={'ck-tag ' + tomNota(u?.nota)}>{u ? `${u.nota} · há ${dias(u.data)} ${dias(u.data) === 1 ? 'dia' : 'dias'}` : 'Nunca'}</em>
         </div>
         <div className="ck-dossie-corpo">
           <small className="nv-mono ck-lbl">{[l.tipo, l.regiao].filter(Boolean).join(' · ')}</small>
           <h2>{l.nome}</h2>
           <dl className="ck-info">
             {l.codigo && <div><dt className="nv-mono">Código</dt><dd className="nv-mono">{l.codigo}</dd></div>}
-            <div><dt className="nv-mono">Distância</dt><dd className="nv-mono">{dist != null ? textoDistancia(dist).toUpperCase() : '—'}</dd></div>
+            <div><dt className="nv-mono">Distância</dt><dd className="nv-mono">{dist != null ? textoDistancia(dist) : '—'}</dd></div>
             {l.horario && <div><dt className="nv-mono">Funciona</dt><dd className="nv-mono">{l.horario}</dd></div>}
             {l.responsavel && <div><dt className="nv-mono">Responsável</dt><dd>{l.responsavel}</dd></div>}
           </dl>
@@ -625,7 +625,7 @@ function ChegadaCk({ l, p, gps }: { l: Local; p: PropsNovo; gps: (n: number | un
       <div className="ck-kpis3">
         <span className="ck-pn"><small className="nv-mono">Dist</small><b className="nv-mono">{l.avulso ? '—' : c.distTxt || '—'}</b></span>
         <span className="ck-pn"><small className="nv-mono">Precisão</small><b className="nv-mono">{c.gps ? `±${Math.round(c.gps.precisao)} m` : '—'}</b></span>
-        <span className="ck-pn"><small className="nv-mono">Raio</small><b className={'nv-mono ' + (!c.gps ? '' : dentro ? 'ok' : 'warn')}>{!c.gps ? (c.buscando ? 'BUSCANDO' : 'SEM GPS') : l.avulso ? 'LIVRE' : dentro ? 'DENTRO' : 'FORA'}</b></span>
+        <span className="ck-pn"><small className="nv-mono">Raio</small><b className={'nv-mono ' + (!c.gps ? '' : dentro ? 'ok' : 'warn')}>{!c.gps ? (c.buscando ? 'Buscando' : 'Sem GPS') : l.avulso ? 'Livre' : dentro ? 'Dentro' : 'Fora'}</b></span>
       </div>
       <p className="ck-aqui nv-mono">{c.endAqui ?? textoGps(c, l.avulso)}</p>
       <FotoBloco c={c} cls="ck" entrada={entrada} />
@@ -871,7 +871,7 @@ export function ProntoNovo({ linha, pasta, local, modo, d, fechar, comecar, usua
         <img className="ck-pronto-foto" src={url} alt="Foto do local com o carimbo" />
         {modo !== 'livre' && <>
           <p className="ck-sec nv-mono"><span>Fila da coleta</span></p>
-          <ol className="ck-fila nv-mono">{itens.map((x, i) => <li key={x}><b>{String(i + 1).padStart(2, '0')}</b><small>{x.split(/[ /]/)[0]}</small></li>)}</ol>
+          <ol className="ck-fila nv-mono">{itens.map((x, i) => <li key={x}><b>{i + 1}</b><small>{x.split(/[ /]/)[0]}</small></li>)}</ol>
         </>}
         {fonte}{guarda}
         <div className="ck-rodape ck-rodape-2">

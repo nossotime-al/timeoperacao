@@ -13,7 +13,6 @@ import { Ajuda } from './AjudaNova'
  *   2 Cockpit · placar ao vivo do que vai a campo, blocos de bancada e barra fixa
  *   3 Marca   · faixa da marca com os quatro passos marcados ao vivo, cartões brancos e o botão dourado
  */
-const pad = (n: number) => String(n).padStart(2, '0')
 
 export function FabricaNova({ linha, k }: { linha: Linha; k: K }) {
   const f = useFabrica(k)
@@ -87,7 +86,7 @@ function FabAu({ k, f, local }: P) {
 function BlocoCk({ n, titulo, extra, children }: { n: number; titulo: string; extra?: ReactNode; children: ReactNode }) {
   return (
     <section className="fn-ck-bloco" aria-labelledby={'fn-ck-' + n}>
-      <header><span className="ck-lbl" id={'fn-ck-' + n}>{pad(n)} · {titulo}</span>{extra}</header>
+      <header><span className="ck-lbl" id={'fn-ck-' + n}>{n} · {titulo}</span>{extra}</header>
       {children}
     </section>
   )
@@ -95,24 +94,24 @@ function BlocoCk({ n, titulo, extra, children }: { n: number; titulo: string; ex
 
 function FabCk({ k, f, local }: P) {
   const placar: [string, string, boolean][] = [
-    ['ASSUNTOS', pad(f.assuntos.length), f.assuntos.length > 0],
-    ['FERRAMENTAS', `${pad(f.ferr.length)}/${pad(FERRAMENTAS.length)}`, true],
-    ['PERGUNTAS', pad(f.perguntas.length), f.perguntas.length > 0],
+    ['Assuntos', String(f.assuntos.length), f.assuntos.length > 0],
+    ['Ferramentas', `${f.ferr.length}/${FERRAMENTAS.length}`, true],
+    ['Perguntas', String(f.perguntas.length), f.perguntas.length > 0],
   ]
   return (
     <div className="ck-c fn ck-fb">
       <div className="ck-grade" aria-hidden="true" />
       <header className="ck-ctopo">
         <button type="button" className="ck-icbt toque" onClick={k.sair} aria-label="Sair. O rascunho fica salvo neste aparelho"><Ic n="voltar" /></button>
-        <div className="ck-ctit"><p className="ck-hud">MONTAGEM · EM BRANCO<Ajuda chave="montar" /></p><h1>{local}</h1></div>
+        <div className="ck-ctit"><p className="ck-hud">Montagem em branco<Ajuda chave="montar" /></p><h1>{local}</h1></div>
       </header>
       <dl className="fn-ck-placar" aria-label="O que vai a campo">
         {placar.map(([t, v, on]) => <div key={t} className={on ? 'on' : ''}><dt className="ck-lbl">{t}</dt><dd className="nv-mono" key={v}>{v}</dd></div>)}
       </dl>
-      <BlocoCk n={1} titulo="NOME"><Nome f={f} cls="" dica="Nome da vistoria" /></BlocoCk>
-      <BlocoCk n={2} titulo="ASSUNTOS"><CorpoAssuntos f={f} dica="Novo assunto" /></BlocoCk>
-      <BlocoCk n={3} titulo="MÓDULOS DE CAPTURA"><Ferramentas f={f} classe="fn-ferr" /></BlocoCk>
-      <BlocoCk n={4} titulo="PERGUNTAS · SIM / NÃO" extra={<span className="ck-lbl fn-op">OPCIONAL</span>}><CorpoPerguntas f={f} /></BlocoCk>
+      <BlocoCk n={1} titulo="Nome"><Nome f={f} cls="" dica="Nome da vistoria" /></BlocoCk>
+      <BlocoCk n={2} titulo="Assuntos"><CorpoAssuntos f={f} dica="Novo assunto" /></BlocoCk>
+      <BlocoCk n={3} titulo="Ferramentas de registro"><Ferramentas f={f} classe="fn-ferr" /></BlocoCk>
+      <BlocoCk n={4} titulo="Perguntas de Sim ou Não" extra={<span className="ck-lbl fn-op">Opcional</span>}><CorpoPerguntas f={f} /></BlocoCk>
       <div className="ck-n-barra fn-barra">
         <button type="button" className={'ck-bt toque' + (f.pode ? '' : ' falta')} disabled={!f.pode} onClick={f.começar}>
           {resumo(f)}{f.pode && <Ic n="seta" t={20} />}

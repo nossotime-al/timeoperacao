@@ -298,14 +298,14 @@ export function ColetaCk({ k }: { k: K }) {
       <header className="ck-ctopo">
         <button type="button" className="ck-icbt toque" onClick={k.sair} aria-label="Sair. O rascunho fica salvo neste aparelho"><Ic n="voltar" /></button>
         <div className="ck-ctit">
-          <p className="ck-hud">{m.curto.toUpperCase()} · <i className={'ck-led ' + (salv === 'sem-espaco' ? 'bad' : salv === 'salvando' ? 'warn' : 'ok')} /><span className={'ck-csalvo ' + salv}>{salv === 'salvo' || !salv ? 'AUTO-SALVO ' + hora(c.d.salva) : salvoTxt(k).toUpperCase()}</span></p>
+          <p className="ck-hud">{m.curto} · <i className={'ck-led ' + (salv === 'sem-espaco' ? 'bad' : salv === 'salvando' ? 'warn' : 'ok')} /><span className={'ck-csalvo ' + salv}>{salv === 'salvo' || !salv ? 'Salvo às ' + hora(c.d.salva) : salvoTxt(k)}</span></p>
           <h1>{nomeDoLocal(k.local, k.pasta.sigla)}</h1>
         </div>
         <span className={'ck-cbadge nv-mono' + (c.prontos === total ? ' ok' : '')} aria-label={`${c.prontos} de ${total} ${m.blocos} prontos`}>{c.prontos}/{total}</span>
       </header>
       <div className="ck-cabas" role="tablist" aria-label="Partes da coleta" style={{ '--i': aba === 'amb' ? 0 : 1 } as CSSProperties}>
-        <button type="button" role="tab" aria-selected={aba === 'amb'} className="toque" onClick={() => mudar('amb')}>{m.blocos.split(' ')[0].toUpperCase()} <span className="nv-mono">{c.prontos}/{total}</span></button>
-        <button type="button" role="tab" aria-selected={aba === 'conf'} className="toque" onClick={() => mudar('conf')}>CONFORMIDADE <span className="nv-mono">{c.respondidas}/{c.perguntas.length}</span></button>
+        <button type="button" role="tab" aria-selected={aba === 'amb'} className="toque" onClick={() => mudar('amb')}>{cap(m.blocos.split(' ')[0])} <span className="nv-mono">{c.prontos}/{total}</span></button>
+        <button type="button" role="tab" aria-selected={aba === 'conf'} className="toque" onClick={() => mudar('conf')}>Conformidade <span className="nv-mono">{c.respondidas}/{c.perguntas.length}</span></button>
         <i aria-hidden="true" />
       </div>
       <div className="ck-ccorpo">
@@ -318,7 +318,7 @@ export function ColetaCk({ k }: { k: K }) {
                 <li key={x.id} className={'ck-cpasso' + (ok ? ' ok' : '')}>
                   <button type="button" className="ck-cpasso-bt toque" onClick={() => ir(i)}>
                     {num}<span className="ck-cpasso-nome">{x.nome}</span>
-                    {x.ia ? <span className={'nv-c-sit ' + SIT[x.ia.situacao]}>{x.ia.situacao}</span> : ok && <small className="nv-mono">PRONTO</small>}
+                    {x.ia ? <span className={'nv-c-sit ' + SIT[x.ia.situacao]}>{x.ia.situacao}</span> : ok && <small className="nv-mono">Pronto</small>}
                   </button>
                 </li>
               )
@@ -327,7 +327,7 @@ export function ColetaCk({ k }: { k: K }) {
                   {num}
                   <div className="ck-cpasso-corpo">
                     <div className="ck-cpasso-cab">
-                      <span className="ck-lbl">{umBloco(m.blocos).toUpperCase()} {pad(i + 1)}</span>
+                      <span className="ck-lbl">{cap(umBloco(m.blocos))} {i + 1}</span>
                       {x.ia && <span className={'nv-c-sit ' + SIT[x.ia.situacao]}>{x.ia.situacao}</span>}
                       <button type="button" className="ck-capagar toque" onClick={() => k.apagar(a)} disabled={total < 2} aria-label={`Apagar ${a.nome} desta visita`}><Ic n="lixo" t={16} /></button>
                     </div>
@@ -362,7 +362,7 @@ export function ColetaCk({ k }: { k: K }) {
           })}
           <Ficha k={k} />
           <Apoio k={k} cls="ck-capoio" sub="Vai junto com o relatório" />
-          <Avaliar k={k} cls="ck-cavaliar" chip={`${total} ${m.blocos.split(' ')[0].slice(0, 3).toUpperCase()} · ${c.perguntas.length} Q`} />
+          <Avaliar k={k} cls="ck-cavaliar" chip={`${total} ${m.blocos.split(' ')[0].toLowerCase()} · ${c.perguntas.length} ${c.perguntas.length === 1 ? 'pergunta' : 'perguntas'}`} />
         </section>
       </div>
       <div className={'ck-cctl' + (g.gravando ? ' gravando' : '')}>

@@ -25,6 +25,7 @@ import './ajnovo.css'
 import './atualizar.css'
 import './agrupar.css'
 import './ajudanova.css'
+import './mesa.css'
 
 // O Time em Campo nos três modelos (Aurora, Cockpit e Marca). Só o CSS novo entra aqui.
 // Mesma proteção do app de antes: sentinela de erros, entrada pelo passe do Nosso Time, saída por inatividade e atualização sozinha.

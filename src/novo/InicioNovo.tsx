@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import iconeNt from '../assets/icone-nt.svg'
 import { Ic, type NomeIcone } from './icones'
 import { LINHAS, tocar, type Linha } from './linha'
-import { type Operacao, type Pasta, type Rascunho } from './operacao'
+import { curtoDe, type Operacao, type Pasta, type Rascunho } from './operacao'
 import type { Foco } from './Painel'
 import { DEMO } from '../lib/firebase'
 import { ApagarComSenha } from './ApagarComSenha'
@@ -25,7 +25,6 @@ const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom d
 const pct = (p: Pasta) => (p.vistorias ? Math.round((p.bom / p.vistorias) * 100) : 0)
 /** Cor da nota de uma pasta: menos da metade conforme é crítico, abaixo de 100 pede atenção. */
 const tomDa = (p: Pasta) => (!p.vistorias ? 'nada' : pct(p) < 50 ? 'bad' : pct(p) < 100 ? 'warn' : 'ok')
-const dois = (n: number) => String(n).padStart(2, '0')
 
 function useOnline() {
   const [on, setOn] = useState(() => navigator.onLine)
@@ -92,7 +91,7 @@ export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPa
 
   let corpo: ReactNode
   if (!op) corpo = <Carregando erro={erro} />
-  else if (linha === 2) corpo = <Cockpit op={op} online={online} rasc={<>{atu('ck-ibt')}{rasc('ck-ibt')}</>} pasta={pasta} retomar={abrirRascunho} />
+  else if (linha === 2) corpo = <Cockpit op={op} nome={nome} online={online} rasc={<>{atu('ck-ibt')}{rasc('ck-ibt')}</>} pasta={pasta} retomar={abrirRascunho} />
   else if (linha === 3) corpo = <Marca op={op} nome={nome} rasc={<>{noTopo('mc-ib')}{rasc('mc-ib')}</>} atu={ancora('mc-ib')} pasta={pasta} retomar={abrirRascunho} />
   else corpo = <Aurora op={op} online={online} rasc={<>{noTopo('au-icbt')}{rasc('au-icbt')}</>} atu={ancora('au-icbt')} pasta={pasta} retomar={abrirRascunho} />
 
@@ -188,7 +187,7 @@ export function Menu({ linha, abas, on }: { linha: Linha; abas: Aba[]; on: numbe
     <nav className={linha === 2 ? "ck-cmd" : "au-dock"} aria-label="Menu">
       {abas.map((a, i) => (
         <button key={a.t} type="button" className="toque nv-aba" aria-current={i === on ? 'page' : undefined} onClick={() => { tocar(); a.ir() }}>
-          <Ic n={a.ic} t={linha === 2 ? 22 : 23} w={i === on ? 2.2 : 1.8} />{a.t}
+          <Ic n={a.ic} t={linha === 2 ? 22 : 23} w={i === on ? 2.2 : 1.8} /><span className="nv-aba-t">{a.t}</span>
         </button>
       ))}
     </nav>
@@ -283,55 +282,76 @@ export function Segmentos({ p, n = 30, cor = 'var(--cy)' }: { p: number; n?: num
   const on = Math.round((p / 100) * n)
   return <span className="ck-med" aria-hidden="true">{Array.from({ length: n }, (_, i) => <i key={i} style={i < on ? { background: cor, boxShadow: `0 0 6px ${cor}` } : undefined} />)}</span>
 }
-function Cockpit({ op, online, rasc, pasta, retomar }: { op: Operacao; online: boolean; rasc: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void }) {
+/*
+ * Cockpit refeito como Mesa Executiva (escolhida pelo dono em 13/12): blocos calmos em azul-marinho, anel de conformidade,
+ * números sem zeros à esquerda e sem caixa alta, cartões das secretarias em duas colunas (três no tablet) e o menu em
+ * cápsula flutuante. Mesmas funções e os mesmos dados de antes.
+ */
+function Cockpit({ op, nome, online, rasc, pasta, retomar }: { op: Operacao; nome?: string; online: boolean; rasc: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void }) {
   const t = op.tendencia
   const delta = t.length >= 2 ? t[t.length - 1] - t[0] : 0
   const r = op.rascunhos[0]
-  const kpis: [string, number, string][] = [['Vistorias', op.total, ''], [op.pessimo === 1 ? 'Crítica' : 'Críticas', op.pessimo, 'bad'], [op.regular === 1 ? 'Regular' : 'Regulares', op.regular, 'warn']]
+  const primeiro = (nome || '').split(' ').filter(Boolean)[0]
+  const mov = delta > 0 ? 'Subiu esta semana' : delta < 0 ? 'Caiu esta semana' : 'Estável esta semana'
+  const alertas: [string, number, string][] = [[op.pessimo === 1 ? 'Crítica' : 'Críticas', op.pessimo, 'bad'], [op.regular === 1 ? 'Regular' : 'Regulares', op.regular, 'warn']]
   return (
-    <div className="nv-tela ck-tela">
-      <div className="ck-grade" aria-hidden="true" /><div className="ck-brilho" aria-hidden="true" />
-      <header className="ck-topo">
-        <img src={iconeNt} alt="" width={38} height={38} className="ck-logo" />
-        <span className="nv-cresce"><b>Time em Campo<Ajuda chave="inicio" /></b><span className="ck-hud"><i className={'ck-led' + (online ? '' : ' warn')} />SYNC <b>{online ? 'OK' : 'OFF'}</b> · <i className="ck-led lime" />GPS <b>ON</b></span></span>
-        {rasc}
+    <div className="nv-tela ck-tela mx-tela">
+      <header className="mx-topo">
+        <span className="nv-cresce">
+          <span className="mx-sobre">{hojeExtenso()}</span>
+          <b className="mx-titulo">{saudacao()}{primeiro ? `, ${primeiro}` : ''}<Ajuda chave="inicio" /></b>
+          <span className={'mx-rede ' + (online ? 'ok' : 'warn')} role="status"><i aria-hidden="true" />{online ? 'Sincronizado' : 'Sem internet · salva no celular'}</span>
+        </span>
+        <span className="mx-topo-acoes">{rasc}</span>
       </header>
-      <div className="ck-grid">
-        <div className="ck-col">
-          <section className="ck-pn glow cant ck-hero" aria-label="Conformidade da rede">
-            <span className="ck-gauge">
-              <Medidor p={op.conformidade} />
-              <span className="ck-gauge-tx"><b className="nv-mono">{op.conformidade}<small>%</small></b><span className="ck-lbl">Conformidade<Ajuda chave="conformidade" /></span>{delta !== 0 && <span className={'ck-tag ' + (delta > 0 ? 'ok' : 'bad')}>{delta > 0 ? '▲ +' : '▼ '}{delta} PTS/7D</span>}</span>
-            </span>
-            <span className="ck-kpis">
-              {kpis.map(([k, n, c]) => <span key={k} className={'ck-kpi ' + c}><span className="ck-lbl">{k}</span><b className="nv-mono">{dois(n)}</b></span>)}
-            </span>
-          </section>
-          {r && (
-            <div className="ck-pn ck-rasc">
-              <span className="nv-cresce"><span className="ck-hud"><i className="ck-led warn" />RASCUNHO · {r.sigla} · {r.salvo}</span><b>{r.local}</b><Segmentos p={r.total ? (r.feitos / r.total) * 100 : 0} n={25} cor="var(--lime)" /></span>
-              <button type="button" className="ck-bt lime toque" onClick={() => retomar(r)}>Retomar<Ic n="seta" t={18} w={2.4} /></button>
-            </div>
-          )}
+      <div className="mx-grade">
+        <section className="mx-bloco destaque mx-conf" aria-label={`Conformidade da rede: ${op.conformidade}%`}>
+          <Anel p={op.conformidade} cor="var(--cy)" t={124} w={11} trilho="rgba(140,170,255,.13)"><b className="mx-num">{op.conformidade}<small>%</small></b></Anel>
+          <span className="mx-conf-tx">
+            <span className="mx-rot">Conformidade da rede<Ajuda chave="conformidade" /></span>
+            <b className="mx-frase">{mov}</b>
+            {delta !== 0 && <span className={'mx-chip ' + (delta > 0 ? 'ok' : 'bad')}>{delta > 0 ? '↗ +' : '↘ '}{delta} {Math.abs(delta) === 1 ? 'ponto' : 'pontos'} em 7 dias</span>}
+          </span>
+        </section>
+        <section className="mx-bloco mx-vist" aria-label={`${op.total} vistorias`}>
+          <span className="mx-rot">Vistorias</span>
+          <b className="mx-num grande">{op.total}</b>
+          <Notas b={op.bom} r={op.regular} p={op.pessimo} cls="mx-notas" />
+        </section>
+        <div className="mx-alertas">
+          {alertas.map(([k, n, c]) => (
+            <section key={k} className={'mx-bloco mx-alerta ' + c} aria-label={`${n} ${k}`}>
+              <span className="mx-ponto" aria-hidden="true"><i /></span>
+              <span className="nv-cresce"><span className="mx-rot">{k}</span><b className="mx-num">{n}</b></span>
+            </section>
+          ))}
         </div>
-        <div className="ck-col">
-          <div className="ck-sec"><span className="ck-lbl">Matriz das secretarias<Ajuda chave="secretarias" /></span><span className="ck-hud">{op.pastas.length} PASTAS</span></div>
-          <div className="ck-matriz">
-            {op.pastas.map((p, i) => (
-              <button key={p.orgao} type="button" className={'ck-pasta toque nv-pasta ' + tomDa(p)} style={{ ...atraso(i), '--c': p.cor } as CSSProperties} onClick={() => pasta(p)} aria-label={`Entrar em ${p.sigla}, ${p.nome}`}>
-                <span className="ck-pasta-a"><span className="ck-pasta-ic"><Ic n={p.icone} t={16} w={2} /></span><b className="nv-mono">{p.sigla}</b>{p.pessimo > 0 && <i className="ck-led bad" title={`${p.pessimo} alerta`} />}</span>
-                <b className="ck-pasta-n nv-mono">{p.vistorias ? pct(p) : '·'}<small>%</small></b>
-                <Notas b={p.bom} r={p.regular} p={p.pessimo} cls="ck-bar" />
-                <small className="nv-mono">{p.locais} LOC · {p.vistorias} VIST</small>
-              </button>
-            ))}
-          </div>
-          {op.referencias.length > 0 && <>
-            <div className="ck-sec"><span className="ck-lbl">Referências da semana<Ajuda chave="referencias" /></span><span className="ck-hud">MELHORES</span></div>
+        {r && (
+          <section className="mx-bloco mx-rasc" aria-label="Rascunho salvo">
+            <Anel p={r.total ? (r.feitos / r.total) * 100 : 0} cor="var(--cy)" t={44} w={4} trilho="rgba(140,170,255,.14)"><small className="mx-rasc-n">{r.feitos}/{r.total}</small></Anel>
+            <span className="nv-cresce"><span className="mx-rot">Continue de onde parou</span><b className="mx-rasc-local">{r.local}</b><small className="mx-sub">{r.sigla} · salvo às {r.salvo}</small></span>
+            <button type="button" className="ck-bt mx-bt toque" onClick={() => retomar(r)}>Retomar<Ic n="seta" t={18} w={2.4} /></button>
+          </section>
+        )}
+        {op.referencias.length > 0 && (
+          <section className="mx-bloco mx-refs" aria-label="Referências da semana">
+            <span className="mx-rot">Referências da semana<Ajuda chave="referencias" /></span>
             {op.referencias.map((x, i) => (
-              <div key={x.local + i} className="ck-row2"><b className="nv-mono ck-num ok">{i + 1}</b><span className="nv-cresce"><b>{x.local}</b><small className="nv-mono">{x.sigla} · {x.quando.toUpperCase()}</small></span><span className="ck-tag ok">BOA</span></div>
+              <div key={x.local + i} className="mx-ref"><span className="mx-chip ok"><i aria-hidden="true" />Boa</span><b>{x.local}</b><small className="mx-sub">{x.sigla} · {x.quando}</small></div>
             ))}
-          </>}
+          </section>
+        )}
+        <div className="mx-sec"><b>Secretarias<Ajuda chave="secretarias" /></b><span className="mx-sub">{op.pastas.length} {op.pastas.length === 1 ? 'pasta' : 'pastas'}</span></div>
+        <div className="mx-pastas">
+          {op.pastas.map((p, i) => (
+            <button key={p.orgao} type="button" className={'mx-bloco mx-pasta toque nv-pasta ' + tomDa(p)} style={{ ...atraso(i), '--c': p.cor } as CSSProperties} onClick={() => pasta(p)} aria-label={`Entrar em ${p.sigla}, ${p.nome}`}>
+              <span className="mx-pasta-ic" aria-hidden="true"><Ic n={p.icone} t={20} w={1.9} /></span>
+              <span className="mx-pasta-tx"><b>{p.sigla}{p.pessimo > 0 && <span className="mx-pasta-alerta">{p.pessimo} {p.pessimo === 1 ? 'crítica' : 'críticas'}</span>}</b><small>{curtoDe(p.nome)}</small></span>
+              <b className="mx-pasta-p">{p.vistorias ? <>{pct(p)}<small>%</small></> : '–'}</b>
+              <small className="mx-pasta-q">{p.vistorias} de {p.locais}</small>
+              <span className="mx-barra" aria-hidden="true"><i style={{ width: `${p.vistorias ? pct(p) : 0}%` }} /></span>
+            </button>
+          ))}
         </div>
       </div>
     </div>
@@ -403,7 +423,7 @@ function FolhaRascunhos({ linha, op, abrir, apagar, fechar }: { linha: Linha; op
         <div key={r.id} className="ck-pn glow ck-rasc-card">
           <span className="ck-hud"><i className="ck-led warn" />{r.sigla} · {r.salvo}</span>
           <b>{r.local}</b>
-          <span className="ck-rasc-n nv-mono">{r.feitos} DE {r.total} AMBIENTES</span>
+          <span className="ck-rasc-n nv-mono">{r.feitos} de {r.total} ambientes</span>
           <Segmentos p={r.total ? (r.feitos / r.total) * 100 : 0} n={25} />
           <button type="button" className="ck-bt toque" onClick={() => abrir(r)}>Retomar do ambiente {Math.min(r.feitos + 1, r.total)}<span className="ck-k">↵</span></button>
           {tira(r)}
@@ -466,7 +486,7 @@ function FolhaMais({ linha, nome, mudar, sair, fechar }: { linha: Linha; nome?: 
   const mini = miniLinha
   if (linha === 2) return (
     <>
-      <div className="ck-gav-cab"><img src={iconeNt} alt="" width={46} height={46} className="ck-logo" /><span className="nv-cresce"><b>{nome || 'Sua conta'}</b><span className="ck-hud">ACESSO POR CONVITE</span></span><button type="button" className="ck-volta toque" aria-label="Fechar" onClick={fechar}><Ic n="fechar" t={18} w={2} /></button></div>
+      <div className="ck-gav-cab"><img src={iconeNt} alt="" width={46} height={46} className="ck-logo" /><span className="nv-cresce"><b>{nome || 'Sua conta'}</b><span className="ck-hud">Acesso por convite</span></span><button type="button" className="ck-volta toque" aria-label="Fechar" onClick={fechar}><Ic n="fechar" t={18} w={2} /></button></div>
       <div className="ck-lbl ck-mais-t">Aparência deste celular<Ajuda chave="aparencia" /></div>
       <div className="ck-linhas" role="radiogroup" aria-label="Aparência deste celular">
         {LINHAS.map((l) => (

@@ -156,7 +156,7 @@ export function AcessosNovo({ linha, voltar: sairDaTela, euId = 'u1', pastas }: 
       )}
       {folha?.t === 'brasao' && (
         <FolhaN linha={linha} rotulo="Brasão do órgão" fechar={() => setFolha(null)}>
-          <CabFolha linha={linha} ic="escudo" sobre={linha === 2 ? 'IDENTIDADE · RELATÓRIOS' : 'Aparece nos relatórios'} t="Brasão do órgão" fechar={() => setFolha(null)} />
+          <CabFolha linha={linha} ic="escudo" sobre={linha === 2 ? 'Aparece nos relatórios' : 'Aparece nos relatórios'} t="Brasão do órgão" fechar={() => setFolha(null)} />
           <div className="acn-brasao-prev" aria-hidden="true"><span><Ic n="escudo" t={34} /></span><i /><i /><i /></div>
           <p className="ajn-fnota acn-brasao-t">O brasão sai no topo de cada relatório em PDF. Quem troca é o dono da conta, no Time ADM. Aqui você só confere.</p>
           <button type="button" className="ajn-prim toque" data-foco onClick={() => setFolha(null)}><span>Entendi</span></button>
@@ -182,16 +182,16 @@ function TelaAcessos({ k }: { k: KA }) {
       <div className="ck-grade" aria-hidden="true" />
       <header className="ck-ctopo">
         <button type="button" className="ck-icbt toque" onClick={k.voltar} aria-label="Voltar aos Ajustes"><Ic n="voltar" /></button>
-        <div className="ck-ctit"><p className="ck-hud">ADMINISTRAÇÃO · ACESSOS</p><h1>Acessos<Ajuda chave="acessos" /></h1></div>
+        <div className="ck-ctit"><p className="ck-hud">Administração</p><h1>Acessos<Ajuda chave="acessos" /></h1></div>
       </header>
       <div className="acn-ck-kpis">
         {kpis.map(([t, n, , a]) => (
           <button key={t} type="button" className={'ck-pn toque' + (k.aba === a ? ' glow' : '')} onClick={() => k.trocarAba(a)} aria-label={`${t}: ${n}`}>
-            <span className="ck-lbl">{t.toUpperCase()}</span><b className="nv-mono">{String(n).padStart(2, '0')}</b>
+            <span className="ck-lbl">{t}</span><b className="nv-mono">{n}</b>
           </button>
         ))}
       </div>
-      <button type="button" className="ck-bt lime acn-cta toque" onClick={k.convidar}><Ic n="somar" t={18} w={2.2} /><span className="nv-mono">GERAR CONVITE</span></button>
+      <button type="button" className="ck-bt lime acn-cta toque" onClick={k.convidar}><Ic n="somar" t={18} w={2.2} /><span>Gerar convite</span></button>
     </>
   ) : k.linha === 3 ? (
     <>
@@ -230,7 +230,7 @@ function TelaAcessos({ k }: { k: KA }) {
       <div className="acn-abas" role="tablist" aria-label="Acessos">
         {abas.map(([a, t, n]) => (
           <button key={a} type="button" role="tab" aria-selected={k.aba === a} className={'toque' + (k.aba === a ? ' on' : '')} onClick={() => k.trocarAba(a)}>
-            {k.linha === 2 ? t.toUpperCase() : t}<small>{n}</small>
+            {t}<small>{n}</small>
           </button>
         ))}
       </div>
@@ -378,7 +378,7 @@ function NovoConvite({ linha, fechar, criar, aviso }: { linha: Linha; fechar: ()
   const mono = linha === 2
   if (link) return (
     <div className="acn-pronto">
-      <CabFolha linha={linha} ic="ok" sobre={mono ? 'CONVITE · USO ÚNICO' : 'Uso único'} t="Link pronto" fechar={fechar} />
+      <CabFolha linha={linha} ic="ok" sobre={mono ? 'Uso único' : 'Uso único'} t="Link pronto" fechar={fechar} />
       <div className="acn-link"><span className="nv-mono">{link}</span><small><Ic n="relogio" t={13} />Vale {horas} horas · {NOME_PERFIL[perfil]}{nome.trim() ? ` · ${nome.trim()}` : ''}</small></div>
       <ResumoOnde a={acesso} />
       <p className="acn-uma"><Ic n="olho" t={16} />Este link aparece só agora. Depois, só dá para revogar e gerar outro.</p>
@@ -391,7 +391,7 @@ function NovoConvite({ linha, fechar, criar, aviso }: { linha: Linha; fechar: ()
   )
   return (
     <form onSubmit={(e) => { e.preventDefault(); void gerar() }}>
-      <CabFolha linha={linha} ic="compart" sobre={mono ? 'NOVO CONVITE' : 'Um link, uma pessoa, uma vez'} t="Convidar alguém" fechar={fechar} ajuda="convite-novo" />
+      <CabFolha linha={linha} ic="compart" sobre={mono ? 'Um link, uma pessoa, uma vez' : 'Um link, uma pessoa, uma vez'} t="Convidar alguém" fechar={fechar} ajuda="convite-novo" />
       <label className="ajn-campo">
         <span>Nome de quem vai entrar <em>opcional</em></span>
         <input data-foco value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="off" autoCapitalize="words" maxLength={80} placeholder="Ajuda a reconhecer o convite na lista" />
@@ -425,7 +425,7 @@ function EditarPessoa({ linha, p, eu, armado, armar, mudar, fechar, aviso }: {
     catch { aviso('Não deu para mandar o e-mail agora. Tente de novo.') }
     finally { setEnviando(false) }
   }
-  const sobre = useMemo(() => (mono ? `${p.perfil === 'adm' ? 'ADM' : 'EQUIPE'} · DESDE ${p.desde.toUpperCase()}` : `Desde ${p.desde}`), [p, mono])
+  const sobre = useMemo(() => (mono ? `${p.perfil === 'adm' ? 'ADM' : 'Equipe'} · desde ${p.desde}` : `Desde ${p.desde}`), [p, mono])
   return (
     <div className="acn-pes">
       <div className="ajn-fcab">
@@ -487,7 +487,7 @@ function Onde({ linha, v, mudar }: { linha: Linha; v: Acesso; mudar: (a: Acesso)
   return (
     <section className="acn-onde" aria-label="Onde vai ter acesso">
       <div className="acn-onde-cab">
-        <div className="nv-cresce"><div className="ajn-rot">{mono ? 'ACESSO · SECRETARIAS' : 'Onde vai ter acesso'}<Ajuda chave="onde-acesso" /></div>
+        <div className="nv-cresce"><div className="ajn-rot">{mono ? 'Onde vai ter acesso' : 'Onde vai ter acesso'}<Ajuda chave="onde-acesso" /></div>
           <small>{escolhidas.length ? `${plural(escolhidas.length, 'secretaria', 'secretarias')} · ${plural(nVist(v), 'vistoria', 'vistorias')}` : 'Escolha as secretarias e, em cada uma, as vistorias.'}</small></div>
         <button type="button" className="acn-todas toque" aria-pressed={todas} onClick={trocarTodas}>{todas ? 'Limpar' : 'Todas'}</button>
       </div>
@@ -504,7 +504,7 @@ function Onde({ linha, v, mudar }: { linha: Linha; v: Acesso; mudar: (a: Acesso)
           )
         })}
       </div>
-      {escolhidas.length > 0 && <div className="ajn-rot acn-rot-v">{mono ? 'VISTORIAS LIBERADAS' : 'Vistorias em cada secretaria'}</div>}
+      {escolhidas.length > 0 && <div className="ajn-rot acn-rot-v">{mono ? 'Vistorias em cada secretaria' : 'Vistorias em cada secretaria'}</div>}
       {escolhidas.map((s) => {
         const l = v[s.orgao] ?? []
         const aberta = abertas.includes(s.orgao)

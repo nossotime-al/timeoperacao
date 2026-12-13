@@ -26,7 +26,6 @@ type P = { k: KP; vista: Vista }
 const cls3 = (l: Linha) => (l === 2 ? 'ck' : l === 3 ? 'mc' : 'au')
 const semana = (iso: string) => new Date(iso.slice(0, 10) + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '').toUpperCase()
 const diaMes = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
-const dois = (n: number) => String(n).padStart(2, '0')
 
 /** Corpo do painel em cada linha e, fora da pasta, o menu de baixo (Início, Vistorias, Painel, Mais). */
 export function PainelNovo({ k, vista, mudarVista, irMais }: { k: KP; vista: Vista; mudarVista: (v: Vista) => void; irMais: () => void }) {
@@ -98,7 +97,8 @@ const BotaoPasta = ({ k, cls, rot = 'Pasta' }: { k: KP; cls: string; rot?: strin
     : null
 const abrirBoletim = (k: KP) => { tocar(); k.setFolha({ t: 'boletim' }) }
 const abrirFaltam = (k: KP) => { if (!k.b.faltam.length) return; tocar(); k.setFolha({ t: 'faltam' }) }
-const escopoCurto = (k: KP) => (k.regiao || (k.pasta ? 'Geral Maceió' : 'Geral Maceió')).toUpperCase()
+const escopoNome = (k: KP) => k.regiao || 'Geral Maceió'
+const escopoCurto = (k: KP) => escopoNome(k).toUpperCase()
 const pctVist = (k: KP) => (k.b.locaisTotal ? Math.round((k.b.vistoriados / k.b.locaisTotal) * 100) : 0)
 /** Quem aparece: em "pedem ação" só os regulares e péssimos; com "ver todos", o ranking inteiro. */
 function useRank(k: KP) {
@@ -274,7 +274,7 @@ function Ck({ k, vista }: P) {
       {k.topo ?? (
         <header className="ck-ptopo">
           <div className="nv-cresce">
-            <span className="ck-hud"><i className="ck-led" />{vist ? 'REGISTRO DE VISITAS' : `PAINEL · ${escopoCurto(k)}`}{!vist && <Ajuda chave="panorama" />}</span>
+            <span className="ck-hud"><i className="ck-led" />{vist ? 'Registro de visitas' : `Painel · ${escopoNome(k)}`}{!vist && <Ajuda chave="panorama" />}</span>
             <h1>{vist ? <>Vistorias<Ajuda chave="historico" /></> : nomeEscopo(k)}</h1>
           </div>
           {vist ? <span className="ck-pconta nv-mono">{k.hist.length}</span> : <BotaoPasta k={k} cls="ck" rot="PASTA" />}
@@ -288,7 +288,7 @@ function Ck({ k, vista }: P) {
           <button type="button" className="ck-pn toque" onClick={() => abrirFaltam(k)} aria-label={`${b.vistoriados} de ${b.locaisTotal} locais vistoriados. Ver os que faltam`}>
             <span className="ck-lbl">Vistoriados</span><b className="nv-mono">{b.vistoriados}<small>/{b.locaisTotal}</small></b>
           </button>
-          <div className="ck-pn"><span className="ck-lbl">{k.topo ? 'Péssimos' : 'Ação agora'}</span><b className="nv-mono bad">{dois(k.topo ? b.pessimas : b.criticas.length)}</b></div>
+          <div className="ck-pn"><span className="ck-lbl">{k.topo ? 'Péssimos' : 'Ação agora'}</span><b className="nv-mono bad">{k.topo ? b.pessimas : b.criticas.length}</b></div>
         </div>
         {k.topo && tot > 0 && <div className="ck-pfaixa" aria-hidden="true">
           {b.boas > 0 && <i className="bom" style={{ flex: b.boas }} />}{b.regulares > 0 && <i className="regular" style={{ flex: b.regulares }} />}{b.pessimas > 0 && <i className="pessimo" style={{ flex: b.pessimas }} />}
@@ -297,7 +297,7 @@ function Ck({ k, vista }: P) {
         <Regioes k={k} cls="ck" />
         <section aria-label="Leaderboard">
           <div className="ck-pcab"><span className="ck-lbl">{r.todos || k.topo ? 'Leaderboard · pior primeiro' : 'Pedem ação'}<Ajuda chave="pedem-acao" /></span>
-            {k.topo ? <span className="ck-lbl">Índice</span> : r.resto > 0 || r.todos ? <button type="button" className="ck-plink toque" onClick={r.alternar}>{r.todos ? 'SÓ AÇÃO' : 'VER TODOS ›'}</button> : null}</div>
+            {k.topo ? <span className="ck-lbl">Índice</span> : r.resto > 0 || r.todos ? <button type="button" className="ck-plink toque" onClick={r.alternar}>{r.todos ? 'Só ação' : 'Ver todos ›'}</button> : null}</div>
           {!(k.topo ? b.linhas : r.lista).length && <p className="ck-pnada">Nenhuma vistoria concluída neste recorte.</p>}
           <ol className="ck-prank">
             {(k.topo ? b.linhas : r.lista).map((l, i) => (
@@ -321,7 +321,7 @@ function Ck({ k, vista }: P) {
           <ul className="ck-poc">
             {b.ocorrencias.map((o, i) => (
               <li key={o.item}>
-                <span className="ck-ppos nv-mono">{dois(i + 1)}</span>
+                <span className="ck-ppos nv-mono">{i + 1}</span>
                 <div className="nv-cresce">
                   <div className="ck-poc-a"><b>{o.item}</b><span className="nv-mono">{o.locais}×</span></div>
                   <Pilha o={o} max={max} />
@@ -383,7 +383,7 @@ function ListaCk({ k, vs }: { k: KP; vs: Visto[] }) {
           {(i === 0 || vs[i - 1].data.slice(0, 10) !== v.data.slice(0, 10)) && <span className="ck-pdata nv-mono">— {diaMes(v.data)} · {semana(v.data)}</span>}
           <button type="button" className={'toque ' + SIT[v.nivel]} onClick={() => k.abrir(v)}>
             <i className={'nv-pn-ponto ' + SIT[v.nivel]} aria-hidden="true" />
-            <span className="nv-cresce"><b>{v.local.nome}</b><small className="nv-mono">{v.sigla} · {modoDe(v.modo).curto}{v.origem === 'aparelho' ? ' · NESTE APARELHO' : ''}</small></span>
+            <span className="nv-cresce"><b>{v.local.nome}</b><small className="nv-mono">{v.sigla} · {modoDe(v.modo).curto}{v.origem === 'aparelho' ? ' · neste aparelho' : ''}</small></span>
             <em className="nv-mono">{v.nivel}</em>
           </button>
         </li>

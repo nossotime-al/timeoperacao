@@ -22,7 +22,6 @@ import { Ajuda } from './AjudaNova'
  */
 
 type Nav = { k: K; voltar: () => void; seguir: () => void }
-const pad = (n: number) => String(n).padStart(2, '0')
 
 function useNota(k: K) {
   const { c, m } = k
@@ -129,32 +128,32 @@ function NotaCk({ k, voltar, seguir }: Nav) {
   const { m, v, ambs, titulo } = useNota(k)
   const s = SIT[v.situacao]
   const acesos = Math.round(v.pontos / 2.5)
-  const contas: [string, number, string][] = [['BOM', v.bons, 'bom'], ['REGULAR', v.regulares, 'regular'], ['PÉSSIMO', v.pessimos, 'pessimo']]
+  const contas: [string, number, string][] = [['Bom', v.bons, 'bom'], ['Regular', v.regulares, 'regular'], ['Péssimo', v.pessimos, 'pessimo']]
   return (
     <main className="ck-n rn">
       <div className="ck-grade" aria-hidden="true" />
       <header className="rn-topo">
         <button type="button" className="ck-icbt toque" onClick={voltar} aria-label="Voltar à coleta"><Ic n="voltar" /></button>
-        <div><span className="ck-hud nv-mono"><Ic n="brilho" t={13} w={2.2} />AVALIAÇÃO DA IA<Ajuda chave="nota-ia" /></span><h1>{titulo}</h1></div>
+        <div><span className="ck-hud nv-mono"><Ic n="brilho" t={13} w={2.2} />Avaliação da IA<Ajuda chave="nota-ia" /></span><h1>{titulo}</h1></div>
       </header>
       <section className={'ck-n-painel ' + s} aria-label={`Classificação ${v.nome}, índice ${v.pontos} de 100`}>
         <div className="ck-n-painel-cab">
-          <div><small className="nv-mono">CLASSIFICAÇÃO</small><b>{v.nome.toUpperCase()}</b></div>
-          <div><small className="nv-mono">ÍNDICE</small><b className="nv-mono">{v.pontos}<span>/100</span></b></div>
+          <div><small className="nv-mono">Classificação</small><b>{v.nome}</b></div>
+          <div><small className="nv-mono">Índice</small><b className="nv-mono">{v.pontos}<span>/100</span></b></div>
         </div>
         <div className="ck-n-leds" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={v.pontos} aria-label="Índice de problemas, 0 é tudo bom">
           {Array.from({ length: 40 }, (_, i) => <i key={i} className={i < acesos ? 'on' : ''} style={{ '--i': i } as CSSProperties} />)}
         </div>
-        <div className="ck-n-escala nv-mono" aria-hidden="true"><span>0 TUDO BOM</span><span>50</span><span>100</span></div>
+        <div className="ck-n-escala nv-mono" aria-hidden="true"><span>0 tudo bom</span><span>50</span><span>100</span></div>
       </section>
       <dl className="ck-n-contas">{contas.map(([t, n, c]) => <div key={t} className={c}><dt className="nv-mono">{t}</dt><dd className="nv-mono">{n}</dd></div>)}</dl>
-      <p className="ck-n-rot nv-mono">POR {m.blocos.split(' ')[0].toUpperCase()}</p>
+      <p className="ck-n-rot nv-mono">Por {m.blocos.split(' ')[0].toLowerCase()}</p>
       <ol className="rn-lista ck-n-lista">
         {ambs.map((a, i) => a.ia && (
           <li key={a.id} className={SIT[a.ia.situacao]} style={{ animationDelay: `${i * 50}ms` }}>
-            <span className="ck-n-num nv-mono">{pad(i + 1)}</span>
+            <span className="ck-n-num nv-mono">{i + 1}</span>
             <div>
-              <div className="rn-cab"><b>{a.nome}</b><span className="rn-sit nv-mono">{a.ia.situacao.toUpperCase()}</span></div>
+              <div className="rn-cab"><b>{a.nome}</b><span className="rn-sit nv-mono">{a.ia.situacao}</span></div>
               <p>{a.ia.descricao}</p>
               <small className="nv-mono">{meta(a, true)}</small>
             </div>
@@ -294,39 +293,39 @@ function RelCk({ k, r, voltar }: PR) {
   const s = SIT[r.v.situacao]
   const feito = r.estado.t === 'feito'
   const grade: [string, ReactNode, string?][] = [
-    ['LOCAL', r.nomeLocal],
-    ['DATA', dataDa(r)],
-    ['CLASSIFICAÇÃO', `${r.v.nome} · ${r.v.pontos}`, s],
-    [r.blocos.toUpperCase(), `${r.v.avaliados} · ${r.v.bons}B ${r.v.regulares}R ${r.v.pessimos}P`],
-    ['MARCA D\'ÁGUA', r.usuario.nome],
-    ['CONFERÊNCIA', k.c.perguntas.length ? `${k.c.respondidas}/${k.c.perguntas.length}${r.v.naoConferencia ? ` · ${r.v.naoConferencia} NÃO` : ''}` : 'código + borda'],
+    ['Local', r.nomeLocal],
+    ['Data', dataDa(r)],
+    ['Classificação', `${r.v.nome} · ${r.v.pontos}`, s],
+    [r.blocos.charAt(0).toUpperCase() + r.blocos.slice(1), `${r.v.avaliados} · ${r.v.bons}B ${r.v.regulares}R ${r.v.pessimos}P`],
+    ['Marca d\'água', r.usuario.nome],
+    ['Conferência', k.c.perguntas.length ? `${k.c.respondidas}/${k.c.perguntas.length}${r.v.naoConferencia ? ` · ${r.v.naoConferencia} não` : ''}` : 'código + borda'],
   ]
   return (
     <main className="ck-r rn">
       <div className="ck-grade" aria-hidden="true" />
       <header className="rn-topo">
         <button type="button" className="ck-icbt toque" onClick={voltar} aria-label="Voltar à nota da IA"><Ic n="voltar" /></button>
-        <div><span className="ck-hud nv-mono">RELATÓRIO<Ajuda chave="relatorio" /></span><h1 className="nv-mono">{r.numero}</h1></div>
-        <span className={'ck-r-st nv-mono' + (feito ? ' ok' : '')} role="status">{feito ? <><Ic n="ok" t={13} w={2.6} />BAIXADO</> : r.d.concluida ? 'CONCLUÍDA' : 'PRONTO'}</span>
+        <div><span className="ck-hud nv-mono">Relatório<Ajuda chave="relatorio" /></span><h1 className="nv-mono">{r.numero}</h1></div>
+        <span className={'ck-r-st nv-mono' + (feito ? ' ok' : '')} role="status">{feito ? <><Ic n="ok" t={13} w={2.6} />Baixado</> : r.d.concluida ? 'Concluída' : 'Pronto'}</span>
       </header>
       <dl className="ck-r-grade">{grade.map(([t, v, c]) => <div key={t} className={c ?? ''}><dt className="nv-mono">{t}</dt><dd className="nv-mono">{v}</dd></div>)}</dl>
       <Alerta r={r} />
-      <p className="ck-r-par"><span className="nv-mono">PARECER</span>{r.texto}</p>
-      <p className="ck-n-rot nv-mono">ESTRUTURA DO PDF</p>
+      <p className="ck-r-par"><span className="nv-mono">Parecer</span>{r.texto}</p>
+      <p className="ck-n-rot nv-mono">Estrutura do PDF</p>
       <ol className="ck-r-est">
         {r.sumario.map((x, i) => {
           const opc = x.t === 'Assinaturas' && !r.d.assinatura
           return (
             <li key={x.t} style={{ animationDelay: `${i * 35}ms` }}>
-              <span className="nv-mono">{pad(i + 1)}</span>
+              <span className="nv-mono">{i + 1}</span>
               <div><b>{x.t}</b><small>{x.s}</small></div>
-              {opc ? <em className="nv-mono">OPCIONAL</em> : <Ic n="ok" t={16} w={2.4} />}
+              {opc ? <em className="nv-mono">Opcional</em> : <Ic n="ok" t={16} w={2.4} />}
             </li>
           )
         })}
       </ol>
       <section className="rn-ass ck-r-ass" aria-label="Assinatura do responsável pelo local">
-        <div className="rn-ass-cab"><h2 className="nv-mono">ASSINATURA<Ajuda chave="assinatura" /></h2><span className="nv-mono">OPCIONAL</span></div>
+        <div className="rn-ass-cab"><h2 className="nv-mono">Assinatura<Ajuda chave="assinatura" /></h2><span className="nv-mono">Opcional</span></div>
         <Assinatura k={k} linha={2} />
       </section>
       <Marca r={r} />

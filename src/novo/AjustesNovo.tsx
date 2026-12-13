@@ -31,6 +31,7 @@ type Alertas = 'ativos' | 'desligados' | 'bloqueados' | 'sem'
 const lerAlertas = (): Alertas => !avisosSuportados() ? 'sem' : Notification.permission === 'granted' ? 'ativos' : Notification.permission === 'denied' ? 'bloqueados' : 'desligados'
 const TXT_ALERTA: Record<Alertas, string> = { ativos: 'Ativos', desligados: 'Desligados', bloqueados: 'Bloqueados no celular', sem: 'Este navegador não mostra' }
 const DIA_SEM = (iso: string) => ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'][new Date(`${iso.slice(0, 10)}T12:00`).getDay()]
+const frase = (s: string) => s.charAt(0) + s.slice(1).toLowerCase()
 const DIA_N = (iso: string) => String(Number(iso.slice(8, 10)))
 const MES_C = (iso: string) => ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'][Number(iso.slice(5, 7)) - 1]
 
@@ -262,22 +263,22 @@ function AjAu({ k }: { k: K }) {
 // ---------------------------------------------------------------- 2 Cockpit
 function AjCk({ k }: { k: K }) {
   const st: [string, string, 'ok' | 'warn' | 'bad' | 'info', NomeIcone, (() => void) | null][] = [
-    ['CONEXÃO', k.online ? 'ONLINE' : 'OFFLINE', k.online ? 'ok' : 'bad', 'globo', null],
-    ['ALERTAS', k.ligando ? 'ATIVANDO' : { ativos: 'ATIVOS', desligados: 'DESLIGADOS', bloqueados: 'BLOQUEADOS', sem: 'SEM SUPORTE' }[k.alertas], k.alertas === 'ativos' ? 'ok' : 'warn', 'sino', k.ligarAlertas],
-    ['APP', k.noCelular ? 'INSTALADO' : 'NAVEGADOR', k.noCelular ? 'ok' : 'warn', 'baixar', k.instalar],
-    ['AGENDA', `${String(k.agenda.length).padStart(2, '0')} REVISITA${k.agenda.length === 1 ? '' : 'S'}`, 'info', 'calendario', () => k.abrir({ t: 'agenda' })],
+    ['Conexão', k.online ? 'Online' : 'Offline', k.online ? 'ok' : 'bad', 'globo', null],
+    ['Alertas', k.ligando ? 'Ativando' : TXT_ALERTA[k.alertas], k.alertas === 'ativos' ? 'ok' : 'warn', 'sino', k.ligarAlertas],
+    ['App', k.noCelular ? 'Instalado' : 'No navegador', k.noCelular ? 'ok' : 'warn', 'baixar', k.instalar],
+    ['Agenda', `${k.agenda.length} ${k.agenda.length === 1 ? 'revisita' : 'revisitas'}`, 'info', 'calendario', () => k.abrir({ t: 'agenda' })],
   ]
   return (
     <div className="ck-c ajn ajn-ck">
       <div className="ck-grade" aria-hidden="true" />
       <header className="ck-ctopo">
         <button type="button" className="ck-icbt toque" onClick={k.voltar} aria-label="Voltar ao Início"><Ic n="voltar" /></button>
-        <div className="ck-ctit"><p className="ck-hud">SISTEMA · AJUSTES</p><h1>Ajustes<Ajuda chave="trabalho" /></h1></div>
+        <div className="ck-ctit"><p className="ck-hud">Ajustes do app</p><h1>Ajustes<Ajuda chave="trabalho" /></h1></div>
       </header>
       <button type="button" className="ck-pn glow ajn-ck-id toque" onClick={() => k.abrir({ t: 'nome' })} aria-label={`Seu nome: ${k.usuario.nome}. Editar`}>
         <span className="ajn-ck-av nv-mono" aria-hidden="true">{iniciaisDe(k.usuario.nome) || '··'}</span>
         <span className="nv-cresce">
-          <span className="ck-lbl">OPERADOR · {k.adm ? 'ADM' : 'EQUIPE'}</span>
+          <span className="ck-lbl">{k.adm ? 'ADM' : 'Equipe'}</span>
           <b>{k.usuario.nome}</b>
           <small className="nv-mono">{k.usuario.email}</small>
         </span>
@@ -286,37 +287,37 @@ function AjCk({ k }: { k: K }) {
       </button>
       <div className="ajn-ck-st">
         {st.map(([t, v, tom, ic, f]) => (
-          <button key={t} type="button" className={'ck-pn ajn-ck-tile toque ' + tom} onClick={() => f?.()} disabled={!f || (t === 'ALERTAS' && k.ligando)} aria-label={`${t}: ${v}`}>
+          <button key={t} type="button" className={'ck-pn ajn-ck-tile toque ' + tom} onClick={() => f?.()} disabled={!f || (t === 'Alertas' && k.ligando)} aria-label={`${t}: ${v}`}>
             <span className="ck-lbl">{t}<Ic n={ic} t={15} /></span>
             <b className="nv-mono"><i className={'ck-led ' + (tom === 'info' ? '' : tom)} />{v}</b>
           </button>
         ))}
       </div>
       <section className="ck-pn ajn-ck-ag" aria-label="Próximas revisitas">
-        <header><span className="ck-lbl">AGENDA · PRÓXIMAS REVISITAS</span><button type="button" className="ajn-ck-link toque nv-mono" onClick={() => k.abrir({ t: 'agenda' })}>ABRIR<Ic n="direita" t={14} /></button></header>
-        {k.agenda.length === 0 ? <p className="ajn-ck-vazio nv-mono">SEM REVISITAS AGENDADAS</p> : (
+        <header><span className="ck-lbl">Próximas revisitas</span><button type="button" className="ajn-ck-link toque nv-mono" onClick={() => k.abrir({ t: 'agenda' })}>Abrir<Ic n="direita" t={14} /></button></header>
+        {k.agenda.length === 0 ? <p className="ajn-ck-vazio nv-mono">Sem revisitas agendadas</p> : (
           <ol className="ajn-ck-tl">
             {k.agenda.slice(0, 3).map((a) => (
               <li key={a.id}><button type="button" className="toque" onClick={() => k.abrir({ t: 'agendar', a })}>
-                <span className="ajn-ck-quando nv-mono"><b>{DIA_SEM(a.quando)} {DIA_N(a.quando).padStart(2, '0')}</b><small>{a.quando.slice(11, 16)}</small></span>
-                <span className="nv-cresce"><b>{a.local}</b><small className="nv-mono">{a.sigla} · {a.tipo === 'surpresa' ? 'SURPRESA' : 'AVISADA'}</small></span>
+                <span className="ajn-ck-quando nv-mono"><b>{frase(DIA_SEM(a.quando))} {DIA_N(a.quando)}</b><small>{a.quando.slice(11, 16)}</small></span>
+                <span className="nv-cresce"><b>{a.local}</b><small className="nv-mono">{a.sigla} · {a.tipo === 'surpresa' ? 'Surpresa' : 'Avisada'}</small></span>
                 <i className={'ck-led ' + (a.tipo === 'surpresa' ? 'warn' : '')} aria-hidden="true" />
               </button></li>
             ))}
           </ol>
         )}
       </section>
-      <h2 className="ck-lbl ajn-ck-h">APARÊNCIA · ESTE CELULAR<Ajuda chave="aparencia" /></h2>
+      <h2 className="ck-lbl ajn-ck-h">Aparência deste celular<Ajuda chave="aparencia" /></h2>
       <Aparencia k={k} />
-      <h2 className="ck-lbl ajn-ck-h">MÓDULOS</h2>
+      <h2 className="ck-lbl ajn-ck-h">Módulos</h2>
       <div className="ajn-ck-mods">
         <button type="button" className="ck-pn ajn-ck-mod toque" onClick={() => k.abrir({ t: 'suporte' })}><span className="ajn-ck-mic" aria-hidden="true"><Ic n="apoio" t={18} /></span><span className="nv-cresce"><b>Suporte</b><small className="nv-mono">CANAL DIRETO · TIME ADM</small></span><Ic n="direita" t={17} /></button>
         {k.acessos && k.adm && <button type="button" className="ck-pn ajn-ck-mod toque" onClick={k.acessos}><span className="ajn-ck-mic" aria-hidden="true"><Ic n="pessoa" t={18} /></span><span className="nv-cresce"><b>Acessos</b><small className="nv-mono">{k.adm.pessoas} ATIVOS · {k.adm.convites} CONVITES</small></span><Ic n="direita" t={17} /></button>}
       </div>
       <button type="button" className={'ck-bt bad ajn-sair ajn-ck-sair toque' + (k.saindo ? ' armado' : '')} onClick={k.botaoSair} aria-live="polite">
-        <Ic n="sair" t={18} w={2} /><span className="nv-mono">{k.saindo ? 'CONFIRMAR SAÍDA' : 'SAIR DA CONTA'}</span><Pavio on={k.saindo} />
+        <Ic n="sair" t={18} w={2} /><span className="nv-mono">{k.saindo ? 'Confirmar saída' : 'Sair da conta'}</span><Pavio on={k.saindo} />
       </button>
-      <p className="ck-hud ajn-ck-pe">RASCUNHOS SALVOS NA NUVEM · TIME EM CAMPO</p>
+      <p className="ck-hud ajn-ck-pe">Rascunhos salvos na nuvem · Time em Campo</p>
     </div>
   )
 }
@@ -378,7 +379,7 @@ function AjMc({ k }: { k: K }) {
 function ListaAgenda({ linha, lista, abrir, fechar }: { linha: Linha; lista: Agendada[]; abrir: (a: Agendada) => void; fechar: () => void }) {
   return (
     <>
-      <CabFolha linha={linha} ic="calendario" sobre={linha === 2 ? 'AGENDA · ESTE CELULAR' : 'Guardada neste celular'} t="Agenda de revisitas" fechar={fechar} />
+      <CabFolha linha={linha} ic="calendario" sobre={linha === 2 ? 'Agenda deste celular' : 'Guardada neste celular'} t="Agenda de revisitas" fechar={fechar} />
       {lista.length === 0 ? (
         <div className="ajn-vazio"><span aria-hidden="true"><Ic n="calendario" t={28} /></span><b>Nenhuma revisita agendada</b><small>Quando um local ficar Regular, agende a revisita por ele.</small></div>
       ) : (
@@ -496,7 +497,7 @@ function EditarNome({ linha, atual, salvar, fechar }: { linha: Linha; atual: str
   const ok = limpo.length >= 3 && limpo !== atual
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (ok) { tocar(); salvar(limpo) } }}>
-      <CabFolha linha={linha} ic="perfil" sobre={linha === 2 ? 'OPERADOR' : 'Sua conta'} t="Seu nome" fechar={fechar} />
+      <CabFolha linha={linha} ic="perfil" sobre={linha === 2 ? 'Sua conta' : 'Sua conta'} t="Seu nome" fechar={fechar} />
       <label className="ajn-campo">
         <span>Nome completo</span>
         <input data-foco value={v} onChange={(e) => setV(e.target.value)} autoComplete="name" autoCapitalize="words" enterKeyHint="done" maxLength={80} placeholder="Como aparece nos relatórios" />
@@ -511,7 +512,7 @@ function EditarNome({ linha, atual, salvar, fechar }: { linha: Linha; atual: str
 function Instalar({ linha, fechar }: { linha: Linha; fechar: () => void }) {
   return (
     <>
-      <CabFolha linha={linha} ic="baixar" sobre={linha === 2 ? 'APP · ESTE CELULAR' : 'Este celular'} t="Instalar no celular" fechar={fechar} />
+      <CabFolha linha={linha} ic="baixar" sobre={linha === 2 ? 'Este celular' : 'Este celular'} t="Instalar no celular" fechar={fechar} />
       <ul className="ajn-ganhos">
         <li><Ic n="raio" t={18} />Abre direto pelo ícone, em tela cheia</li>
         <li><Ic n="nuvem" t={18} />Continua salvando quando a internet cai</li>
@@ -553,7 +554,7 @@ function SuporteNovo({ linha, usuario, fechar }: { linha: Linha; usuario: { nome
   const hora = (t: number) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
   return (
     <div className="ajn-sup">
-      <CabFolha linha={linha} ic="apoio" sobre={linha === 2 ? 'CANAL DIRETO · TIME ADM' : 'Time ADM · uma conversa só'} t="Suporte" fechar={fechar} />
+      <CabFolha linha={linha} ic="apoio" sobre={linha === 2 ? 'Canal direto com o Time ADM' : 'Time ADM · uma conversa só'} t="Suporte" fechar={fechar} />
       <div className="ajn-sup-msgs" aria-live="polite">
         {msgs.length === 0 && (
           <div className="ajn-sup-vazio">

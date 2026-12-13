@@ -1,0 +1,275 @@
+/*
+ * Mesa Executiva (dono 13/12): o Cockpit (linha 2) fica institucional. Mesmas cores da linha 2, mesmas funções.
+ * Sai: letra de código, caixa alta, luzes acesas, grade e cantos marcados. Entra: blocos calmos, anel e cápsula.
+ * Vale só dentro de .ck e vem por último, depois de todas as folhas de estilo.
+ */
+.ck {
+  --mono: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --mx-tile: linear-gradient(160deg, #0e2547, #0a1d3b); --mx-dest: linear-gradient(160deg, #13305c, #0c2246);
+  --mx-ln: rgba(140,170,255,.11); --mx-ln2: rgba(140,170,255,.2); --mx-s3: rgba(140,170,255,.13);
+  --mx-sombra: 0 1px 0 rgba(255,255,255,.04) inset, 0 18px 40px -24px rgba(0,0,0,.65);
+}
+.ck * { text-transform: none !important }
+.ck .nv-mono { font-variant-numeric: tabular-nums }
+
+/* fora: o painel de comando */
+.ck .ck-grade, .ck .ck-brilho, .ck .ck-n-leds + .ck-n-escala::before { display: none }
+.ck .cant::before, .ck .cant::after { display: none }
+.ck .ck-led { animation: none }
+
+/* blocos: o mesmo cartão em todas as telas */
+.ck .ck-pn { border-radius: 20px; border-color: var(--mx-ln); background: var(--mx-tile); box-shadow: var(--mx-sombra) }
+.ck .ck-pn.glow { border-color: var(--mx-ln2); background: var(--mx-dest); box-shadow: var(--mx-sombra) }
+.ck .ck-lbl { font-size: 12.5px; font-weight: 500; color: var(--ck-mut) }
+.ck .ck-hud { font-size: 12.5px; font-weight: 500; letter-spacing: 0 }
+.ck .ck-tag { border-radius: 999px; font-weight: 600; font-size: 11.5px; padding: 0 10px }
+.ck .ck-ibt, .ck .ck-icbt, .ck .ck-volta { border-radius: 999px; border-color: var(--mx-ln); background: #0d2245 }
+
+/* botão principal: cápsula de cor cheia, sem brilho. Toque com mola, foco com anel, ocupado e desligado */
+.ck .ck-bt { border-radius: 999px; background: var(--cy); color: #061630; box-shadow: 0 10px 24px -14px rgba(143,184,255,.55); font-weight: 600; letter-spacing: 0;
+  transition: transform .42s var(--mola), background-color .2s, box-shadow .2s, opacity .2s }
+.ck .ck-bt.lime { background: var(--cy); box-shadow: 0 10px 24px -14px rgba(143,184,255,.55) }
+.ck .ck-bt.bad { background: rgba(251,113,133,.08); color: var(--bad); box-shadow: inset 0 0 0 1px rgba(251,113,133,.35) }
+.ck .ck-bt:active:not(:disabled) { transform: scale(.97); transition-duration: .08s }
+@media (hover: hover) { .ck .ck-bt:hover:not(:disabled) { background-color: #a3c4ff; filter: none } .ck .ck-bt.bad:hover:not(:disabled) { background-color: rgba(251,113,133,.14) } }
+.ck .ck-bt:focus-visible { outline: 2px solid #c9dbff; outline-offset: 3px }
+.ck .ck-bt:disabled { opacity: .38; cursor: not-allowed; box-shadow: none }
+.ck .ck-bt[aria-busy="true"] { color: transparent; pointer-events: none }
+.ck .ck-bt[aria-busy="true"]::after { content: ''; position: absolute; width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid rgba(6,22,48,.25); border-top-color: #061630; animation: mx-gira .7s linear infinite }
+.ck .ck-bt .ck-k, .ck .ck-bt kbd { background: rgba(6,22,48,.12); border-radius: 999px }
+@keyframes mx-gira { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) { .ck .ck-bt { transition: none } .ck .ck-bt[aria-busy="true"]::after { animation-duration: 1.6s } }
+
+/* menu: cápsula flutuante. O item ativo vira uma pílula com ícone e nome; os outros, só o ícone */
+.ck .ck-cmd { left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 14px); height: 62px; padding: 6px; gap: 2px; border: 1px solid var(--mx-ln2); border-radius: 31px;
+  background: rgba(20,45,85,.94); -webkit-backdrop-filter: blur(20px) saturate(1.2); backdrop-filter: blur(20px) saturate(1.2); box-shadow: 0 22px 44px -16px rgba(0,0,0,.7) }
+.ck .ck-cmd .nv-aba { flex: 1 1 0; min-width: 0; flex-direction: row; gap: 8px; border-radius: 25px; color: var(--ck-mut); font: 600 13.5px var(--mono); letter-spacing: 0;
+  transition: flex-grow .45s var(--mola), background-color .25s, color .2s, transform .38s var(--mola) }
+.ck .ck-cmd .nv-aba-t { display: none; white-space: nowrap }
+.ck .ck-cmd .nv-aba[aria-current="page"] { flex: 1.9 1 0; background: var(--cy); color: #061630; font-weight: 600 }
+.ck .ck-cmd .nv-aba[aria-current="page"] .nv-aba-t { display: inline; animation: nv-some .3s .05s both }
+.ck .ck-cmd .nv-aba[aria-current="page"]::before, .ck .ck-cmd .nv-aba[aria-current="page"]::after { display: none }
+@media (hover: hover) { .ck .ck-cmd .nv-aba:not([aria-current="page"]):hover { background: rgba(140,170,255,.08); color: var(--ck-ink) } }
+.ck .ck-cmd .nv-aba:focus-visible { outline: 2px solid #c9dbff; outline-offset: 2px; border-radius: 25px }
+
+/* gavetas */
+.ck .ck-folha { background: #0b2045; border-left-color: var(--mx-ln2) }
+.ck .ck-aviso { border-style: solid; border-color: var(--mx-ln); background: rgba(140,170,255,.06); color: var(--ck-mut); font: 12.5px/1.5 var(--mono) }
+.ck .ck-rasc-n { font-size: 12px; letter-spacing: 0 }
+
+/* ---------------------------------------------------------------- Início: mesa em blocos */
+.mx-tela { padding-bottom: calc(env(safe-area-inset-bottom) + 110px) }
+.mx-topo { display: flex; align-items: flex-start; gap: 12px; padding-top: 4px; animation: nv-entra .45s var(--suave) both }
+.mx-sobre { font-size: 13px; font-weight: 500; color: var(--ck-mut) }
+.ck .mx-titulo { display: flex; align-items: center; gap: 6px; font-size: 27px; font-weight: 600; letter-spacing: -.025em; line-height: 1.15; white-space: normal }
+.mx-rede { display: inline-flex; align-items: center; gap: 7px; margin-top: 6px; font-size: 12.5px; font-weight: 500; color: var(--ck-mut) }
+.mx-rede i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok) }
+.mx-rede.warn i { background: var(--warn) } .mx-rede.warn { color: var(--warn) }
+.mx-topo-acoes { display: flex; gap: 8px; flex: none }
+.ck .mx-topo-acoes .ck-ibt { width: 44px; height: 44px }
+
+.mx-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px;
+  grid-template-areas: "conf conf" "vist alertas" "rasc rasc" "refs refs" "sec sec" "pastas pastas" }
+.mx-conf { grid-area: conf } .mx-vist { grid-area: vist } .mx-alertas { grid-area: alertas } .mx-rasc { grid-area: rasc }
+.mx-refs { grid-area: refs } .mx-sec { grid-area: sec } .mx-pastas { grid-area: pastas }
+.mx-bloco { position: relative; min-width: 0; border-radius: 22px; border: 1px solid var(--mx-ln); background: var(--mx-tile); box-shadow: var(--mx-sombra); color: var(--ck-ink); animation: nv-entra .5s var(--suave) both }
+.mx-bloco.destaque { border-color: var(--mx-ln2); background: var(--mx-dest) }
+.mx-rot { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; color: var(--ck-mut) }
+.mx-sub { font-size: 12px; color: var(--ck-mut) }
+.mx-num { font-size: 22px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums }
+.mx-num small { font-size: .46em; font-weight: 500; color: var(--ck-mut); margin-left: 1px; letter-spacing: 0 }
+.mx-num.grande { font-size: 34px }
+.mx-chip { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap }
+.mx-chip.ok { color: var(--ok); background: rgba(52,211,153,.12) } .mx-chip.bad { color: var(--bad); background: rgba(251,113,133,.13) }
+.mx-chip i { width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+
+.mx-conf { display: flex; align-items: center; gap: 20px; padding: 20px 20px 20px 18px }
+.mx-conf .nv-anelbox { flex: none }
+.mx-conf .mx-num { font-size: 32px }
+.mx-conf-tx { display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+.mx-frase { font-size: 17px; font-weight: 600; letter-spacing: -.01em }
+
+.mx-vist { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 4px; animation-delay: .05s }
+.mx-vist .mx-notas { margin-top: auto; height: 6px; border-radius: 3px }
+.mx-vist .mx-num.grande { margin: 4px 0 14px }
+.mx-alertas { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.mx-alerta { flex: 1; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px; animation-delay: .08s }
+.mx-ponto { width: 30px; height: 30px; flex: none; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--t) 16%, transparent) }
+.mx-ponto i { width: 9px; height: 9px; border-radius: 50% ; background: var(--t) }
+.mx-alerta.bad { --t: var(--bad) } .mx-alerta.warn { --t: var(--warn) }
+.mx-alerta .mx-num { font-size: 19px }
+
+.mx-rasc { display: flex; align-items: center; gap: 14px; padding: 14px 14px 14px 16px; animation-delay: .1s }
+.mx-rasc-n { font-size: 10.5px; font-weight: 600; color: var(--ck-ink) }
+.mx-rasc-local { font-size: 15px; font-weight: 600; margin: 1px 0 }
+.ck .mx-bt { width: auto; height: 44px; padding: 0 16px 0 20px; font-size: 14px; flex: none }
+
+.mx-refs { padding: 16px; display: flex; flex-direction: column; gap: 10px; animation-delay: .12s }
+.mx-ref { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 16px; background: rgba(6,22,48,.45) }
+.mx-ref > b { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+
+.mx-sec { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 14px 2px 0 }
+.mx-sec > b { display: flex; align-items: center; gap: 4px; font-size: 18px; font-weight: 600; letter-spacing: -.01em }
+.mx-pastas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+.mx-pasta { --t: var(--ok); display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "ic . p" "tx tx q" "barra barra barra"; align-items: center; column-gap: 10px; row-gap: 10px;
+  padding: 16px; border-radius: 20px; text-align: left; cursor: pointer }
+.mx-pasta.warn { --t: var(--warn) } .mx-pasta.bad { --t: var(--bad) } .mx-pasta.nada { --t: var(--ck-mut2) }
+.mx-pasta-ic { grid-area: ic; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: color-mix(in srgb, var(--c) 55%, #d6e2f7); background: color-mix(in srgb, var(--c) 20%, transparent) }
+.mx-pasta-tx { grid-area: tx; min-width: 0; display: flex; flex-direction: column; gap: 2px }
+.mx-pasta-tx > b { display: flex; align-items: center; gap: 6px; font-size: 14.5px; font-weight: 600 }
+.mx-pasta-tx > small { display: none; font-size: 12px; color: var(--ck-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mx-pasta-alerta { height: 18px; padding: 0 7px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 10.5px; font-weight: 600; color: var(--bad); background: rgba(251,113,133,.14); white-space: nowrap }
+.mx-pasta-p { grid-area: p; font-size: 20px; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums }
+.mx-pasta-p small { font-size: 12px; font-weight: 500; color: var(--ck-mut); margin-left: 1px }
+.mx-pasta-q { grid-area: q; font-size: 12px; color: var(--ck-mut); white-space: nowrap }
+.mx-barra { grid-area: barra; height: 4px; border-radius: 2px; background: var(--mx-s3); overflow: hidden }
+.mx-barra i { display: block; height: 100%; border-radius: inherit; background: var(--t); transform-origin: left; animation: mx-barra .9s .2s var(--suave) both }
+@keyframes mx-barra { from { transform: scaleX(0) } }
+.mx-pasta:focus-visible { outline: 2px solid #c9dbff; outline-offset: 3px }
+@media (hover: hover) { .mx-pasta:hover { border-color: var(--mx-ln2); filter: none } }
+
+/* aparelhos estreitos: o rascunho empilha o botão */
+@media (max-width: 359px) { .mx-rasc { flex-wrap: wrap } .ck .mx-bt { width: 100% } .mx-conf { gap: 14px } }
+
+/* tablet e computador: três colunas, como a proposta */
+@media (min-width: 768px) {
+  .ck .ck-cmd { left: 50%; right: auto; transform: translateX(-50%); width: 440px; height: 64px; border-radius: 32px; border: 1px solid var(--mx-ln2); padding: 6px }
+  .ck .mx-titulo { font-size: 30px }
+  .mx-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 28px;
+    grid-template-areas: "conf vist refs" "conf alertas refs" "conf rasc refs" "sec sec sec" "pastas pastas pastas" }
+  .mx-grade:not(:has(.mx-refs)) { grid-template-areas: "conf vist vist" "conf alertas alertas" "conf rasc rasc" "sec sec sec" "pastas pastas pastas" }
+  .mx-conf { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 22px 24px 24px }
+  .mx-conf .nv-anelbox { align-self: center; width: 168px !important; height: 168px !important }
+  .mx-conf .nv-anelbox svg { width: 168px; height: 168px }
+  .mx-conf .mx-num { font-size: 44px }
+  .mx-conf-tx { order: -1; width: 100% } .mx-conf-tx .mx-chip { margin-top: 2px }
+  .mx-alertas { flex-direction: row }
+  .mx-vist { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 12px }
+  .mx-vist .mx-rot { width: 100% } .mx-vist .mx-num.grande { margin: 2px 0 0 } .mx-vist .mx-notas { flex: 1; min-width: 120px; margin: 0 0 8px }
+  .mx-pastas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px }
+  .mx-pasta { grid-template-columns: auto 1fr auto; grid-template-areas: "ic tx p" "ic tx q" "barra barra barra"; row-gap: 4px; padding: 18px 20px 20px }
+  .mx-pasta-ic { width: 38px; height: 38px }
+  .mx-pasta-tx > small { display: block }
+  .mx-barra { margin-top: 14px }
+  .mx-pasta-p { font-size: 22px }
+}
+@media (min-width: 1200px) { .mx-tela { max-width: 1180px } }
+/* gerado: tira o espaçamento largo das etiquetas e o brilho das luzes (Cockpit antigo) */
+.ck .ck-agtroca button,
+.ck .ck-ag .nv-ag-trilha button,
+.ck .ck-ag .nv-ag-trilha [aria-current],
+.ck .ck-ag .nv-ag-item small,
+.ck .ck-ag .nv-p-nota,
+.ck .ck-ag .nv-ag-reg h3,
+.ck .ck-ag .nv-ag-cabeca small,
+.ck .ajn-folha2 .ajn-fcab small,
+.ck .ajn-folha2 .ajn-prim,
+.ck .ajn-folha2 .ajn-sec,
+.ck .ajn-folha2 .ajn-tipo,
+.ck .ajn-folha2 .ajn-rot,
+.ck .acn-ck-kpis .ck-lbl,
+.ck .acn-ck .acn-cta,
+.ck .acn-ck .acn-abas button,
+.ck .acn-ck .acn-tag,
+.ck .ajn-folha2 .acn-tag,
+.ck .acn-ck .acn-rev,
+.ck .acn-ck .acn-rest,
+.ck .acn-ck .acn-pe,
+.ck .acn-ck .acn-velhos-bt,
+.ck .ajn-folha2 .acn-seg b,
+.ck .ajn-folha2 .acn-sec-t b,
+.ck .ajn-folha2 .acn-vg-cab b,
+.ck .ajn-folha2 .acn-onde-res b,
+.ck .ajn-folha2 .acn-todas,
+.ck .ajn-folha2 .acn-marcar,
+.ck .ap-tira,
+.ck .ck-hud,
+.ck .ck-lbl,
+.ck .ck-cmd .nv-aba,
+.ck .ck-rasc-n,
+.ck .ck-cabas button,
+.ck .ck-cpasso-bt small,
+.ck .ck-c .cn-foto-mais,
+.ck .ck-cadd,
+.ck .ck-cconcluir:disabled,
+.ck .ck-cseg button,
+.ck .ck-cavaliar-chip,
+.ck .ck-fb .fn-ck-placar dt,
+.ck .ck-fb .fn-sug-t,
+.ck .ck-fb .fn-perg li small,
+.ck .ck-fb .fn-barra .ck-bt.falta:disabled,
+.ck .ck-n-painel-cab small,
+.ck .ck-n-escala,
+.ck .ck-n-contas dt,
+.ck .ck-n-rot,
+.ck .ck-n-lista .rn-sit,
+.ck .ck-r-st,
+.ck .ck-r-grade dt,
+.ck .ck-r-par span,
+.ck .ck-r-est em,
+.ck .ck-r-ass .rn-ass-cab h2,
+.ck .ck-r-ass .rn-ass-cab span,
+.ck .ck-ppasta,
+.ck .ck-plink,
+.ck .ck-pnota,
+.ck .ck-pdata,
+.ck .ck-plog small,
+.ck .ck-plog em,
+.ck .ck-vtopo small,
+.ck .ck-passos,
+.ck .ck-v .ck-sec,
+.ck .ck-tipo-hero small,
+.ck .ck-visas > p,
+.ck .ck-busca-mic,
+.ck .ck-local-d,
+.ck .ck-st,
+.ck .ck-info dt,
+.ck .ck-dossie-num span,
+.ck .ck-hist em,
+.ck .ck-radar .rot,
+.ck .ck-radar-lim,
+.ck .ck-kpis3 small,
+.ck .ck-foto-selo,
+.ck .ck-v .nv-desliza-txt { letter-spacing: .005em }
+.ck .ck-ag .nv-ag-faixa i,
+.ck .ck-ag .nv-ag-uni::before,
+.ck .ck-ag .nv-ag-cabeca,
+.ck .ck-ag .nv-ag-conta i,
+.ck .ck-led,
+.ck .ck-led.lime,
+.ck .ck-led.bad,
+.ck .ck-led.warn,
+.ck .ck-led.ok,
+.ck .nv-rasc-n,
+.ck .ck-cmd .nv-aba[aria-current="page"]::before,
+.ck .ck-linha[aria-checked="true"] .ck-radio,
+.ck .ck-cabas > i::before,
+.ck .ck-cpasso.agora .ck-cnum,
+.ck .ck-fb .fn-ferr button[aria-pressed="true"] .nv-fb-ic,
+.ck .ck-n-leds i.on,
+.ck .ck-pcels .bom,
+.ck .ck-pcels .regular,
+.ck .ck-pcels .pessimo,
+.ck .ck-pseg.pessimo i.on,
+.ck .ck-pseg.regular i.on,
+.ck .ck-pseg.bom i.on,
+.ck .ck-pbol-bt,
+.ck .ck-plog .nv-pn-ponto,
+.ck .ck-prodape button,
+.ck .nv-p-baixar,
+.ck .ck-vtopo small i,
+.ck .ck-vtopo .ck-hud i,
+.ck .nv-ab-marca,
+.ck .nv-ab-alerta,
+.ck .ck-passos li.agora,
+.ck .ck-seta,
+.ck .ck-visa.on,
+.ck .ck-st i,
+.ck .ck-hist li:first-child > i.regular,
+.ck .ck-hist li:first-child > i.bom,
+.ck .ck-hist li:first-child > i.pessimo,
+.ck .ck-foto-ic,
+.ck .ck-v .nv-desliza.ativo .nv-desliza-bola { box-shadow: none }
+.ck .ck-fb .fn-ck-placar > div.on dd,
+.ck .ck-n-painel-cab b,
+.ck .ck-kpis3 b.ok { text-shadow: none }
