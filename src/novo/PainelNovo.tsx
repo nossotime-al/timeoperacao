@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Ic } from './icones'
 import { BotaoAtualizar } from './Atualizar'
 import { tocar, type Linha } from './linha'
@@ -10,6 +10,7 @@ import { Microfone } from './PastaNova'
 import { Nota, Rosca, SIT, Tendencia, Vazio, chipsRegioes, descProb, nomeEscopo, plural, type KP } from './Painel'
 import { Ajuda, ComAjuda } from './AjudaNova'
 import { Agrupado, TrocaVer, useVer } from './Agrupar'
+import { Alvo, Toque } from './Clicavel'
 
 /*
  * Ranking, painel, histórico (Vistorias) e boletim nas três propostas aprovadas em 11/12.
@@ -43,7 +44,9 @@ export function PainelNovo({ k, vista, mudarVista, irMais }: { k: KP; vista: Vis
 
 // ---------------------------------------------------------------- peças comuns
 function useHist(k: KP) {
-  const [nota, setNota] = useState<Filtro>('')
+  const [nota, setNota] = useState<Filtro>(k.pedido.nota)
+  // um número tocado pede outra nota (dono 13/12)
+  useEffect(() => { if (k.pedido.n) setNota(k.pedido.nota) }, [k.pedido.n])
   const vs = useMemo(() => (nota ? k.hist.filter((v) => v.nivel === nota) : k.hist), [k.hist, nota])
   const { ver, mudar } = useVer()
   return { nota, setNota: (n: Filtro) => { tocar(); setNota(n) }, vs, ver, mudarVer: mudar }
@@ -58,6 +61,7 @@ function Prontas({ k, h, cls, lista, vazioCls }: { k: KP; h: Hist; cls: string; 
   if (h.ver === 'data') return <>{!h.vs.length && vazio}{h.vs.length > 0 && lista(h.vs)}</>
   return <Agrupado vs={h.vs} pastas={k.op.pastas} cls={cls} soAssunto={soAssunto(k)} lista={lista} subir={k.subir} vazio={vazio} />
 }
+const FILTRO_DE = { Bom: 'Boa', Regular: 'Regular', 'Péssimo': 'Péssima' } as const
 const FILTROS: [Filtro, string, string][] = [['', 'Todas', ''], ['Péssima', 'Péssimas', 'pessimo'], ['Regular', 'Regulares', 'regular'], ['Boa', 'Boas', 'bom']]
 
 function FiltroNota({ h, cls }: { h: Hist; cls: string }) {
@@ -120,6 +124,11 @@ function Pilha({ o, max }: { o: Ocorrencia; max: number }) {
     </span>
   )
 }
+/** Toques dos números (dono 13/12). */
+const NOTA_ROT: Record<Exclude<Filtro, ''>, [string, string]> = { 'Péssima': ['péssima', 'péssimas'], Regular: ['regular', 'regulares'], Boa: ['boa', 'boas'] }
+const rotNota = (n: number, f: Exclude<Filtro, ''>) => `Ver as ${n} ${n === 1 ? 'vistoria ' + NOTA_ROT[f][0] : 'vistorias ' + NOTA_ROT[f][1]}`
+const rotProb = (o: Ocorrencia) => `Ver as vistorias com ${o.item}`
+const rotTodas = (n: number) => `Ver todas as ${n} vistorias, sem filtro`
 const nada = (k: KP) => (k.busca ? `Nada com “${k.busca}”.` : 'Nenhuma vistoria concluída neste recorte.')
 
 // ================================================================ 1 · Aurora
@@ -138,7 +147,7 @@ function Au({ k, vista }: P) {
             {!vist && <span className="au-eyebrow">Painel · {escopoCurto(k)}</span>}
             <h1>{vist ? <>Vistorias<Ajuda chave="historico" /></> : <ComAjuda texto={nomeEscopo(k)} chave="panorama" />}</h1>
           </div>
-          {vist ? <span className="au-pconta">{plural(k.hist.length, 'visita', 'visitas')}</span> : <BotaoPasta k={k} cls="au" />}
+          {vist ? <Toque className="au-pconta" rotulo={rotTodas(k.hist.length)} ir={() => k.verHist()}>{plural(k.hist.length, 'visita', 'visitas')}</Toque> : <BotaoPasta k={k} cls="au" />}
           {k.atualizar && <BotaoAtualizar pele="au-icbt" recarregar={k.atualizar} />}
         </header>
       )}
@@ -149,15 +158,16 @@ function Au({ k, vista }: P) {
             <Rosca b={b} t={132} w={14} />
             <div className="nv-cresce">
               {([['Bom', b.boas, 'bom'], ['Regular', b.regulares, 'regular'], ['Péssimo', b.pessimas, 'pessimo']] as const).map(([t, n, c]) => (
-                <p key={t} className="au-plinha"><i className={'nv-pn-ponto ' + c} />{t}<b>{n}</b></p>
+                <p key={t} className="au-plinha nv-clica"><Alvo rotulo={rotNota(n, FILTRO_DE[t])} ir={() => k.verHist({ nota: FILTRO_DE[t] })} /><i className={'nv-pn-ponto ' + c} />{t}<b>{n}</b></p>
               ))}
-              <small>{b.vistoriados} de {plural(b.locaisTotal, 'local vistoriado', 'locais vistoriados')}</small>
+              <Toque rotulo={`${b.vistoriados} de ${b.locaisTotal} locais vistoriados. Ver os que faltam`} ir={() => abrirFaltam(k)}><small>{b.vistoriados} de {plural(b.locaisTotal, 'local vistoriado', 'locais vistoriados')}</small></Toque>
             </div>
           </section>
           : <section className="au-pbento" aria-label="Panorama">
-            <div className="au-card au-pgrande">
+            <div className="au-card au-pgrande nv-clica">
+              <Alvo rotulo={rotTodas(b.visitas.length)} ir={() => k.verHist()} />
               <Rosca b={b} t={150} w={15} />
-              <p><b>{b.boas} boas</b><span className="regular">{b.regulares} reg.</span><span className="pessimo">{b.pessimas} péss.</span></p>
+              <p><Toque rotulo={rotNota(b.boas, 'Boa')} ir={() => k.verHist({ nota: 'Boa' })}><b>{b.boas} boas</b></Toque><Toque className="regular" rotulo={rotNota(b.regulares, 'Regular')} ir={() => k.verHist({ nota: 'Regular' })}><span className="regular">{b.regulares} reg.</span></Toque><Toque className="pessimo" rotulo={rotNota(b.pessimas, 'Péssima')} ir={() => k.verHist({ nota: 'Péssima' })}><span className="pessimo">{b.pessimas} péss.</span></Toque></p>
             </div>
             <button type="button" className="au-card au-pcob toque" onClick={() => abrirFaltam(k)} aria-label={`${b.vistoriados} de ${b.locaisTotal} locais vistoriados. Ver os que faltam`}>
               <b>{b.vistoriados}<small>/{b.locaisTotal}</small></b><span>locais vistoriados</span>
@@ -169,6 +179,7 @@ function Au({ k, vista }: P) {
           </section>}
         <Regioes k={k} cls="au" />
         <section className="au-psec" id="au-pacao" aria-label="Pedem ação">
+          <span id="nv-p-acao" />
           <div className="au-pcab"><h2>{r.todos ? 'Ranking' : 'Pedem ação'}<Ajuda chave="pedem-acao" /></h2>{r.resto > 0 || r.todos ? <button type="button" className="au-plink toque" onClick={r.alternar}>{r.todos ? 'Só quem pede ação' : 'Ver todos'}</button> : <small>Péssimos primeiro</small>}</div>
           {!r.lista.length && <p className="au-pnada"><Ic n="ok" t={18} />Nenhum local regular ou péssimo neste recorte.</p>}
           <ol className="au-plista">
@@ -179,7 +190,8 @@ function Au({ k, vista }: P) {
           <div className="au-pcab"><h2>O que mais aparece<Ajuda chave="ocorrencias" /></h2><small>cada local conta uma vez</small></div>
           <ul className="au-card au-poc">
             {b.ocorrencias.map((o) => (
-              <li key={o.item}>
+              <li key={o.item} className="nv-clica">
+                <Alvo rotulo={rotProb(o)} ir={() => k.verHist({ busca: o.item })} />
                 <div><b>{o.item}</b><span>{plural(o.locais, 'local', 'locais')}</span></div>
                 <Pilha o={o} max={max} />
                 {(o.impacto || o.categoria) && <small>{o.categoria ? <b>{o.categoria}. </b> : null}{o.impacto}</small>}
@@ -278,25 +290,25 @@ function Ck({ k, vista }: P) {
             <span className="ck-hud"><i className="ck-led" />{vist ? 'Registro de visitas' : `Painel · ${escopoNome(k)}`}{!vist && <Ajuda chave="panorama" />}</span>
             <h1>{vist ? <>Vistorias<Ajuda chave="historico" /></> : nomeEscopo(k)}</h1>
           </div>
-          {vist ? <span className="ck-pconta nv-mono">{k.hist.length}</span> : <BotaoPasta k={k} cls="ck" rot="Pasta" />}
+          {vist ? <Toque className="ck-pconta nv-mono" rotulo={rotTodas(k.hist.length)} ir={() => k.verHist()}>{k.hist.length}</Toque> : <BotaoPasta k={k} cls="ck" rot="Pasta" />}
           {k.atualizar && <BotaoAtualizar pele="ck-ibt" recarregar={k.atualizar} />}
         </header>
       )}
       <Vazio k={k} />
       {!k.carregando && (vist ? <HistCk k={k} h={h} /> : <>
         <div className="ck-pkpis">
-          <div className="ck-pn"><span className="ck-lbl">Conformes</span><b className="nv-mono">{b.conformidade}<small>%</small></b></div>
+          <div className="ck-pn nv-clica"><Alvo rotulo={`${b.conformidade}% conformes. ${rotNota(b.boas, 'Boa')}`} ir={() => k.verHist({ nota: 'Boa' })} /><span className="ck-lbl">Conformes</span><b className="nv-mono">{b.conformidade}<small>%</small></b></div>
           <button type="button" className="ck-pn toque" onClick={() => abrirFaltam(k)} aria-label={`${b.vistoriados} de ${b.locaisTotal} locais vistoriados. Ver os que faltam`}>
             <span className="ck-lbl">Vistoriados</span><b className="nv-mono">{b.vistoriados}<small>/{b.locaisTotal}</small></b>
           </button>
-          <div className="ck-pn"><span className="ck-lbl">{k.topo ? 'Péssimos' : 'Ação agora'}</span><b className="nv-mono bad">{k.topo ? b.pessimas : b.criticas.length}</b></div>
+          <div className="ck-pn nv-clica"><Alvo rotulo={k.topo ? rotNota(b.pessimas, 'Péssima') : `${b.criticas.length} pedem ação agora. Ver a lista`} ir={() => (k.topo ? k.verHist({ nota: 'Péssima' }) : k.verAcao())} /><span className="ck-lbl">{k.topo ? 'Péssimos' : 'Ação agora'}</span><b className="nv-mono bad">{k.topo ? b.pessimas : b.criticas.length}</b></div>
         </div>
         {k.topo && tot > 0 && <div className="ck-pfaixa" aria-hidden="true">
           {b.boas > 0 && <i className="bom" style={{ flex: b.boas }} />}{b.regulares > 0 && <i className="regular" style={{ flex: b.regulares }} />}{b.pessimas > 0 && <i className="pessimo" style={{ flex: b.pessimas }} />}
         </div>}
         {!k.topo && <Calor k={k} />}
         <Regioes k={k} cls="ck" />
-        <section aria-label="Leaderboard">
+        <section aria-label="Leaderboard" id="nv-p-acao">
           <div className="ck-pcab"><span className="ck-lbl">{r.todos || k.topo ? 'Leaderboard · pior primeiro' : 'Pedem ação'}<Ajuda chave="pedem-acao" /></span>
             {k.topo ? <span className="ck-lbl">Índice</span> : r.resto > 0 || r.todos ? <button type="button" className="ck-plink toque" onClick={r.alternar}>{r.todos ? 'Só ação' : 'Ver todos ›'}</button> : null}</div>
           {!(k.topo ? b.linhas : r.lista).length && <p className="ck-pnada">Nenhuma vistoria concluída neste recorte.</p>}
@@ -321,7 +333,8 @@ function Ck({ k, vista }: P) {
           <div className="ck-pcab"><span className="ck-lbl">Problemas · o que mais aparece<Ajuda chave="ocorrencias" /></span><span className="ck-lbl">Locais</span></div>
           <ul className="ck-poc">
             {b.ocorrencias.map((o, i) => (
-              <li key={o.item}>
+              <li key={o.item} className="nv-clica">
+                <Alvo rotulo={rotProb(o)} ir={() => k.verHist({ busca: o.item })} />
                 <span className="ck-ppos nv-mono">{i + 1}</span>
                 <div className="nv-cresce">
                   <div className="ck-poc-a"><b>{o.item}</b><span className="nv-mono">{o.locais}×</span></div>
@@ -333,10 +346,11 @@ function Ck({ k, vista }: P) {
             ))}
           </ul>
         </section>}
-        <div className="ck-pn ck-pbol">
+        <div className="ck-pn ck-pbol nv-clica">
+          <Alvo extra rotulo="Abrir o boletim" ir={() => abrirBoletim(k)} />
           <span className="ck-pbol-ic"><Ic n="doc" t={20} /></span>
           <span className="nv-cresce"><b>Boletim da {k.pasta ? 'pasta' : 'rede'}</b><small className="nv-mono">PDF · WhatsApp · cópia{k.regiao ? ` · ${k.regiao}` : ''}</small></span>
-          <button type="button" className="ck-pbol-bt toque" aria-label="Abrir o boletim" onClick={() => abrirBoletim(k)}><Ic n="seta" t={20} w={2.4} /></button>
+          <button type="button" className="ck-pbol-bt toque nv-sobre" aria-label="Abrir o boletim" onClick={() => abrirBoletim(k)}><Ic n="seta" t={20} w={2.4} /></button>
         </div>
         {k.topo && <HistCk k={k} h={h} titulo />}
       </>)}
@@ -356,7 +370,7 @@ function Calor({ k }: { k: KP }) {
   return (
     <section className="ck-pn ck-pcalor" aria-label="Mapa de calor dos locais">
       <div className="ck-pcab"><span className="ck-lbl">Mapa de calor · {plural(b.locaisTotal, 'local', 'locais')}<Ajuda chave="calor" /></span>
-        <span className="ck-pleg nv-mono"><i className="bom" />{b.boas}<i className="regular" />{b.regulares}<i className="pessimo" />{b.pessimas}</span></div>
+        <span className="ck-pleg nv-mono"><Toque rotulo={rotNota(b.boas, 'Boa')} ir={() => k.verHist({ nota: 'Boa' })}><i className="bom" />{b.boas}</Toque><Toque rotulo={rotNota(b.regulares, 'Regular')} ir={() => k.verHist({ nota: 'Regular' })}><i className="regular" />{b.regulares}</Toque><Toque rotulo={rotNota(b.pessimas, 'Péssima')} ir={() => k.verHist({ nota: 'Péssima' })}><i className="pessimo" />{b.pessimas}</Toque></span></div>
       <div className="ck-pcels">
         {cel.map((l, i) => l
           ? <button key={l.v.id} type="button" className={'toque ' + SIT[l.v.nivel]} title={`${l.v.local.nome}: ${l.v.nivel}`} aria-label={`${l.v.local.nome}: ${l.v.nivel}, índice ${l.v.pontos}`} onClick={() => k.abrir(l.v)} style={{ animationDelay: `${i * 12}ms` } as CSSProperties} />
@@ -410,21 +424,23 @@ function Mc({ k, vista }: P) {
               {!vist && <small>Painel · {escopoCurto(k)}</small>}
               <h1>{vist ? <>Vistorias<Ajuda chave="historico" /></> : <ComAjuda texto={nomeEscopo(k)} chave="panorama" />}</h1>
             </div>
-            {vist ? <span className="mc-pill vid">{plural(k.hist.length, 'visita', 'visitas')}</span> : <BotaoPasta k={k} cls="mc" />}
+            {vist ? <Toque className="mc-pill vid" rotulo={rotTodas(k.hist.length)} ir={() => k.verHist()}>{plural(k.hist.length, 'visita', 'visitas')}</Toque> : <BotaoPasta k={k} cls="mc" />}
             {k.atualizar && <BotaoAtualizar pele="mc-ib" recarregar={k.atualizar} />}
           </header>
         )}
         {!k.carregando && (vist
           ? <><BuscaP k={k} cls="mc" /><Troca k={k} h={h} cls="mc" /><FiltroNota h={h} cls="mc" /></>
           : k.topo
-          ? <div className="mc-phoje">
-            <div className="nv-cresce"><small>Na {sigla ?? 'rede'} hoje</small><b>{b.conformidade}%</b><span>conformes · {b.vistoriados} de {plural(b.locaisTotal, 'local', 'locais')}</span></div>
+          ? <div className="mc-phoje nv-clica">
+            <Alvo rotulo={`${b.conformidade}% conformes. ${rotNota(b.boas, 'Boa')}`} ir={() => k.verHist({ nota: 'Boa' })} />
+            <div className="nv-cresce"><small>Na {sigla ?? 'rede'} hoje</small><b>{b.conformidade}%</b><span>conformes · <Toque rotulo={`${b.vistoriados} de ${b.locaisTotal} locais vistoriados. Ver os que faltam`} ir={() => abrirFaltam(k)}>{b.vistoriados} de {plural(b.locaisTotal, 'local', 'locais')}</Toque></span></div>
             <Rosca b={b} t={104} w={13} escuro />
           </div>
-          : <div className="mc-pgrande">
+          : <div className="mc-pgrande nv-clica">
+            <Alvo rotulo={rotTodas(b.visitas.length)} ir={() => k.verHist()} />
             <Rosca b={b} t={164} w={17} escuro />
             <ul>
-              <li className="bom"><b>{b.boas}</b>boas</li><li className="regular"><b>{b.regulares}</b>regulares</li><li className="pessimo"><b>{b.pessimas}</b>péssimas</li>
+              <li className="bom nv-clica"><Alvo rotulo={rotNota(b.boas, 'Boa')} ir={() => k.verHist({ nota: 'Boa' })} /><b>{b.boas}</b>boas</li><li className="regular nv-clica"><Alvo rotulo={rotNota(b.regulares, 'Regular')} ir={() => k.verHist({ nota: 'Regular' })} /><b>{b.regulares}</b>regulares</li><li className="pessimo nv-clica"><Alvo rotulo={rotNota(b.pessimas, 'Péssima')} ir={() => k.verHist({ nota: 'Péssima' })} /><b>{b.pessimas}</b>péssimas</li>
             </ul>
           </div>)}
         {!vist && !k.carregando && <Regioes k={k} cls="mc" />}
@@ -436,7 +452,7 @@ function Mc({ k, vista }: P) {
             <span><small>Locais vistoriados</small><b>{b.vistoriados}<em> de {b.locaisTotal}</em></b></span>
             <i className="mc-pbarra"><i style={{ width: `${pctVist(k)}%` }} /></i>
           </button>}
-          <section aria-label="Pedem ação">
+          <section aria-label="Pedem ação" id="nv-p-acao">
             <div className="mc-pt"><h2>{r.todos ? 'Ranking da pasta' : 'Pedem ação primeiro'}<Ajuda chave="pedem-acao" /></h2>{(r.resto > 0 || r.todos) && <button type="button" className="mc-plink toque" onClick={r.alternar}>{r.todos ? 'Só quem pede ação' : 'Ver todos'}</button>}</div>
             {!r.lista.length && <p className="mc-pnada"><Ic n="ok" t={18} />Nenhum local pedindo ação.</p>}
             <ol className="mc-plista">
@@ -455,7 +471,8 @@ function Mc({ k, vista }: P) {
             <div className="mc-pt"><h2>O que mais se repete<Ajuda chave="ocorrencias" /></h2></div>
             <ul className="mc-card mc-poc">
               {b.ocorrencias.map((o) => (
-                <li key={o.item}>
+                <li key={o.item} className="nv-clica">
+                  <Alvo rotulo={rotProb(o)} ir={() => k.verHist({ busca: o.item })} />
                   <div><b>{o.item}</b><span className="mc-pill br">{plural(o.locais, 'local', 'locais')}</span></div>
                   <Pilha o={o} max={max} />
                   {(o.impacto || o.categoria) && <small>{o.categoria ? <b>{o.categoria}. </b> : null}{o.impacto}</small>}

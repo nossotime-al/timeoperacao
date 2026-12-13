@@ -9,6 +9,7 @@ import { tiposDoAcesso } from './locais'
 import { operacaoDemo, type Pasta } from './operacao'
 import type * as N from './acessosNuvem'
 import { clsDa } from './PastaNova'
+import { Alvo } from './Clicavel'
 import { Ajuda } from './AjudaNova'
 
 /*
@@ -201,7 +202,7 @@ function TelaAcessos({ k }: { k: KA }) {
         <div className="mc-ctit"><span>Administração</span><h1>Acessos<Ajuda chave="acessos" /></h1></div>
       </header>
       <div className="acn-mc-hero">
-        <div><b>{k.ativos}</b><span>pessoas com acesso ao Time em Campo</span></div>
+        <div className="nv-clica"><Alvo rotulo={`${k.ativos} ${k.ativos === 1 ? 'pessoa' : 'pessoas'} com acesso ao Time em Campo. Ver a lista`} ir={() => k.trocarAba('pessoas')} /><b>{k.ativos}</b><span>pessoas com acesso ao Time em Campo</span></div>
         <div className="acn-mc-faces" aria-hidden="true">{k.pessoas.filter((p) => p.ativo).slice(0, 4).map((p) => <i key={p.id}>{iniciaisDe(p.nome)}</i>)}</div>
       </div>
       <button type="button" className="mc-bt ouro acn-cta toque" onClick={k.convidar}>Convidar alguém<span className="mc-cir"><Ic n="somar" t={20} w={2.4} /></span></button>

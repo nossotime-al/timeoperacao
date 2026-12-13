@@ -308,7 +308,7 @@
 .ck-info dd { margin: 5px 0 0; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis }
 .ck-end { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 14px; color: var(--ck-mut) }
 .ck-dossie-num { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-top: 10px }
-.ck-dossie-num span { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--ck-line2); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--ck-mut); display: flex; flex-direction: column; gap: 4px }
+.ck-dossie-num span, .ck-dossie-num .nv-tbt { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--ck-line2); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--ck-mut); display: flex; flex-direction: column; gap: 4px; text-align: left }
 .ck-dossie-num b { font-size: 20px; font-weight: 500; letter-spacing: 0; color: var(--ck-ink) }
 .ck-dossie-num b.bad { color: var(--bad) } .ck-dossie-num b.ok { color: var(--ok) }
 .ck-hist { list-style: none; margin: 0; padding: 0 0 0 4px; position: relative }

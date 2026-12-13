@@ -17,6 +17,7 @@ import {
   type FluxoProps, type Grupos, type Lista, type Passo,
 } from './NovaVistoria'
 import { Ajuda } from './AjudaNova'
+import { Toque } from './Clicavel'
 
 /*
  * As três propostas aprovadas pelo dono em 11/12, do toque na pasta até a chegada confirmada:
@@ -568,6 +569,7 @@ function ListaCk({ p }: { p: PropsNovo }) {
 
 function DossieCk({ l, dist, p, fechar }: { l: Local; dist: number | null; p: PropsNovo; fechar: () => void }) {
   const u = ultima(l), r = reincidencia(l)
+  const verHist = () => { const h = document.getElementById('nv-dossie-hist'); h?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); h?.focus({ preventScroll: true }) }
   const rasc = l.rascunho || acharColeta(p.pasta.orgao, l.id)
   const iniciar = () => { fechar(); p.escolherLocal(l) }
   useEffect(() => {
@@ -600,11 +602,11 @@ function DossieCk({ l, dist, p, fechar }: { l: Local; dist: number | null; p: Pr
         </div>
       </section>
       <div className="ck-dossie-num nv-mono">
-        <span><b>{l.historico.length}</b>visitas</span>
-        <span><b className={r >= 2 ? 'bad' : ''}>{r}</b>péssimo em 90 dias</span>
-        {l.rascunho && <span><b className="ok">{l.rascunho.feitos}/{l.rascunho.total}</b>rascunho</span>}
+        <Toque rotulo={`${l.historico.length} ${l.historico.length === 1 ? 'visita' : 'visitas'}. Ver as últimas`} ir={verHist}><b>{l.historico.length}</b>visitas</Toque>
+        <Toque rotulo={`${r} ${r === 1 ? 'vez' : 'vezes'} péssimo em 90 dias. Ver as últimas visitas`} ir={verHist}><b className={r >= 2 ? 'bad' : ''}>{r}</b>péssimo em 90 dias</Toque>
+        {l.rascunho && <Toque rotulo={`Rascunho com ${l.rascunho.feitos} de ${l.rascunho.total}. Retomar`} ir={() => p.retomarLocal(l)}><b className="ok">{l.rascunho.feitos}/{l.rascunho.total}</b>rascunho</Toque>}
       </div>
-      <p className="ck-sec nv-mono"><span>Últimas visitas</span></p>
+      <p className="ck-sec nv-mono" id="nv-dossie-hist" tabIndex={-1}><span>Últimas visitas</span></p>
       <Historico l={l} cls="ck" />
       <div className="ck-rodape">
         {rasc && <button type="button" className="ck-bt ghost toque" onClick={() => p.retomarLocal(l)}>Retomar o rascunho</button>}

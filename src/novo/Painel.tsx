@@ -31,7 +31,9 @@ import { Ajuda } from './AjudaNova'
  *   3 Cor do cliente · briefing: o que você precisa saber em três cartões, a ordem de prioridade, os bem avaliados e a linha do tempo
  */
 
-export type Foco = { secao?: 'historico'; orgao?: string; local?: string }
+/** nota e busca (dono 13/12): o número tocado no Início abre as vistorias já filtradas (Críticas abre as péssimas). */
+export type NotaF = '' | 'Péssima' | 'Regular' | 'Boa'
+export type Foco = { secao?: 'historico'; orgao?: string; local?: string; nota?: NotaF; busca?: string }
 type Op = Pick<Operacao, 'pastas' | 'conformidade'>
 type Props = {
   linha: Linha; op: Op; usuario: Usuario; foco?: Foco; sair: (mais?: boolean) => void
@@ -52,10 +54,21 @@ export function Painel({ linha, op, usuario, foco, sair, topo, gancho, recarrega
   const [apagando, setApagando] = useState<{ v: Visto; alvo: Alvo } | null>(null)
   const [orgao, setOrgao] = useState(foco?.orgao ?? '')
   const [regiao, setRegiao] = useState('')
-  const [busca, setBusca] = useState('')
+  const [busca, setBusca] = useState(foco?.busca ?? '')
   const [folha, setFolha] = useState<Folha>(null)
   const [aviso, setAviso] = useState('')
-  const [vista, setVista] = useState<Vista>(topo ? 'ranking' : foco?.secao === 'historico' ? 'vistorias' : 'painel')
+  const [vista, setVista] = useState<Vista>(topo ? 'ranking' : foco?.secao === 'historico' || foco?.nota || foco?.busca ? 'vistorias' : 'painel')
+  // pedido de filtro vindo de um número tocado (Início ou o próprio painel): n muda a cada toque
+  const [pedido, setPedido] = useState<{ nota: NotaF; n: number }>({ nota: foco?.nota ?? '', n: 0 })
+  /** Abre as vistorias com a nota e a busca do número tocado; dentro da pasta, desce até a lista. */
+  const verHist = (o: { nota?: NotaF; busca?: string } = {}) => {
+    setPedido((p) => ({ nota: o.nota ?? '', n: p.n + 1 }))
+    setBusca(o.busca ?? '')
+    if (topo) requestAnimationFrame(() => document.getElementById('nv-p-hist')?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+    else { setVista('vistorias'); scrollTo({ top: 0 }) }
+  }
+  /** Desce até a lista de quem pede ação. */
+  const verAcao = () => requestAnimationFrame(() => document.getElementById('nv-p-acao')?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
   const querMais = useRef(false)
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(''), 2600); return () => clearTimeout(t) }, [aviso])
   const pasta = op.pastas.find((p) => p.orgao === orgao) ?? null
@@ -110,7 +123,7 @@ export function Painel({ linha, op, usuario, foco, sair, topo, gancho, recarrega
   const voltar = () => { tocar(); saindo.current = true; try { history.back() } catch { sair() } }
 
   const atualizar = async () => { await Promise.all([lidos.recarregar(), recarregarOp?.()]) }
-  const k: KP = { atualizar, topo, linha, op, b, pasta, orgao, regiao, busca, hist, carregando: dados.carregando, erro: dados.erro, escolherPasta, escolherRegiao, setBusca, abrir, setFolha, voltar, aviso: setAviso, secao: foco?.secao, subir }
+  const k: KP = { atualizar, topo, linha, op, b, pasta, orgao, regiao, busca, hist, carregando: dados.carregando, erro: dados.erro, escolherPasta, escolherRegiao, setBusca, abrir, setFolha, voltar, aviso: setAviso, secao: foco?.secao, subir, pedido, verHist, verAcao }
   return (
     <div className={'nv-pn ' + (topo ? 'r' : cls3(linha) + ' nv-pn-solto')}>
       <PainelNovo k={k} vista={vista} mudarVista={(v) => { tocar(); setVista(v) }} irMais={() => { querMais.current = true; voltar() }} />
@@ -134,6 +147,8 @@ export type KP = {
   setFolha: (f: Folha) => void; voltar: () => void; aviso: (t: string) => void; secao?: 'historico'
   /** o voltar do celular sobe um nível nas vistorias agrupadas */
   subir?: MutableRefObject<(() => boolean) | null>
+  /** números tocáveis (dono 13/12): abrir as vistorias filtradas, ou descer até quem pede ação */
+  pedido: { nota: NotaF; n: number }; verHist: (o?: { nota?: NotaF; busca?: string }) => void; verAcao: () => void
 }
 
 // ---------------------------------------------------------------- peças comuns

@@ -1,0 +1,45 @@
+/* Dono 13/12: tudo que mostra informação abre o detalhe. Nada aqui muda o desenho: só o toque, o foco e o retorno.
+   Pele de cada linha: o anel do foco segue a cor de destaque da aparência. */
+:root { --nv-foco: #3D6BFF }
+html[data-linha="2"] { --nv-foco: #8fb8ff }
+html[data-linha="3"] { --nv-foco: #FFC857 }
+
+/* bloco inteiro clicável: o alvo cobre o bloco por cima */
+.nv-clica { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent }
+.nv-clica > .nv-alvo.nv-alvo {
+  position: absolute; inset: 0; z-index: 1; display: block; width: auto; height: auto; min-width: 0; min-height: 0;
+  margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit;
+  cursor: pointer; -webkit-appearance: none; appearance: none; -webkit-tap-highlight-color: transparent;
+  transition: background-color .18s ease;
+}
+.nv-alvo:active { background: color-mix(in srgb, currentColor 7%, transparent); transition-duration: .05s }
+@media (hover: hover) { .nv-alvo:hover { background: color-mix(in srgb, currentColor 4%, transparent) } }
+.nv-alvo:focus { outline: none }
+.nv-alvo:focus-visible { outline: 2px solid var(--nv-foco); outline-offset: 3px }
+.nv-clica:has(> .nv-alvo:active) { filter: brightness(1.05) }
+/* o que já era tocável dentro do bloco fica por cima do alvo */
+.nv-clica .nv-aj, .nv-clica .nv-sobre { position: relative; z-index: 2 }
+
+/* número ou palavra tocável no meio do texto: mesma letra, mesma cor. :where deixa as classes do próprio desenho
+   (pílula, contador) valerem por cima: aqui só sai o visual padrão de botão do navegador. */
+:where(.nv-tbt) {
+  display: inline; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit;
+  text-align: inherit; line-height: inherit; cursor: pointer; border-radius: 6px; -webkit-appearance: none; appearance: none;
+  -webkit-tap-highlight-color: transparent; position: relative; z-index: 2;
+  transition: background-color .18s ease, box-shadow .18s ease;
+}
+/* área de toque maior sem mudar o desenho */
+.nv-tbt::before { content: ''; position: absolute; inset: -8px -6px }
+.nv-tbt:active { background: color-mix(in srgb, currentColor 12%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 12%, transparent) }
+@media (hover: hover) { .nv-tbt:hover { background: color-mix(in srgb, currentColor 7%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 7%, transparent) } }
+.nv-tbt:focus { outline: none }
+.nv-tbt:focus-visible { outline: 2px solid var(--nv-foco); outline-offset: 3px }
+/* legenda do mapa de calor (Cockpit): o ponto e o número seguem lado a lado, como antes */
+.ck-pleg .nv-tbt { display: inline-flex; align-items: center; gap: 6px }
+
+@media (prefers-reduced-motion: reduce) { .nv-alvo, .nv-tbt { transition: none } }
+
+/* Nota da visita: a contagem leva ao ambiente na lista; o ambiente encontrado ganha o contorno. */
+.rn-contas .nv-tbt { display: inline-flex; align-items: center; gap: 7px }
+.rn-lista > li:focus { outline: 2px solid var(--nv-foco); outline-offset: 3px }
+.rn-lista > li:focus:not(:focus-visible) { outline-style: dashed }

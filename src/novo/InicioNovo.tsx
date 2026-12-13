@@ -9,6 +9,7 @@ import { ApagarComSenha } from './ApagarComSenha'
 import { BotaoAtualizar } from './Atualizar'
 import { chaveDoRascunhoDemo, type Alvo } from './apagar'
 import { Ajuda } from './AjudaNova'
+import { Alvo as AlvoToque, Toque } from './Clicavel'
 
 /*
  * Início das propostas aprovadas pelo dono em 11/12 (13:09): 1 Aurora (claro), 2 Cockpit (escuro, cores da linha 2),
@@ -56,6 +57,14 @@ export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPa
   const abrirRascunho = (r: Rascunho) => { tocar(); setFolha(''); retomar(r) }
   const emBreve = (t: string) => { tocar(); setAviso({ t, d: 'Abre assim que os dados da secretaria carregarem' }) }
   const painel = (f: Foco, t: string) => { if (!abrirPainel || !op) return emBreve(t); tocar(); abrirPainel(f) }
+  /** Números tocáveis (dono 13/12): cada um abre o detalhe no painel. */
+  const ver: Ver = {
+    painel: () => painel({}, 'Painel'),
+    todas: () => painel({ secao: 'historico' }, 'Vistorias'),
+    nota: (nota) => painel({ nota }, nota === 'Péssima' ? 'Críticas' : nota === 'Regular' ? 'Regulares' : 'Boas'),
+    local: (local, orgao) => painel({ local, orgao }, local),
+    rede: () => { tocar(); setAviso(online ? { t: 'Tudo sincronizado', d: 'O que foi feito neste celular já está na nuvem' } : { t: 'Sem internet', d: 'O que você fizer fica salvo neste celular e sobe quando a internet voltar' }) },
+  }
   const nRasc = op?.rascunhos.length ?? 0
   const pedirApagar = (r: Rascunho) => {
     tocar()
@@ -91,9 +100,9 @@ export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPa
 
   let corpo: ReactNode
   if (!op) corpo = <Carregando erro={erro} />
-  else if (linha === 2) corpo = <Cockpit op={op} nome={nome} online={online} rasc={<>{atu('ck-ibt')}{rasc('ck-ibt')}</>} pasta={pasta} retomar={abrirRascunho} />
-  else if (linha === 3) corpo = <Marca op={op} nome={nome} rasc={<>{noTopo('mc-ib')}{rasc('mc-ib')}</>} atu={ancora('mc-ib')} pasta={pasta} retomar={abrirRascunho} />
-  else corpo = <Aurora op={op} online={online} rasc={<>{noTopo('au-icbt')}{rasc('au-icbt')}</>} atu={ancora('au-icbt')} pasta={pasta} retomar={abrirRascunho} />
+  else if (linha === 2) corpo = <Cockpit op={op} nome={nome} online={online} rasc={<>{atu('ck-ibt')}{rasc('ck-ibt')}</>} pasta={pasta} retomar={abrirRascunho} ver={ver} />
+  else if (linha === 3) corpo = <Marca op={op} nome={nome} rasc={<>{noTopo('mc-ib')}{rasc('mc-ib')}</>} atu={ancora('mc-ib')} pasta={pasta} retomar={abrirRascunho} ver={ver} />
+  else corpo = <Aurora op={op} online={online} rasc={<>{noTopo('au-icbt')}{rasc('au-icbt')}</>} atu={ancora('au-icbt')} pasta={pasta} retomar={abrirRascunho} ver={ver} />
 
   const cls = ['', 'au', 'ck', 'mc'][linha]
   return (
@@ -169,6 +178,8 @@ function Spark({ v, cor, W = 150, H = 78 }: { v: number[]; cor: string; W?: numb
     </svg>
   )
 }
+type Ver = { painel: () => void; todas: () => void; nota: (n: 'Péssima' | 'Regular' | 'Boa') => void; local: (local: string, orgao: string) => void; rede: () => void }
+const contar = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 const atraso = (i: number) => ({ animationDelay: `${80 + i * 45}ms` }) as CSSProperties
 
 /** Menu de baixo de cada linha: barra flutuante de vidro (1), barra de comando (2), barra com encaixe (3). */
@@ -202,7 +213,7 @@ function encaixe(on: number) {
 }
 
 // ---------------------------------------------------------------- 1 · Aurora (claro): vidro, blocos e barra flutuante
-function Aurora({ op, online, rasc, atu, pasta, retomar }: { op: Operacao; online: boolean; rasc: ReactNode; atu?: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void }) {
+function Aurora({ op, online, rasc, atu, pasta, retomar, ver }: { op: Operacao; online: boolean; rasc: ReactNode; atu?: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; ver: Ver }) {
   const t = op.tendencia
   const delta = t.length >= 2 ? t[t.length - 1] - t[0] : 0
   const r = op.rascunhos[0]
@@ -211,14 +222,15 @@ function Aurora({ op, online, rasc, atu, pasta, retomar }: { op: Operacao; onlin
       <div className="au-aurora" aria-hidden="true" />
       <header className="au-topo">
         <img src={iconeNt} alt="" width={40} height={40} className="au-logo" />
-        <span className="nv-cresce"><b>Time em Campo</b><small><i className={'au-vivo' + (online ? '' : ' fora')} />{online ? 'Online · tudo sincronizado' : 'Sem internet · salva no celular'}</small></span>
+        <span className="nv-cresce"><b>Time em Campo</b><Toque rotulo={online ? 'Online, tudo sincronizado. Ver detalhe' : 'Sem internet, salva no celular. Ver detalhe'} ir={ver.rede}><small><i className={'au-vivo' + (online ? '' : ' fora')} />{online ? 'Online · tudo sincronizado' : 'Sem internet · salva no celular'}</small></Toque></span>
         {rasc}
       </header>
       <div className="au-titulo">{atu}<span className="au-eyebrow">{hojeExtenso()}</span><h1>Visão da operação<Ajuda chave="inicio" /></h1></div>
       <div className="au-grid">
         <div className="au-col">
           <div className="au-bento">
-            <section className="au-glass au-kpi" aria-label="Conformidade da rede">
+            <section className="au-glass au-kpi nv-clica" aria-label="Conformidade da rede">
+              <AlvoToque rotulo={`Conformidade da rede: ${op.conformidade}%. Abrir o painel`} ir={ver.painel} />
               <span className="nv-cresce">
                 <small>Conformidade da rede</small>
                 <span className="au-kpi-n">{op.conformidade}<small>%</small><Ajuda chave="conformidade" /></span>
@@ -226,9 +238,9 @@ function Aurora({ op, online, rasc, atu, pasta, retomar }: { op: Operacao; onlin
               </span>
               <Spark v={t} cor="#3D6BFF" />
             </section>
-            <div className="au-card au-mini"><b>{op.total}</b><small>vistorias</small></div>
-            <div className="au-card au-mini bad"><b>{op.pessimo}</b><small>{op.pessimo === 1 ? 'crítica' : 'críticas'}</small></div>
-            <div className="au-card au-mini warn"><b>{op.regular}</b><small>{op.regular === 1 ? 'regular' : 'regulares'}</small></div>
+            <div className="au-card au-mini nv-clica"><AlvoToque rotulo={`Ver as ${contar(op.total, 'vistoria', 'vistorias')}`} ir={ver.todas} /><b>{op.total}</b><small>vistorias</small></div>
+            <div className="au-card au-mini bad nv-clica"><AlvoToque rotulo={`Ver as ${contar(op.pessimo, 'crítica', 'críticas')}`} ir={() => ver.nota('Péssima')} /><b>{op.pessimo}</b><small>{op.pessimo === 1 ? 'crítica' : 'críticas'}</small></div>
+            <div className="au-card au-mini warn nv-clica"><AlvoToque rotulo={`Ver as ${contar(op.regular, 'regular', 'regulares')}`} ir={() => ver.nota('Regular')} /><b>{op.regular}</b><small>{op.regular === 1 ? 'regular' : 'regulares'}</small></div>
           </div>
           {r && (
             <button type="button" className="au-cont toque" onClick={() => retomar(r)}>
@@ -287,25 +299,26 @@ export function Segmentos({ p, n = 30, cor = 'var(--cy)' }: { p: number; n?: num
  * números sem zeros à esquerda e sem caixa alta, cartões das secretarias em duas colunas (três no tablet) e o menu em
  * cápsula flutuante. Mesmas funções e os mesmos dados de antes.
  */
-function Cockpit({ op, nome, online, rasc, pasta, retomar }: { op: Operacao; nome?: string; online: boolean; rasc: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void }) {
+function Cockpit({ op, nome, online, rasc, pasta, retomar, ver }: { op: Operacao; nome?: string; online: boolean; rasc: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; ver: Ver }) {
   const t = op.tendencia
   const delta = t.length >= 2 ? t[t.length - 1] - t[0] : 0
   const r = op.rascunhos[0]
   const primeiro = (nome || '').split(' ').filter(Boolean)[0]
   const mov = delta > 0 ? 'Subiu esta semana' : delta < 0 ? 'Caiu esta semana' : 'Estável esta semana'
-  const alertas: [string, number, string][] = [[op.pessimo === 1 ? 'Crítica' : 'Críticas', op.pessimo, 'bad'], [op.regular === 1 ? 'Regular' : 'Regulares', op.regular, 'warn']]
+  const alertas: [string, number, string, 'Péssima' | 'Regular'][] = [[op.pessimo === 1 ? 'Crítica' : 'Críticas', op.pessimo, 'bad', 'Péssima'], [op.regular === 1 ? 'Regular' : 'Regulares', op.regular, 'warn', 'Regular']]
   return (
     <div className="nv-tela ck-tela mx-tela">
       <header className="mx-topo">
         <span className="nv-cresce">
           <span className="mx-sobre">{hojeExtenso()}</span>
           <b className="mx-titulo">{saudacao()}{primeiro ? `, ${primeiro}` : ''}<Ajuda chave="inicio" /></b>
-          <span className={'mx-rede ' + (online ? 'ok' : 'warn')} role="status"><i aria-hidden="true" />{online ? 'Sincronizado' : 'Sem internet · salva no celular'}</span>
+          <Toque className={'mx-rede ' + (online ? 'ok' : 'warn')} rotulo={online ? 'Sincronizado. Ver detalhe' : 'Sem internet, salva no celular. Ver detalhe'} ir={ver.rede}><i aria-hidden="true" />{online ? 'Sincronizado' : 'Sem internet · salva no celular'}</Toque>
         </span>
         <span className="mx-topo-acoes">{rasc}</span>
       </header>
       <div className="mx-grade">
-        <section className="mx-bloco destaque mx-conf" aria-label={`Conformidade da rede: ${op.conformidade}%`}>
+        <section className="mx-bloco destaque mx-conf nv-clica" aria-label={`Conformidade da rede: ${op.conformidade}%`}>
+          <AlvoToque rotulo={`Conformidade da rede: ${op.conformidade}%. Abrir o painel`} ir={ver.painel} />
           <Anel p={op.conformidade} cor="var(--cy)" t={124} w={11} trilho="rgba(140,170,255,.13)"><b className="mx-num">{op.conformidade}<small>%</small></b></Anel>
           <span className="mx-conf-tx">
             <span className="mx-rot">Conformidade da rede<Ajuda chave="conformidade" /></span>
@@ -313,31 +326,34 @@ function Cockpit({ op, nome, online, rasc, pasta, retomar }: { op: Operacao; nom
             {delta !== 0 && <span className={'mx-chip ' + (delta > 0 ? 'ok' : 'bad')}>{delta > 0 ? '↗ +' : '↘ '}{delta} {Math.abs(delta) === 1 ? 'ponto' : 'pontos'} em 7 dias</span>}
           </span>
         </section>
-        <section className="mx-bloco mx-vist" aria-label={`${op.total} vistorias`}>
+        <section className="mx-bloco mx-vist nv-clica" aria-label={`${op.total} vistorias`}>
+          <AlvoToque rotulo={`Ver as ${contar(op.total, 'vistoria', 'vistorias')}`} ir={ver.todas} />
           <span className="mx-rot">Vistorias</span>
           <b className="mx-num grande">{op.total}</b>
           <Notas b={op.bom} r={op.regular} p={op.pessimo} cls="mx-notas" />
         </section>
         <div className="mx-alertas">
-          {alertas.map(([k, n, c]) => (
-            <section key={k} className={'mx-bloco mx-alerta ' + c} aria-label={`${n} ${k}`}>
+          {alertas.map(([k, n, c, f]) => (
+            <section key={k} className={'mx-bloco mx-alerta nv-clica ' + c} aria-label={`${n} ${k}`}>
+              <AlvoToque rotulo={`Ver as ${n} ${k.toLowerCase()}`} ir={() => ver.nota(f)} />
               <span className="mx-ponto" aria-hidden="true"><i /></span>
               <span className="nv-cresce"><span className="mx-rot">{k}</span><b className="mx-num">{n}</b></span>
             </section>
           ))}
         </div>
         {r && (
-          <section className="mx-bloco mx-rasc" aria-label="Rascunho salvo">
+          <section className="mx-bloco mx-rasc nv-clica" aria-label="Rascunho salvo">
+            <AlvoToque extra rotulo="Retomar o rascunho" ir={() => retomar(r)} />
             <Anel p={r.total ? (r.feitos / r.total) * 100 : 0} cor="var(--cy)" t={44} w={4} trilho="rgba(140,170,255,.14)"><small className="mx-rasc-n">{r.feitos}/{r.total}</small></Anel>
             <span className="nv-cresce"><span className="mx-rot">Continue de onde parou</span><b className="mx-rasc-local">{r.local}</b><small className="mx-sub">{r.sigla} · salvo às {r.salvo}</small></span>
-            <button type="button" className="ck-bt mx-bt toque" onClick={() => retomar(r)}>Retomar<Ic n="seta" t={18} w={2.4} /></button>
+            <button type="button" className="ck-bt mx-bt toque nv-sobre" onClick={() => retomar(r)}>Retomar<Ic n="seta" t={18} w={2.4} /></button>
           </section>
         )}
         {op.referencias.length > 0 && (
           <section className="mx-bloco mx-refs" aria-label="Referências da semana">
             <span className="mx-rot">Referências da semana<Ajuda chave="referencias" /></span>
             {op.referencias.map((x, i) => (
-              <div key={x.local + i} className="mx-ref"><span className="mx-chip ok"><i aria-hidden="true" />Boa</span><b>{x.local}</b><small className="mx-sub">{x.sigla} · {x.quando}</small></div>
+              <div key={x.local + i} className="mx-ref nv-clica"><AlvoToque rotulo={`Abrir o relatório de ${x.local}, nota boa, ${x.quando}`} ir={() => ver.local(x.local, x.orgao)} /><span className="mx-chip ok"><i aria-hidden="true" />Boa</span><b>{x.local}</b><small className="mx-sub">{x.sigla} · {x.quando}</small></div>
             ))}
           </section>
         )}
@@ -360,7 +376,7 @@ function Cockpit({ op, nome, online, rasc, pasta, retomar }: { op: Operacao; nom
 
 // ---------------------------------------------------------------- 3 · Marca (cor do cliente): cenário na cor da prefeitura, cartões por cima
 export const iniciaisDe = (nome?: string) => (nome || '').split(' ').filter(Boolean).map((x) => x[0]).slice(0, 2).join('').toUpperCase()
-function Marca({ op, nome, rasc, atu, pasta, retomar }: { op: Operacao; nome?: string; rasc: ReactNode; atu?: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void }) {
+function Marca({ op, nome, rasc, atu, pasta, retomar, ver }: { op: Operacao; nome?: string; rasc: ReactNode; atu?: ReactNode; pasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; ver: Ver }) {
   const t = op.tendencia
   const delta = t.length >= 2 ? t[t.length - 1] - t[0] : 0
   const r = op.rascunhos[0]
@@ -378,13 +394,13 @@ function Marca({ op, nome, rasc, atu, pasta, retomar }: { op: Operacao; nome?: s
             {iniciais && <span className="mc-av" aria-hidden="true">{iniciais}</span>}
           </header>
           {atu}<span className="mc-olho">{hojeExtenso()}</span>
-          <h1 className="mc-h1">{saudacao()}{primeiro ? `, ${primeiro}.` : '.'}<br /><span className="mc-fraco">A rede está em</span> <span className="mc-ouro">{op.conformidade}%</span><Ajuda chave="conformidade" /></h1>
-          <div className="mc-pills">{delta !== 0 && <span className="mc-pill vid"><Ic n={delta > 0 ? 'subir' : 'descer'} t={14} w={2.4} />{delta > 0 ? '+' : ''}{delta} pts em 7 dias</span>}<span className="mc-pill vid">{op.total} vistorias</span></div>
+          <h1 className="mc-h1">{saudacao()}{primeiro ? `, ${primeiro}.` : '.'}<br /><span className="mc-fraco">A rede está em</span> <Toque className="mc-ouro" rotulo={`A rede está em ${op.conformidade}% de conformidade. Abrir o painel`} ir={ver.painel}>{op.conformidade}%</Toque><Ajuda chave="conformidade" /></h1>
+          <div className="mc-pills">{delta !== 0 && <Toque className="mc-pill vid" rotulo={`${delta > 0 ? 'Subiu' : 'Caiu'} ${Math.abs(delta)} pontos em 7 dias. Abrir o painel`} ir={ver.painel}><Ic n={delta > 0 ? 'subir' : 'descer'} t={14} w={2.4} />{delta > 0 ? '+' : ''}{delta} pts em 7 dias</Toque>}<Toque className="mc-pill vid" rotulo={`Ver as ${contar(op.total, 'vistoria', 'vistorias')}`} ir={ver.todas}>{op.total} vistorias</Toque></div>
         </div>
         <div className="mc-grid">
           <div className="mc-card mc-quadro">
-            <div className="mc-tile bad"><span className="mc-tile-ic"><Ic n="alerta" t={18} w={2.2} /></span><b>{op.pessimo}</b><small>{op.pessimo === 1 ? 'crítica pede ação' : 'críticas pedem ação'}</small></div>
-            <div className="mc-tile warn"><span className="mc-tile-ic"><Ic n="relogio" t={18} w={2.2} /></span><b>{op.regular}</b><small>{op.regular === 1 ? 'regular' : 'regulares'}</small></div>
+            <div className="mc-tile bad nv-clica"><AlvoToque rotulo={`Ver as ${contar(op.pessimo, 'crítica', 'críticas')}`} ir={() => ver.nota('Péssima')} /><span className="mc-tile-ic"><Ic n="alerta" t={18} w={2.2} /></span><b>{op.pessimo}</b><small>{op.pessimo === 1 ? 'crítica pede ação' : 'críticas pedem ação'}</small></div>
+            <div className="mc-tile warn nv-clica"><AlvoToque rotulo={`Ver as ${contar(op.regular, 'regular', 'regulares')}`} ir={() => ver.nota('Regular')} /><span className="mc-tile-ic"><Ic n="relogio" t={18} w={2.2} /></span><b>{op.regular}</b><small>{op.regular === 1 ? 'regular' : 'regulares'}</small></div>
             {r && (
               <button type="button" className="mc-cont toque" onClick={() => retomar(r)}>
                 <Anel p={r.total ? (r.feitos / r.total) * 100 : 0} cor="#FFC857" t={46} w={5} trilho="rgba(255,255,255,.16)"><b>{r.feitos}/{r.total}</b></Anel>

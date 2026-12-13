@@ -10,6 +10,7 @@ import { nomeDoLocal } from './locais'
 import { Assinatura, Extracoes, Marca, Situacao_, useRelatorio, type R } from './Relatorio'
 import { dataHora, veredito, type Usuario, type Veredito } from './relatorio'
 import { roteiroDe } from './roteiros'
+import { Alvo, Toque } from './Clicavel'
 import { Ajuda } from './AjudaNova'
 
 /*
@@ -40,12 +41,20 @@ function Barra({ v, cls }: { v: Veredito; cls: string }) {
     </div>
   )
 }
+/** Toque numa contagem leva ao primeiro ambiente com aquela situação na lista logo abaixo. */
+function irAo(c: string) {
+  const li = document.querySelector<HTMLElement>(`.rn-lista > li.${c}`)
+  if (!li) return
+  li.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
+  li.focus({ preventScroll: true })
+}
+const fala = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
+
 function Contas({ v, cls }: { v: Veredito; cls: string }) {
+  const it: [string, number, string, string][] = [['bom', v.bons, 'Bom', fala(v.bons, 'ambiente bom', 'ambientes bons')], ['regular', v.regulares, 'Regular', fala(v.regulares, 'ambiente regular', 'ambientes regulares')], ['pessimo', v.pessimos, 'Péssimo', fala(v.pessimos, 'ambiente péssimo', 'ambientes péssimos')]]
   return (
     <ul className={cls} aria-label="Ambientes por situação">
-      <li className="bom"><i />{v.bons} Bom</li>
-      <li className="regular"><i />{v.regulares} Regular</li>
-      <li className="pessimo"><i />{v.pessimos} Péssimo</li>
+      {it.map(([c, n, t, r]) => <li key={c} className={c}>{n > 0 ? <Toque rotulo={`${r}. Ver na lista`} ir={() => irAo(c)}><i />{n} {t}</Toque> : <><i />{n} {t}</>}</li>)}
     </ul>
   )
 }
@@ -108,7 +117,7 @@ function NotaAu({ k, voltar, seguir }: Nav) {
       </section>
       <ul className="rn-lista au-n-lista">
         {ambs.map((a, i) => a.ia && (
-          <li key={a.id} className={SIT[a.ia.situacao]} style={{ animationDelay: `${i * 60}ms` }}>
+          <li key={a.id} tabIndex={-1} className={SIT[a.ia.situacao]} style={{ animationDelay: `${i * 60}ms` }}>
             <div className="rn-cab"><b>{a.nome}</b><span className="rn-sit">{a.ia.situacao}</span></div>
             <p>{a.ia.descricao}</p>
             <small>{meta(a)}</small>
@@ -146,11 +155,11 @@ function NotaCk({ k, voltar, seguir }: Nav) {
         </div>
         <div className="ck-n-escala nv-mono" aria-hidden="true"><span>0 tudo bom</span><span>50</span><span>100</span></div>
       </section>
-      <dl className="ck-n-contas">{contas.map(([t, n, c]) => <div key={t} className={c}><dt className="nv-mono">{t}</dt><dd className="nv-mono">{n}</dd></div>)}</dl>
+      <dl className="ck-n-contas">{contas.map(([t, n, c]) => <div key={t} className={c + (n > 0 ? ' nv-clica' : '')}>{n > 0 && <Alvo rotulo={`${n} ${t.toLowerCase()}. Ver na lista`} ir={() => irAo(c)} />}<dt className="nv-mono">{t}</dt><dd className="nv-mono">{n}</dd></div>)}</dl>
       <p className="ck-n-rot nv-mono">Por {m.blocos.split(' ')[0].toLowerCase()}</p>
       <ol className="rn-lista ck-n-lista">
         {ambs.map((a, i) => a.ia && (
-          <li key={a.id} className={SIT[a.ia.situacao]} style={{ animationDelay: `${i * 50}ms` }}>
+          <li key={a.id} tabIndex={-1} className={SIT[a.ia.situacao]} style={{ animationDelay: `${i * 50}ms` }}>
             <span className="ck-n-num nv-mono">{i + 1}</span>
             <div>
               <div className="rn-cab"><b>{a.nome}</b><span className="rn-sit nv-mono">{a.ia.situacao}</span></div>
@@ -200,7 +209,7 @@ function NotaMc({ k, voltar, seguir }: Nav) {
       <Contas v={v} cls="rn-contas mc-n-contas" />
       <ul className="rn-lista mc-n-lista">
         {ambs.map((a, i) => a.ia && (
-          <li key={a.id} className={SIT[a.ia.situacao]} style={{ animationDelay: `${i * 60}ms` }}>
+          <li key={a.id} tabIndex={-1} className={SIT[a.ia.situacao]} style={{ animationDelay: `${i * 60}ms` }}>
             <div className="rn-cab"><i className="rn-ponto" aria-hidden="true" /><b>{a.nome}</b><span className="rn-sit">{a.ia.situacao}</span></div>
             <p>{a.ia.descricao}</p>
             <small>{meta(a)}</small>
