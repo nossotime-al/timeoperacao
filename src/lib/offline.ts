@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from 'react'
 import { ORGAO } from './firebase'
+import { ABA_ESPELHO } from './espelhoAba'
 
 export const semInternet = () => typeof navigator !== 'undefined' && navigator.onLine === false
 
@@ -48,6 +49,8 @@ export type ItemFila = { id: string; tipo: TipoFila; dados: unknown; blob?: Blob
 
 const memoria = new Map<string, ItemFila>()
 function abrir(): Promise<IDBDatabase | null> {
+  // entrada do dono como outra pessoa (13/12): a fila fica só na memória desta aba, nunca se mistura com a do aparelho
+  if (ABA_ESPELHO) return Promise.resolve(null)
   if (typeof indexedDB === 'undefined' || !indexedDB) return Promise.resolve(null)
   return new Promise((ok) => {
     try {

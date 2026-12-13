@@ -1,3 +1,5 @@
+// primeiro de tudo: aba aberta pelo Time ADM como outra pessoa (login e escolhas só desta aba)
+import '../lib/espelhoAba'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { NovoApp } from './NovoApp'
@@ -8,6 +10,7 @@ import { ligarSentinela } from '../lib/sentinela'
 import { sairPorInatividade } from '../lib/inatividade'
 import { entrarComPasse } from '../lib/passe'
 import { Protecao } from '../Protecao'
+import { montarFaixaEspelho } from './FaixaEspelho'
 import './novo.css'
 import './vistoria.css'
 import './coleta.css'
@@ -39,3 +42,4 @@ const ocupado = () => document.body.dataset.ocupado === 'sim'
 sairPorInatividade(auth, 8, false, ocupado)
 vigiarAtualizacoes(ocupado)
 createRoot(document.getElementById('root')!).render(<StrictMode><Protecao><NovoApp /></Protecao></StrictMode>)
+montarFaixaEspelho()

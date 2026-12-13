@@ -6,6 +6,7 @@ import { CFG } from '../config'
 import { esquecerPush } from './push'
 import { auth, db, DEMO, limpo, lista, no, ORGAO, usarOrgao, DONO_EMAIL, ORGAO_DO_LINK } from './firebase'
 import { comTempo, ehFalhaDeRede, guardarNaFila, lerComCache, listarFila, registrarEnvio, semInternet } from './offline'
+import { emEspelho, sairDoEspelho } from './espelho'
 
 /*
  * Dados do Time em Campo no Firebase Realtime Database, sob orgaos/semed-maceio/ (veja firebase/database.rules.json).
@@ -14,7 +15,7 @@ import { comTempo, ehFalhaDeRede, guardarNaFila, lerComCache, listarFila, regist
 export { DEMO }
 export const usuarioAtual = (): User | null => auth.currentUser
 export const aoMudarSessao = (f: (u: User | null) => void) => onAuthStateChanged(auth, f)
-export const sair = async () => { const u = auth.currentUser; if (u) await esquecerPush(u.uid); await signOut(auth) }
+export const sair = async () => { if (emEspelho()) return sairDoEspelho(); const u = auth.currentUser; if (u) await esquecerPush(u.uid); await signOut(auth) }
 
 /* ------------------------------------------------------------------ demonstração (navegador) */
 const CHAVE_DEMO = CFG.chave_local

@@ -1,8 +1,9 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth } from 'firebase/auth'
+import { browserPopupRedirectResolver, browserSessionPersistence, getAuth, initializeAuth } from 'firebase/auth'
 import { getDatabase, ref, type DatabaseReference } from 'firebase/database'
 import { getStorage } from 'firebase/storage'
 import cfg from '../firebase.config.json'
+import { ABA_ESPELHO } from './espelhoAba'
 
 /*
  * Firebase do Time em Campo: Authentication (e-mail e senha), Realtime Database e Storage.
@@ -19,7 +20,8 @@ export const DEMO_MODS = (() => {
 
 const { _leia: _, ...config } = cfg
 export const app = initializeApp(config)
-export const auth = getAuth(app)
+// Entrada do dono como outra pessoa (13/12): nessa aba o login fica só nela, sem mexer no login guardado no aparelho.
+export const auth = ABA_ESPELHO ? initializeAuth(app, { persistence: browserSessionPersistence, popupRedirectResolver: browserPopupRedirectResolver }) : getAuth(app)
 export const db = getDatabase(app)
 export const storage = getStorage(app)
 

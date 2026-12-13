@@ -2,6 +2,7 @@ import { auth, db, DEMO } from '../lib/firebase'
 import { semInternet } from '../lib/offline'
 import { criarPin, formatoPin, temPin } from '../lib/pin'
 import { lerColeta } from './coleta'
+import { emEspelho } from '../lib/espelho'
 
 /*
  * Apagar vistoria (pedido do dono, 11/12):
@@ -34,6 +35,8 @@ export { formatoPin }
 /** A pessoa já tem a senha de 6 dígitos? */
 export async function jaTemSenha(): Promise<boolean> {
   if (DEMO) return Boolean(lerSenhaDemo())
+  // entrada do dono como outra pessoa (13/12): vale a senha DO DONO, que o servidor confere; nunca cria senha para a pessoa
+  if (emEspelho()) return true
   const uid = auth.currentUser?.uid
   if (!uid) throw new Error('Entre de novo no app.')
   return temPin(db, uid)
@@ -48,6 +51,7 @@ export async function criarSenha(pin: string) {
     try { localStorage.setItem(CHAVE_DEMO, pin) } catch { /* sem armazenamento */ }
     return
   }
+  if (emEspelho()) throw new Error('Na entrada como outra pessoa, use a sua senha de 6 dígitos de dono.')
   const uid = auth.currentUser?.uid
   if (!uid) throw new Error('Entre de novo no app.')
   await criarPin(db, uid, pin)
