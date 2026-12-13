@@ -7,7 +7,7 @@ import type { Perfil } from './lib/modelo'
 import logoNossoTime from './assets/nosso-time.svg'
 import { marcaGuardada } from './lib/marcaApp'
 import { TelaCodigo } from './DuasEtapas'
-import { celularDoLogin, confirmarLogin, mandarCodigoLogin } from './lib/duasEtapas'
+import { metodosDe, whatsDoLogin, type Metodos } from './lib/duasEtapas'
 import type { MultiFactorResolver } from 'firebase/auth'
 
 type Props = { sessao: boolean; perfil: Perfil | null; aoMudar: () => void }
@@ -169,8 +169,8 @@ export function Entrada({ sessao, perfil, aoMudar }: Props) {
   )
 
   if (resolvedor) return (
-    <TelaCodigo marca={<Marca />} destino={celularDoLogin(resolvedor)} enviar={() => mandarCodigoLogin(resolvedor)}
-      confirmar={async (vid, c) => { await confirmarLogin(resolvedor, vid, c); aoMudar() }} voltar={() => setResolvedor(null)} />
+    <TelaCodigo marca={<Marca />} destino={whatsDoLogin(resolvedor)} voltar={() => setResolvedor(null)}
+      metodos={depoisDeEntrar(metodosDe(resolvedor, email, senha), aoMudar)} />
   )
 
   function enviar(e: FormEvent) {
@@ -197,4 +197,12 @@ export function Entrada({ sessao, perfil, aoMudar }: Props) {
       </div>
     </section>
   )
+}
+
+/** Depois do código certo (WhatsApp ou app), segue para dentro do app. */
+function depoisDeEntrar(m: Metodos, entrou: () => void): Metodos {
+  return {
+    whats: m.whats && { enviar: m.whats.enviar, confirmar: async (d, c) => { await m.whats!.confirmar(d, c); entrou() } },
+    app: m.app && { confirmar: async (c) => { await m.app!.confirmar(c); entrou() } },
+  }
 }

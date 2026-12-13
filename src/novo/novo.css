@@ -90,7 +90,7 @@ small { font-size: 12px; color: var(--mut) }
 .nv-link { height: 44px; font-size: 15px; padding: 0 6px }
 .nv-link-mini { height: 36px; padding: 0 10px; font-size: 14px; font-weight: 600 }
 @media (hover: hover) { .nv-link:hover, .nv-link-mini:hover { text-decoration: underline; text-underline-offset: 3px } }
-.nv-ent-pe { display: flex; justify-content: space-between; align-items: center; padding: 0 2px }
+.nv-ent-pe { display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: space-between; align-items: center; padding: 0 2px }
 .nv-convite { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mut) }
 .nv-codigo { height: 60px; padding: 0 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--surf) }
 .nv-codigo input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font: 600 26px/1 var(--mono); letter-spacing: .5em; text-align: center }
@@ -339,7 +339,6 @@ small { font-size: 12px; color: var(--mut) }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important }
 }
-#robo-2e { position: fixed; bottom: 0; right: 0 }
 
 /* aviso de versão nova (lib/atualizar): pílula discreta no rodapé, nas três linhas */
 .nova-versao{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:90;border:0;border-radius:999px;padding:.8rem 1.25rem;font:600 14px/1.2 Inter,system-ui,sans-serif;background:#0b1a33;color:#fff;box-shadow:0 12px 32px rgba(8,20,45,.35);width:max-content;max-width:92vw;cursor:pointer}

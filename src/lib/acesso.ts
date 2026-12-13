@@ -105,7 +105,7 @@ export async function aceitarConvite(token: string, nome: string, email: string,
   }
 }
 
-/** Entra. Se a pessoa ligou as 2 etapas (no Nosso Time), devolve o resolvedor para a tela do código (SMS). */
+/** Entra. Se a pessoa ligou as 2 etapas (no Nosso Time), devolve o resolvedor para a tela do código (WhatsApp ou app autenticador). */
 export const entrar = (email: string, senha: string) => comTrava(email, async (): Promise<MultiFactorResolver | null> => {
   try { await signInWithEmailAndPassword(auth, email.trim(), senha); return null } catch (e) { if (pedeSegundaEtapa(e)) return resolvedorDe(e); throw e }
 })

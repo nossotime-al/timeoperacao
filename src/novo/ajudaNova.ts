@@ -11,9 +11,9 @@ export const AJUDA = {
     t: 'Acesso por convite',
     p: 'Só entra quem recebeu um convite do ADM da sua secretaria. Use o e-mail e a senha que você criou pelo convite. Esqueceu a senha? Toque em "Esqueci a senha" e mandamos um link para criar outra.',
   },
-  'codigo-sms': {
+  'codigo-entrada': {
     t: 'Código de segurança',
-    p: 'É a segunda etapa da entrada, para ninguém usar a sua senha. O código chega por SMS no celular cadastrado e vale só uma vez. Não chegou? Espere o tempo e toque em "Reenviar código".',
+    p: 'É a segunda etapa da entrada, para ninguém usar a sua senha. O código chega pelo WhatsApp ou aparece no app autenticador (Google Authenticator, Microsoft Authenticator ou outro), conforme o que você ligou no Nosso Time. O do WhatsApp vale só uma vez; não chegou? Espere o tempo e toque em "Reenviar código".',
   },
 
   // ------------------------------------------------ início
