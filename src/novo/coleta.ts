@@ -81,7 +81,29 @@ export type ColetaDados = {
   extracoes?: { por: string; email: string; em: string; codigo: string }[]
   /** a visita no banco: o id da inspeção e se já foi gravada concluída */
   nuvem?: { vid: string; estado: 'rascunho' | 'concluida'; em: string }
+  /** Vigilância Sanitária: a notificação do formulário oficial, feita na visita (Notificacao.tsx) */
+  notificacao?: Notificacao
 }
+
+// ---------------------------------------------------------------- notificação da Vigilância Sanitária (formulário oficial)
+/** Assinatura feita no aparelho pela própria pessoa (o app só dá o espaço; ninguém assina por outro). */
+export type AssinaturaNotif = { nome: string; png: string; em: string; doc?: string }
+export type Notificacao = {
+  numero: string
+  /** dados do notificado (1 a 3 do formulário) */
+  campos: Record<string, string>
+  /** dia e hora da fiscalização (ISO, no fuso de Maceió na tela) */
+  quando: string
+  legislacao: string; motivo: string; senhoria: string; prazo: string; localCiencia: string
+  anexos: Arquivo[]
+  notificado?: AssinaturaNotif; tecnico?: AssinaturaNotif
+  /** o notificado se recusou a assinar: o técnico registra, com a hora */
+  recusa?: string
+  criada: string; mudada: string
+  /** cada PDF baixado: quem e quando */
+  baixados?: { por: string; em: string }[]
+}
+export const ehVisa = (modo: ModoId) => modo === 'sanitaria' || String(modo).startsWith('visa-')
 
 // ---------------------------------------------------------------- conferência e ficha de cada tipo de visita
 export type Pergunta = { id: string; t: string }

@@ -315,6 +315,21 @@ export async function gerarDocumento(e: Entrada): Promise<Documento> {
     }))
   }
 
+  /* ---- notificação da Vigilância Sanitária (documento próprio, no formato oficial) ---- */
+  if (d.notificacao) {
+    const nt = d.notificacao
+    const assin = [nt.notificado ? `notificado: ${nt.notificado.nome}` : nt.recusa ? 'notificado recusou-se a assinar' : '', nt.tecnico ? `técnico: ${nt.tecnico.nome}` : ''].filter(Boolean).join(' · ')
+    titulo_('Notificação')
+    ficha([
+      ['Número', nt.numero || '-'] as [string, string],
+      ['Fiscalização', dataHora(nt.quando)] as [string, string],
+      ['Legislação infringida', nt.legislacao || '-'] as [string, string],
+      ['Prazo para sanar', nt.prazo ? `${nt.prazo} dias` : '-', fb] as [string, string, PDFFont],
+      ['Assinaturas', assin || 'Sem assinaturas'] as [string, string],
+    ])
+    texto('A notificação sai em documento próprio, no formato do formulário oficial, com os seus anexos.', { tam: 8, cor: CINZA })
+  }
+
   /* ---- apoio de outras secretarias ---- */
   if (d.apoios.length) {
     titulo_('Apoio de outras secretarias')

@@ -53,6 +53,10 @@ export function paraVistoria(d: ColetaDados, local: Local, vid: string, uid: str
       conferencia: d.conferencia, ficha: d.ficha, apoios: d.apoios, montagem: d.montagem, cargo: d.assinatura?.cargo,
       docs: d.ambientes.flatMap((a) => a.arquivos.filter((x) => x.doc).map((x) => ({ id: x.id, nome: x.nome, room: a.id, url: x.url }))),
       extracoes: d.extracoes,
+      notificacao: d.notificacao ? {
+        ...d.notificacao,
+        anexos: d.notificacao.anexos.map((x) => limpo({ id: x.id, nome: x.nome, tipo: x.tipo, em: x.em, url: x.url, lat: x.lat, lng: x.lng, doc: x.doc })),
+      } : undefined,
     },
   }) as Vistoria
 }

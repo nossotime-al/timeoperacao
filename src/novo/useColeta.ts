@@ -6,7 +6,7 @@ import { carimbarComDados, localizacao } from '../lib/imagem'
 import { novoId } from '../lib/modelo'
 import {
   apagarColeta, chaveDe, conferenciaDo, contar, falaExemplo, fichaDo, gravarColeta, lerColeta, nomeLivre, notaSimulada,
-  pesosContra, prontoAmb, quemDo, TODAS, type AmbienteC, type Apoio, type NovoApoio, type Arquivo, type ColetaDados, type Ferramenta, type Pergunta, type Registro, type Resposta,
+  pesosContra, prontoAmb, quemDo, TODAS, type AmbienteC, type Apoio, type NovoApoio, type Arquivo, type ColetaDados, type Ferramenta, type Pergunta, type Registro, type Resposta, type Notificacao,
 } from './coleta'
 import { itensDoModo, type Local, type ModoId } from './locais'
 import type { Pasta } from './operacao'
@@ -121,6 +121,11 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
       const url = b ? await enviarArquivo(x.orgao, x.nuvem.vid, a.id, arq.id, b, !!arq.doc) : null
       if (url) marcarUrl(a.id, arq.id, url)
     }
+    for (const arq of (x.notificacao?.anexos ?? []).filter((y) => !y.url)) {
+      const b = await midiaDemo(arq.id).catch(() => undefined)
+      const url = b ? await enviarArquivo(x.orgao, x.nuvem.vid, 'notificacao', arq.id, b, !!arq.doc) : null
+      if (url) marcarUrlNotif(arq.id, url)
+    }
   }
   useEffect(() => {
     if (DEMO) return
@@ -132,11 +137,13 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
   /** A foto subiu: guarda o endereço sem mexer na nota (a prova é a mesma). */
   const marcarUrl = (ambId: string, id: string, url: string) =>
     setD((x) => ({ ...x, ambientes: x.ambientes.map((a) => (a.id === ambId ? { ...a, arquivos: a.arquivos.map((y) => (y.id === id ? { ...y, url } : y)) } : a)) }))
+  const marcarUrlNotif = (id: string, url: string) =>
+    setD((x) => (x.notificacao ? { ...x, notificacao: { ...x.notificacao, anexos: x.notificacao.anexos.map((y) => (y.id === id ? { ...y, url } : y)) } } : x))
 
   // fotos e áudios voltam do aparelho ao retomar
   useEffect(() => {
     let vivo = true
-    const ids = [...d.ambientes.flatMap((a) => a.arquivos.map((x) => x.id)), ...d.ambientes.flatMap((a) => a.registros.filter((r) => r.tipo === 'audio' && !r.exemplo).map((r) => r.id))]
+    const ids = [...d.ambientes.flatMap((a) => a.arquivos.map((x) => x.id)), ...(d.notificacao?.anexos ?? []).map((x) => x.id), ...d.ambientes.flatMap((a) => a.registros.filter((r) => r.tipo === 'audio' && !r.exemplo).map((r) => r.id))]
     void Promise.all(ids.filter((id) => !urls.current.has(id)).map(async (id) => {
       const b = await midiaDemo(id).catch(() => undefined)
       if (b && vivo) urls.current.set(id, URL.createObjectURL(b))
@@ -273,6 +280,46 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
     }
     return feitos
   }
+  // ---------------------------------------------------------------- notificação da Vigilância (formulário oficial)
+  /** Muda a notificação; cada mudança fica salva no aparelho e vai para o banco junto com a visita. */
+  const notificar = (f: (n: Notificacao | undefined) => Notificacao | undefined) =>
+    mudar((x) => { const n = f(x.notificacao); return { ...x, notificacao: n ? { ...n, mudada: agora() } : undefined } })
+  /** Fotos (com o carimbo de hoje) e PDFs da notificação. Sobem para a nuvem como as da visita, na pasta "notificacao". */
+  async function anexarNotif(lista: File[]): Promise<number> {
+    if (!lista.length || !dRef.current.notificacao) return 0
+    const ruins = lista.filter((f) => !f.type.startsWith('image/') && f.type !== 'application/pdf')
+    if (ruins.length) setErro('Só fotos e PDF entram como anexo.')
+    const bons = lista.filter((f) => !ruins.includes(f) && f.size <= 15 * 1024 * 1024)
+    if (bons.length < lista.length - ruins.length) setErro('Arquivos acima de 15 MB não entram como anexo.')
+    if (!bons.length) return 0
+    setPreparando((n) => n + bons.length)
+    const onde = (bons.some((f) => f.type.startsWith('image/')) ? await localizacao() : null) ?? (d.chegada ? { lat: d.chegada.lat, lng: d.chegada.lng } : null)
+    let feitos = 0
+    for (const f of bons) {
+      try {
+        let arq: Arquivo
+        let blob: Blob = f
+        if (f.type === 'application/pdf') arq = { id: novoId(), nome: f.name, tipo: f.type, em: agora(), doc: true }
+        else {
+          const c = await carimbarComDados(f, local.unidade.name, 'Notificação', onde, new Date())
+          blob = c.arq
+          arq = { id: novoId(), nome: c.arq.name, tipo: c.arq.type, em: c.quando.toISOString(), lat: c.onde?.lat, lng: c.onde?.lng, galeria: c.galeria, endereco: c.endereco }
+        }
+        urls.current.set(arq.id, URL.createObjectURL(blob))
+        void midiaDemo(arq.id, blob)
+        notificar((n) => (n ? { ...n, anexos: [...n.anexos, arq] } : n))
+        if (!DEMO && d.nuvem) { const id = arq.id; void enviarArquivo(d.orgao, d.nuvem.vid, 'notificacao', id, blob, !!arq.doc).then((url) => { if (url) marcarUrlNotif(id, url) }) }
+        feitos++
+      } catch { setErro('Não deu para preparar um dos arquivos. Tente de novo.') }
+      finally { setPreparando((n) => Math.max(0, n - 1)) }
+    }
+    return feitos
+  }
+  function apagarAnexoNotif(id: string) {
+    notificar((n) => (n ? { ...n, anexos: n.anexos.filter((x) => x.id !== id) } : n))
+    const u = urls.current.get(id); if (u) { URL.revokeObjectURL(u); urls.current.delete(id) }
+  }
+
   function apagarArquivo(ambId: string, id: string) {
     mudarAmb(ambId, (a) => ({ ...a, arquivos: a.arquivos.filter((x) => x.id !== id) }))
     const u = urls.current.get(id); if (u) { URL.revokeObjectURL(u); urls.current.delete(id) }
@@ -462,7 +509,7 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
     perguntas, ficha, quem, prontos, faltam, respondidas, podeAvaliar, notasEmDia, ferramentas, montando, montar,
     irPara, concluir, adicionar, tirar, devolver, gravarAudio, escrever, mudarRegistro, apagarRegistro, anexar, apagarArquivo,
     responder, mudarFicha, pedirApoio, tirarApoio, resolverApoio, guardarAudio, pontoAgora, avaliar, descartar, destinos, pessoasDa,
-    assinar, fecharVisita, registrarExtracao,
+    assinar, fecharVisita, registrarExtracao, notificar, anexarNotif, apagarAnexoNotif, vistoriador,
     previa: DEMO, falaDeExemplo, fotoDeExemplo,
   }
 }

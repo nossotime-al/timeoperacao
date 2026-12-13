@@ -17,6 +17,7 @@ import type { Usuario } from './relatorio'
 import { useColeta, type Coleta as C } from './useColeta'
 import { mmss, useGravador, type Gravador } from './useGravador'
 import { Ajuda } from './AjudaNova'
+import { CartaoNotificacao, FolhaNotificacao } from './Notificacao'
 
 /*
  * Etapa 3 do rascunho (dono 11/12): a coleta por ambiente, depois da chegada.
@@ -33,6 +34,7 @@ type Folha =
   | { t: 'foto'; amb: string; i: number }
   | { t: 'ambientes' }
   | { t: 'conf' }
+  | { t: 'notificacao' }
   | null
 type Props = {
   linha: Linha; pasta: Pasta; local: Local; modo: ModoId; chegada?: DadosChegada | null
@@ -48,6 +50,8 @@ export type K = {
   folha: Folha; abrir: (f: Folha) => void; sair: () => void; avaliar: () => void; aviso: (t: string, desfazer?: () => void) => void
   /** apaga o ambiente na hora, sem pergunta; o aviso traz "Desfazer" por alguns segundos */
   apagar: (a: AmbienteC) => void
+  /** quem está usando (vai no técnico da notificação e na marca d'água) */
+  usuario?: Usuario
 }
 
 export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho, usuario = { nome: 'Vistoriador(a)', email: '' } }: Props) {
@@ -85,7 +89,7 @@ export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho, usuar
     if (folha?.t === 'foto' || folha?.t === 'escrever') setFolha(null)
     avisar(`${a.nome} saiu da visita`, () => { tocar(); c.devolver(saiu.a, saiu.i); setAviso(null) })
   }
-  const k: K = { c, pasta, local, m, g, folha, abrir, sair, avaliar, aviso: avisar, apagar }
+  const k: K = { c, pasta, local, m, g, folha, abrir, sair, avaliar, aviso: avisar, apagar, usuario }
   useEffect(() => { scrollTo({ top: 0 }) }, [])
   const estilo = { '--m': m.cor } as CSSProperties
   // as folhas abrem fora desta árvore (no body): a cor do tipo de visita vai junto
@@ -101,6 +105,7 @@ export function Coleta({ linha, pasta, local, modo, chegada, sair, gancho, usuar
         : linha === 2 ? <ColetaCk k={k} /> : linha === 3 ? <ColetaMc k={k} /> : <ColetaAu k={k} />}
       {folha?.t === 'escrever' && <FolhaEscrever k={k} amb={folha.amb} fechar={() => setFolha(null)} />}
       {folha?.t === 'apoio' && <FolhaApoio k={k} fechar={() => setFolha(null)} />}
+      {folha?.t === 'notificacao' && <FolhaNotificacao k={k} linha={linha} fechar={() => setFolha(null)} />}
       {folha?.t === 'foto' && <FotoTela k={k} amb={folha.amb} i={folha.i} ir={(i) => setFolha({ ...folha, i })} fechar={() => setFolha(null)} />}
       {c.avaliando && <Avaliando texto={c.avaliando} linha={linha} />}
       {aviso && (
@@ -342,6 +347,7 @@ export function Ficha({ k }: { k: K }) {
           </fieldset>
         )
       })}
+      <CartaoNotificacao k={k} />
     </section>
   )
 }

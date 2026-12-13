@@ -42,6 +42,7 @@ export function useRelatorio(k: K, usuario: Usuario) {
     { t: `Situação de cada ${umBloco}`, s: `${v.avaliados} ${v.avaliados === 1 ? umBloco : blocos} com a nota da IA` },
     ...(c.perguntas.length ? [{ t: 'Conferência', s: `${c.respondidas} de ${c.perguntas.length} respondidas${v.naoConferencia ? `, ${v.naoConferencia} em desacordo` : ''}` }] : []),
     ...(fc && Object.keys(d.ficha).length ? [{ t: fc.titulo, s: 'Campos preenchidos na visita' }] : []),
+    ...(d.notificacao ? [{ t: 'Notificação', s: `${d.notificacao.numero ? 'Nº ' + d.notificacao.numero + ', p' : 'P'}razo de ${d.notificacao.prazo || '?'} dias; documento próprio no formato oficial` }] : []),
     ...(d.apoios.length ? [{ t: 'Apoio de outras secretarias', s: d.apoios.map((a) => a.para).join(', ') }] : []),
     { t: 'Assinaturas', s: d.assinatura ? `Vistoriador(a) e ${d.assinatura.nome}` : 'Vistoriador(a); responsável sem assinatura' },
     { t: 'Anexo I · Fotos', s: v.fotos ? `Todas as ${v.fotos} fotos, com o carimbo` : 'Sem fotos nesta visita' },
@@ -144,7 +145,7 @@ export function Situacao_({ e, linha }: { e: R['estado']; linha: Linha }) {
 }
 
 // ---------------------------------------------------------------- assinatura do responsável (opcional)
-type Ponto = { x: number; y: number; p: number }
+export type Ponto = { x: number; y: number; p: number }
 /**
  * Quadro de assinatura: nítido em qualquer tela (pixels do aparelho), traço suavizado (curvas entre os pontos),
  * mais grosso quando a caneta aperta ou o dedo vai devagar, desfaz traço por traço. Nome e cargo são campos de verdade,
@@ -252,7 +253,7 @@ export function Assinatura({ k, linha, fechar }: { k: K; linha: Linha; fechar?: 
   )
 }
 /** Um traço com curvas entre os pontos médios; a largura segue a pressão e a velocidade. */
-function traco(g: CanvasRenderingContext2D, t: Ponto[]) {
+export function traco(g: CanvasRenderingContext2D, t: Ponto[]) {
   if (t.length === 1) { g.beginPath(); g.arc(t[0].x, t[0].y, 1.4, 0, Math.PI * 2); g.fill(); return }
   for (let i = 1; i < t.length; i++) {
     const a = t[i - 1], b = t[i], c = t[i + 1]
