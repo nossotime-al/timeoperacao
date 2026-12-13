@@ -82,7 +82,7 @@ export async function gerarNotificacao(e: EntradaNotif): Promise<{ bytes: Uint8A
     return linhas
   }
   /** parágrafo com trechos em negrito (os valores preenchidos), quebrado palavra por palavra e justificado */
-  const paragrafo = (segs: Seg[], x: number, larg: number, tam = 10.2, entre = 15.2) => {
+  const paragrafo = (segs: Seg[], x: number, larg: number, tam = 10.2, entre = 14.6) => {
     const palavras = segs.flatMap((s) => limpar(s.b ? fb : f, s.t).split(/(?<= )/).filter(Boolean).map((p) => ({ p, fonte: s.b ? fb : f })))
     const linhas: { p: string; fonte: PDFFont }[][] = [[]]
     let w = 0
@@ -102,7 +102,9 @@ export async function gerarNotificacao(e: EntradaNotif): Promise<{ bytes: Uint8A
       l.forEach((pw, j) => {
         const t = pw.p.trimEnd()
         pag.drawText(t, { x: xx, y: y - tam, size: tam, font: pw.fonte, color: TINTA })
-        if (pw.fonte === fb) pag.drawLine({ start: { x: xx, y: y - tam - 1.8 }, end: { x: xx + larguras[j], y: y - tam - 1.8 }, thickness: 0.35, color: CINZA })
+        // o valor preenchido fica sublinhado de ponta a ponta, como a linha do papel (sem falhas entre as palavras)
+        const segue = l[j + 1]?.fonte === fb && pw.p.endsWith(' ')
+        if (pw.fonte === fb) pag.drawLine({ start: { x: xx, y: y - tam - 1.8 }, end: { x: xx + larguras[j] + (segue ? vao : 0), y: y - tam - 1.8 }, thickness: 0.35, color: CINZA })
         xx += larguras[j] + vao
       })
       y -= entre
@@ -164,14 +166,14 @@ export async function gerarNotificacao(e: EntradaNotif): Promise<{ bytes: Uint8A
   ]
   for (const lin of linhasGrade) {
     const ls = lin.map(([, v, p]) => quebrar(v?.trim() || '', f, 10, LARG * p - 14))
-    const h = 13 + Math.max(...ls.map((x) => x.length)) * 12.5 + 5
+    const h = 11 + Math.max(...ls.map((x) => x.length)) * 12.5 + 3
     espaco(h)
     let x = M
     lin.forEach(([rot, , p], i) => {
       const w = LARG * p
       pag.drawRectangle({ x, y: y - h, width: w, height: h, borderColor: TINTA, borderWidth: 0.7 })
-      pag.drawText(limpar(f, rot.toUpperCase()), { x: x + 5, y: y - 9.5, size: 6.6, font: f, color: CINZA })
-      ls[i].forEach((l, k) => pag.drawText(l, { x: x + 7, y: y - 22 - k * 12.5, size: 10, font: fb, color: TINTA }))
+      pag.drawText(limpar(f, rot.toUpperCase()), { x: x + 5, y: y - 9, size: 6.6, font: f, color: CINZA })
+      ls[i].forEach((l, k) => pag.drawText(l, { x: x + 7, y: y - 20 - k * 12.5, size: 10, font: fb, color: TINTA }))
       x += w
     })
     y -= h
@@ -194,9 +196,9 @@ export async function gerarNotificacao(e: EntradaNotif): Promise<{ bytes: Uint8A
   espaco(18)
   pag.drawText('em virtude de:', { x: X, y: y - 10, size: 10.2, font: fb, color: TINTA })
   y -= 16
-  // "em virtude de" sobre linhas pautadas, como no papel (pelo menos 6 linhas)
+  // "em virtude de" sobre linhas pautadas, como no papel (pelo menos 4 linhas)
   const ml = quebrar(n.motivo.trim(), f, 10.4, LT)
-  const total = Math.max(6, ml.length + 1)
+  const total = Math.max(4, ml.length)
   for (let i = 0; i < total; i++) {
     espaco(17)
     pag.drawLine({ start: { x: X, y: y - 14 }, end: { x: X + LT, y: y - 14 }, thickness: 0.5, color: PAUTA })
@@ -215,7 +217,7 @@ export async function gerarNotificacao(e: EntradaNotif): Promise<{ bytes: Uint8A
   y -= 12
 
   // ---------------------------------------------------------------- ciência
-  espaco(178)
+  espaco(140)
   faixa('CIÊNCIA')
   y -= 14
   const dc = n.notificado ? partesDe(n.notificado.em) : n.recusa ? partesDe(n.recusa) : null
@@ -223,7 +225,7 @@ export async function gerarNotificacao(e: EntradaNotif): Promise<{ bytes: Uint8A
   pag.drawText(dc ? dc.data : '____/____/________', { x: M + 26, y: y - 10, size: 10, font: fb, color: TINTA })
   const lugar = limpar(f, `${v(n.localCiencia, '________________')}, ${dc ? `${dc.dia} de ${dc.mes} de ${dc.ano}` : '____ de ______________ de ______'}`).trim()
   pag.drawText(lugar, { x: M + LARG - 8 - f.widthOfTextAtSize(lugar, 10), y: y - 10, size: 10, font: f, color: TINTA })
-  y -= 74
+  y -= 64
   const aw = (LARG - 48) / 2
   const assinatura = async (a: Notificacao['notificado'], x: number, papel: string, recusa?: string) => {
     if (a?.png) {
@@ -244,10 +246,10 @@ export async function gerarNotificacao(e: EntradaNotif): Promise<{ bytes: Uint8A
   }
   await assinatura(n.notificado, M + 8, 'Notificado', n.recusa)
   await assinatura(n.tecnico, M + 8 + aw + 32, 'Técnico')
-  y -= 60
-  if (e.n.anexos.length) {
+  y -= 52
+  // a linha dos anexos só entra se couber: nunca leva a ciência (nem ela) para outra folha; as fotos vêm nas folhas seguintes
+  if (e.n.anexos.length && y - 16 >= M + 26) {
     const fotos = e.n.anexos.filter((a) => !a.doc).length, pdfs = e.n.anexos.length - fotos
-    espaco(16)
     pag.drawText(limpar(f, `Anexos: ${[fotos ? `${fotos} ${fotos === 1 ? 'foto' : 'fotos'}` : '', pdfs ? `${pdfs} ${pdfs === 1 ? 'documento' : 'documentos'}` : ''].filter(Boolean).join(' e ')}, nas páginas seguintes.`), { x: M, y: y - 10, size: 8.5, font: f, color: CINZA })
     y -= 16
   }
