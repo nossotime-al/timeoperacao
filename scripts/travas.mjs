@@ -194,6 +194,28 @@ const travas = [
         !/securitypolicyviolation/.test(sent) || !/console\.error/.test(sent)
     },
   },
+  // ---------------------------------------------------------------- Segunda etapa sem SMS (13/12)
+  // Dono 13/12: "Mude as segundas etapas por sms e coloque todas por WhatsApp nos 3" e "Coloque por código autenticador tbm".
+  {
+    erro: 'Entrar em 2 etapas: o código voltou a ir por SMS do Firebase, em vez de WhatsApp (todas as contas) ou app autenticador (13/12)',
+    falhou: () => {
+      const lib = ler('src/lib/duasEtapas.ts')
+      return /RecaptchaVerifier|PhoneAuthProvider|verifyPhoneNumber/.test(lib) || !/cloudfunctions\.net\/codigoWhats'/.test(lib) || !/TotpMultiFactorGenerator\.assertionForSignIn/.test(lib)
+    },
+  },
+  {
+    erro: 'Tela do código (entrada nova e convite): voltou a falar de SMS ou perdeu a troca entre WhatsApp e app autenticador (13/12)',
+    falhou: () => {
+      const nova = trecho('src/novo/EntradaNova.tsx', 'function CodigoEntrada(')
+      const antiga = ler('src/DuasEtapas.tsx')
+      const ajuda = linha('src/novo/ajudaNova.ts', "    p: 'É a segunda etapa da entrada")
+      const semSms = (t) => !/por SMS|do SMS|pelo SMS/.test(t)
+      const comAsDuas = (t) => /Usar o app autenticador/.test(t) && /Receber pelo WhatsApp/.test(t) && /pelo WhatsApp/.test(t)
+      return !nova || !semSms(nova) || !comAsDuas(nova) || !semSms(antiga) || !comAsDuas(antiga) || !semSms(ajuda) || !/app autenticador/.test(ajuda)
+        || !/<CodigoEntrada resolvedor=\{resolvedor\} email=\{email\} senha=\{senha\}/.test(ler('src/novo/EntradaNova.tsx'))
+        || !/metodosDe\(resolvedor, email, senha\)/.test(ler('src/Entrada.tsx'))
+    },
+  },
 ]
 // chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
 await import('../src/chamada/trava.mjs')

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { MultiFactorResolver } from 'firebase/auth'
 import { entrar, redefinirSenha } from '../lib/acesso'
-import { celularDoLogin, confirmarLogin, mandarCodigoLogin } from '../lib/duasEtapas'
+import { metodosDe, whatsDoLogin, type Via } from '../lib/duasEtapas'
 import { DEMO, traduzirErro } from '../lib/firebase'
 import { marcaGuardada } from '../lib/marcaApp'
 import iconeNt from '../assets/icone-nt.svg'
@@ -14,7 +14,7 @@ import { Ajuda } from './AjudaNova'
 
 /*
  * Entrada nova (aprovada pelo dono em 10/12, nas três linhas). Só a marca Nosso Time: nenhum dado de cliente,
- * porque o Time em Campo atende vários clientes. Entrar, Esqueci a senha e o código por SMS (2 etapas)
+ * porque o Time em Campo atende vários clientes. Entrar, Esqueci a senha e o código das 2 etapas (WhatsApp ou app autenticador)
  * usam as mesmas funções do app de hoje. Convite e primeiro acesso continuam na tela de hoje.
  */
 type Tela = 'login' | 'email' | 'senha' | 'esqueci'
@@ -82,7 +82,7 @@ export function EntradaNova({ linha, aoEntrarDemo, problema, emailConta, sair }:
       </div>
     )
   } else if (resolvedor) {
-    corpo = <CodigoSms resolvedor={resolvedor} voltar={() => setResolvedor(null)} />
+    corpo = <CodigoEntrada resolvedor={resolvedor} email={email} senha={senha} voltar={() => setResolvedor(null)} />
   } else if (tela === 'esqueci') {
     corpo = (
       <form className="nv-ent-form" onSubmit={enviarLink}>
@@ -182,36 +182,42 @@ function Campo({ rotulo, linha, extra, children }: { rotulo: string; linha: Linh
   )
 }
 
-/** Código das 2 etapas: chega por SMS no celular cadastrado; o teclado do celular sugere o código sozinho. */
-function CodigoSms({ resolvedor, voltar }: { resolvedor: MultiFactorResolver; voltar: () => void }) {
-  const [vid, setVid] = useState('')
+/** Código das 2 etapas (dono 13/12: SMS saiu): chega pelo WhatsApp ou aparece no app autenticador; o teclado do celular sugere o código sozinho. */
+function CodigoEntrada({ resolvedor, email, senha, voltar }: { resolvedor: MultiFactorResolver; email: string; senha: string; voltar: () => void }) {
+  const metodos = useMemo(() => metodosDe(resolvedor, email, senha), [resolvedor, email, senha])
+  const vias: Via[] = [...(metodos.app ? ['app' as const] : []), ...(metodos.whats ? ['whats' as const] : [])]
+  const [via, setVia] = useState<Via>(vias[0] ?? 'whats')
+  const [desafio, setDesafio] = useState('')
   const [cod, setCod] = useState('')
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [espera, setEspera] = useState(0)
   const pedido = useRef(false)
+  const whats = via === 'whats'
   async function mandar() {
+    if (!metodos.whats) return
     setErro(''); setOcupado(true)
-    try { setVid(await mandarCodigoLogin(resolvedor)); setEspera(60) } catch (e) { setErro(traduzirErro(e)) } finally { setOcupado(false) }
+    try { setDesafio(await metodos.whats.enviar()); setEspera(60) } catch (e) { setErro(traduzirErro(e)) } finally { setOcupado(false) }
   }
-  useEffect(() => { if (!pedido.current) { pedido.current = true; void mandar() } }, [])
+  useEffect(() => { if (whats && !pedido.current) { pedido.current = true; void mandar() } }, [whats])
   useEffect(() => { if (espera <= 0) return; const t = setTimeout(() => setEspera(espera - 1), 1000); return () => clearTimeout(t) }, [espera])
   async function confirmar(e: FormEvent) {
     e.preventDefault(); tocar(); setErro(''); setOcupado(true)
-    try { await confirmarLogin(resolvedor, vid, cod) } catch (x) { setErro(traduzirErro(x)); setOcupado(false) }
+    try { if (whats) await metodos.whats!.confirmar(desafio, cod); else await metodos.app!.confirmar(cod) } catch (x) { setErro(traduzirErro(x)); setCod(''); setOcupado(false) }
   }
   return (
     <form className="nv-ent-form" onSubmit={confirmar}>
-      <p className="nv-ent-titulo">Código de segurança<Ajuda chave="codigo-sms" /></p>
-      <p className="nv-ent-sub">Mandamos 6 números por SMS para {celularDoLogin(resolvedor)}.</p>
+      <p className="nv-ent-titulo">Código de segurança<Ajuda chave="codigo-entrada" /></p>
+      <p className="nv-ent-sub">{whats ? `Mandamos 6 números pelo WhatsApp para ${whatsDoLogin(resolvedor)}.` : 'Abra o app autenticador e digite os 6 números de Nosso Time.'}</p>
       <label className="nv-campo nv-codigo"><span className="nv-sr">Código</span>
         <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus value={cod} onChange={(e) => setCod(e.target.value.replace(/\D/g, ''))} placeholder="000000" />
       </label>
       {erro && <p className="nv-msg nv-msg-erro" role="alert">{erro}</p>}
-      <button className="nv-prim toque" disabled={ocupado || !vid || cod.length < 6}>{ocupado ? 'Conferindo…' : 'Entrar'}</button>
+      <button className="nv-prim toque" disabled={ocupado || (whats && !desafio) || cod.length < 6}>{ocupado ? 'Conferindo…' : 'Entrar'}</button>
       <div className="nv-ent-pe">
         <button type="button" className="nv-link" onClick={voltar}>Voltar</button>
-        <button type="button" className="nv-link" disabled={espera > 0 || ocupado} onClick={() => void mandar()}>{espera > 0 ? `Reenviar em ${espera}s` : 'Reenviar código'}</button>
+        {whats && <button type="button" className="nv-link" disabled={espera > 0 || ocupado} onClick={() => void mandar()}>{espera > 0 ? `Reenviar em ${espera}s` : 'Reenviar código'}</button>}
+        {vias.length > 1 && <button type="button" className="nv-link" disabled={ocupado} onClick={() => { setVia(whats ? 'app' : 'whats'); setCod(''); setErro('') }}>{whats ? 'Usar o app autenticador' : 'Receber pelo WhatsApp'}</button>}
       </div>
     </form>
   )

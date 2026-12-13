@@ -1,11 +1,13 @@
 /*
- * Entrar em 2 etapas (pedido do dono, 29/11): depois da senha, um código de 6 números chega por SMS.
- * Usa o recurso nativo do Firebase (multifator por SMS). Cada pessoa liga em Configurações.
- * Tela do código: 3 modelos aprovados (A Cartão é o padrão), escolha guardada neste aparelho.
+ * Entrar em 2 etapas: depois da senha, um código de 6 números.
+ * Dono 13/12: "Mude as segundas etapas por sms e coloque todas por WhatsApp nos 3" e "Coloque por código autenticador tbm".
+ * O SMS saiu. O código vem pelo WhatsApp (servidor functions/codigoWhats.js do Nosso Time, para todas as contas)
+ * ou pelo app autenticador (nativo do Firebase). Cada pessoa liga em Ajustes do Nosso Time; vale nos três apps.
+ * Tela do código antiga (convite.html): 3 modelos aprovados (A Cartão é o padrão), escolha guardada neste aparelho.
  */
 import {
-  getMultiFactorResolver, multiFactor, PhoneAuthProvider, PhoneMultiFactorGenerator, RecaptchaVerifier,
-  type MultiFactorError, type MultiFactorResolver, type PhoneMultiFactorInfo, type User,
+  getMultiFactorResolver, PhoneMultiFactorGenerator, signInWithCustomToken, TotpMultiFactorGenerator,
+  type MultiFactorError, type MultiFactorInfo, type MultiFactorResolver, type PhoneMultiFactorInfo,
 } from 'firebase/auth'
 import { auth } from './firebase'
 
@@ -22,47 +24,48 @@ export function lerModelo2E(): Modelo2E {
 }
 export function guardarModelo2E(m: Modelo2E) { try { localStorage.setItem(CHAVE, m) } catch { /* */ } }
 
-let verif: RecaptchaVerifier | null = null
-function robo() {
-  if (verif) return verif
-  let el = document.getElementById('robo-2e')
-  if (!el) { el = document.createElement('div'); el.id = 'robo-2e'; document.body.appendChild(el) }
-  verif = new RecaptchaVerifier(auth, el, { size: 'invisible' })
-  return verif
+export type Via = 'whats' | 'app'
+const ehWhats = (f: MultiFactorInfo) => f.factorId === PhoneMultiFactorGenerator.FACTOR_ID
+const ehApp = (f: MultiFactorInfo) => f.factorId === TotpMultiFactorGenerator.FACTOR_ID
+/** O que a tela do código sabe fazer: mandar pelo WhatsApp e conferir, e/ou conferir o número do app. */
+export type Metodos = {
+  whats?: { enviar: () => Promise<string>; confirmar: (desafio: string, codigo: string) => Promise<void> }
+  app?: { confirmar: (codigo: string) => Promise<void> }
 }
-function limparRobo() { try { verif?.clear() } catch { /* */ } verif = null; document.getElementById('robo-2e')?.remove() }
 
 export const pedeSegundaEtapa = (e: unknown) => (e as { code?: string })?.code === 'auth/multi-factor-auth-required'
 export const resolvedorDe = (e: unknown) => getMultiFactorResolver(auth, e as MultiFactorError)
-export const celularDoLogin = (r: MultiFactorResolver) => (r.hints[0] as PhoneMultiFactorInfo | undefined)?.phoneNumber ?? 'seu celular'
+/** Número do WhatsApp que o Firebase mostra (com parte escondida). */
+export const whatsDoLogin = (r: MultiFactorResolver) => (r.hints.find(ehWhats) as PhoneMultiFactorInfo | undefined)?.phoneNumber ?? 'seu WhatsApp'
 
-/** Login: manda o SMS para o celular cadastrado. Devolve o id da verificação. */
-export async function mandarCodigoLogin(r: MultiFactorResolver) {
-  try { return await new PhoneAuthProvider(auth).verifyPhoneNumber({ multiFactorHint: r.hints[0], session: r.session }, robo()) } catch (e) { limparRobo(); throw e }
+const URL_CODIGO = 'https://us-central1-timeoperacao-eb6d2.cloudfunctions.net/codigoWhats'
+const ERROS: Record<string, string> = {
+  senha: 'Volte e digite a senha de novo.',
+  'sem-whats': 'Esta conta não tem WhatsApp nas 2 etapas. Use o app autenticador.',
+  limite: 'Muitos pedidos de código. Espere uma hora.', muitas: 'Muitas tentativas. Espere alguns minutos.',
+  whatsapp: 'O WhatsApp não aceitou o envio agora. Tente de novo em alguns minutos.',
+  vencido: 'O código venceu. Toque em "Mandar de novo".', codigo: 'Código errado. Confira os 6 números do WhatsApp.',
 }
-export async function confirmarLogin(r: MultiFactorResolver, vid: string, codigo: string) {
-  await r.resolveSignIn(PhoneMultiFactorGenerator.assertion(PhoneAuthProvider.credential(vid, codigo)))
-  limparRobo()
+async function servidor(corpo: object) {
+  const r = await fetch(URL_CODIGO, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
+    .catch(() => { throw new Error('Sem internet agora. Tente de novo.') })
+  const j = await r.json().catch(() => ({})) as { erro?: string; segundos?: number; desafio?: string; token?: string }
+  if (!r.ok) throw new Error(j.erro === 'espere' ? `Espere ${j.segundos ?? 60} segundos para pedir outro código.` : ERROS[j.erro ?? ''] ?? 'Não deu para falar com o servidor agora. Tente de novo.')
+  return j
 }
 
-/* ---------------------------------------------------------------- ligar / desligar (Configurações) */
-export const temDuasEtapas = (u: User | null) => Boolean(u && multiFactor(u).enrolledFactors.length)
-export const celularCadastrado = (u: User | null) => (u ? (multiFactor(u).enrolledFactors[0] as PhoneMultiFactorInfo | undefined)?.phoneNumber ?? '' : '')
-/** "82 99999-9999" vira "+5582999999999". */
-export function normalizarCelular(t: string) {
-  const d = t.replace(/\D/g, '')
-  if (t.trim().startsWith('+')) return '+' + d
-  return '+55' + d.replace(/^0+/, '').replace(/^55(?=\d{10,11}$)/, '')
-}
-export async function mandarCodigoAtivar(u: User, celular: string) {
-  const session = await multiFactor(u).getSession()
-  try { return await new PhoneAuthProvider(auth).verifyPhoneNumber({ phoneNumber: normalizarCelular(celular), session }, robo()) } catch (e) { limparRobo(); throw e }
-}
-export async function confirmarAtivar(u: User, vid: string, codigo: string) {
-  await multiFactor(u).enroll(PhoneMultiFactorGenerator.assertion(PhoneAuthProvider.credential(vid, codigo)), 'Celular')
-  limparRobo()
-}
-export async function desligarDuasEtapas(u: User) {
-  const f = multiFactor(u).enrolledFactors[0]
-  if (f) await multiFactor(u).unenroll(f)
+/** Monta as formas da tela do código a partir do pedido do Firebase: o app vem primeiro (não depende de mensagem). */
+export function metodosDe(r: MultiFactorResolver, email: string, senha: string): Metodos {
+  const app = r.hints.find(ehApp)
+  return {
+    app: app ? { confirmar: async (c) => { await r.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(app.uid, c)) } } : undefined,
+    whats: r.hints.some(ehWhats) ? {
+      enviar: async () => (await servidor({ acao: 'pedir', email: email.trim(), senha })).desafio ?? '',
+      confirmar: async (desafio, codigo) => {
+        const { token } = await servidor({ acao: 'conferir', email: email.trim(), desafio, codigo })
+        if (!token) throw new Error('Não deu para entrar agora. Tente de novo.')
+        await signInWithCustomToken(auth, token)
+      },
+    } : undefined,
+  }
 }

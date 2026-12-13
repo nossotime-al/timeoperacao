@@ -68,7 +68,7 @@ export function traduzirErro(e: unknown): string {
     'auth/user-not-found': 'E-mail ou senha incorretos.',
     'auth/invalid-email': 'E-mail inválido.',
     'auth/too-many-requests': 'Muitas tentativas. Espere alguns minutos e tente de novo.',
-    'auth/invalid-verification-code': 'Código errado. Confira os 6 números do SMS.',
+    'auth/invalid-verification-code': 'Código errado. Confira os 6 números e tente de novo.',
     'auth/code-expired': 'O código venceu. Toque em "Mandar de novo".',
     'auth/operation-not-allowed': 'As 2 etapas ainda estão sendo ligadas no sistema. Tente mais tarde.',
     'auth/email-already-in-use': 'Este e-mail já tem conta. Use "Entrar" na tela inicial.',
