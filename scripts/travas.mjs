@@ -1,12 +1,25 @@
 // Travas contra erros que já foram corrigidos (dono, 11/12: "a cada correção, um robô ou vigia não deixa mais aquele erro voltar").
 // Roda depois do build, na Central de robôs e antes de cada publicação; se uma trava falhar, a publicação não acontece.
 // Cada trava diz o erro que ela segura e quando ele foi corrigido.
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { stripTypeScriptTypes } from 'node:module'
+process.removeAllListeners('warning') // o aviso de "recurso experimental" do Node não é falha
+// se o arquivo que uma trava confere sumiu ou mudou de forma, a conferência quebra: isso também barra a publicação
+for (const ev of ['uncaughtException', 'unhandledRejection']) process.on(ev, (e) => { console.error(`TRAVA: não deu para conferir (${e && e.message}): a publicação não acontece.`); process.exit(1) })
 import { tendenciaDe } from '../src/novo/tendencia.ts'
 import { distanciaM, pontosDaUnidade, referenciaDoLocal } from '../src/lib/referencia.ts'
 import { assinaturaValida, cnpjValido, falado, formatarCnpj, juntar, partesDe, situacaoNotif, textoNotificacao } from '../src/novo/notificacaoRegras.ts'
 
 const html = readFileSync('dist/index.html', 'utf8')
+// Lê um arquivo do código (vazio se sumiu: aí a trava falha, em vez de quebrar).
+const ler = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')
+// Pega um trecho do código (de "inicio" até a primeira linha que começa com "}") e devolve como função pronta para testar.
+const trecho = (f, inicio) => { const t = ler(f), i = t.indexOf(inicio); if (i < 0) return ''; const fim = t.indexOf('\n}', i); return fim < 0 ? '' : t.slice(i, fim + 2) }
+const linha = (f, inicio) => { const t = ler(f), i = t.indexOf(inicio); return i < 0 ? '' : t.slice(i, t.indexOf('\n', i)) }
+const montar = (ts, nome, ctx = {}) => {
+  try { return new Function(...Object.keys(ctx), stripTypeScriptTypes(ts.replace(/^export /gm, '')) + `\nreturn ${nome}`)(...Object.values(ctx)) } catch { return null }
+}
+const usos = (f, re) => (ler(f).match(re) ?? []).length
 const travas = [
   {
     erro: 'Entrada do Time em Campo: a trava de segurança do site (CSP) bloqueava código solto na página (corrigido em 11/12)',
@@ -96,6 +109,90 @@ const travas = [
   {
     erro: 'Notificação da Vigilância: o PDF no formato oficial está no site publicado (13/12)',
     falhou: () => !readdirSync('dist/assets').some((f) => /^pdfNotificacao-.+\.js$/.test(f)),
+  },
+  {
+    erro: 'Sigla da Saúde (Início e barra da tarefa): a cidade do fim do nome entrava nas iniciais e a Saúde virava SMSM em vez de SMS (corrigido em 13/12)',
+    falhou: () => {
+      const f = 'src/novo/operacao.ts'
+      const siglaDe = montar([linha(f, 'const escapar'), linha(f, 'const CIDADE_NO_FIM'), trecho(f, 'export function siglaDe')].join('\n'), 'siglaDe', { CFG: { cidade: 'Maceió', uf: 'AL' } })
+      if (!siglaDe) return true
+      const certo = siglaDe('Secretaria Municipal de Saúde de Maceió') === 'SMS' && siglaDe('Secretaria Municipal de Saúde de Maceió - AL') === 'SMS' &&
+        siglaDe('Secretaria Municipal de Educação (SEMED)') === 'SEMED'
+      const barraUsaAMesma = /export const sigla = \(nome: string\) => siglaDe\(nome\)/.test(ler('src/Foco.tsx'))
+      return !certo || !barraUsaAMesma
+    },
+  },
+  {
+    erro: 'Cartão da secretaria (Cockpit, celular): o selo de críticas cobria o "X de Y" em vez de descer para baixo da sigla (corrigido em 13/12)',
+    falhou: () => !/\.mx-pasta-tx > b \{[^}]*flex-wrap: wrap/.test(ler('src/novo/mesa.css')),
+  },
+  {
+    erro: 'Tudo que mostra informação abre o detalhe, nas três aparências (Início, Painel, ficha do local, nota da visita e Acessos; corrigido em 13/12): nenhum toque pode sumir',
+    falhou: () => {
+      const n = 'src/novo/', alvo = /<Alvo\b|<Toque\b/g, bloco = /nv-clica/g
+      const minimo = { InicioNovo: [6, 11], PainelNovo: [24, 13], PastaNova: [3, 0], RelNova: [2, 1], AcessosNovo: [1, 1] }
+      const faltou = Object.entries(minimo).some(([t, [a, b]]) => usos(n + t + '.tsx', alvo) < a || usos(n + t + '.tsx', bloco) < b)
+      const css = ler(n + 'clicavel.css')
+      return faltou || !/import '\.\/clicavel\.css'/.test(ler(n + 'main.tsx')) || !/\.nv-clica > \.nv-alvo/.test(css) || !/\.nv-tbt::before/.test(css) || !/:focus-visible/.test(css)
+    },
+  },
+  {
+    erro: 'Cockpit: textos em caixa alta (PASTA, CANAL DIRETO, ATIVOS · CONVITES, PÉSSIMO · REGULAR, RAIO N M, + FOTO) voltaram (corrigidos em 13/12)',
+    falhou: () => {
+      const n = 'src/novo/'
+      const voltou = [
+        [n + 'PainelNovo.tsx', /rot="PASTA"|PÉSSIMO · \{|REGULAR\{|\.toUpperCase\(\)\}` : ''\}/],
+        [n + 'AjustesNovo.tsx', /CANAL DIRETO|ATIVOS · \{|CONVITES</],
+        [n + 'PastaNova.tsx', />RAIO \{/],
+        [n + 'ColetaNova.tsx', /"\+ FOTO"/],
+      ]
+      return voltou.some(([f, re]) => !ler(f) || re.test(ler(f)))
+    },
+  },
+  {
+    erro: 'Painel e Início: vistorias de locais que não são da área da secretaria (ponto avulso, local da hora, Vigilância) entravam na contagem (corrigido em 11/12)',
+    falhou: () => {
+      const daArea = montar(trecho('src/novo/painel.ts', 'export function daArea'), 'daArea')
+      if (!daArea) return true
+      const un = new Map([['saude', [{ id: 'u1' }]]])
+      const certo = daArea({ orgao: 'saude', local: { id: 'u1' } }, un) && !daArea({ orgao: 'saude', local: { id: 'x' } }, un) &&
+        !daArea({ orgao: 'saude', local: { id: 'u1', avulso: true } }, un) && !daArea({ orgao: 'educ', local: { id: 'u1' } }, un)
+      const usado = /daArea\(v, unidades\)/.test(ler('src/novo/painel.ts')) && /if \(u && n\) feitas\.push/.test(ler('src/novo/operacao.ts'))
+      return !certo || !usado
+    },
+  },
+  {
+    erro: 'Time em Campo abria na secretaria principal apagada ou desativada, em vez de uma em que a pessoa está ativa (corrigido em 10/12)',
+    falhou: () => {
+      const t = ler('src/lib/armazenamento.ts')
+      return !/\(await ativaEm\(principal\)\) === false/.test(t) || !/if \(await ativaEm\(x\.orgao\)\) \{ base = x\.orgao; break \}/.test(t) || !/if \(!lista\.some\(\(x\) => x\.orgao === ORGAO\)\) usarOrgao\(base\)/.test(t)
+    },
+  },
+  {
+    erro: 'Estilo Noite e dourado / Azul e violeta / Esmeralda e laranja: cartão "Você está em" e topo da vistoria com letra branca sobre fundo claro (corrigido em 10/12)',
+    falhou: () => {
+      const t = ler('src/estilos.css')
+      return !/:root\[data-estilo=N\] \.onde-estou\{background:var\(--acg\);color:var\(--acx\)\}/.test(t) || !/\[data-estilo=V\],\[data-estilo=E\]\) \.insp-nova\{--nv-navy:var\(--ac\)\}/.test(t)
+    },
+  },
+  {
+    erro: 'Apagar rascunho e vistoria só com a senha de 6 dígitos: a regra do banco não deixa apagar a vistoria direto (corrigido em 11/12)',
+    falhou: () => {
+      try {
+        const r = JSON.parse(ler('firebase/database.rules.json'))
+        const w = r.rules.orgaos.$orgao.inspecoes.$id['.write']
+        return !String(w).startsWith('newData.exists() &&') || !/formatoPin/.test(ler('src/lib/pin.ts')) || !/ApagarComSenha/.test(ler('src/novo/InicioNovo.tsx'))
+      } catch { return true }
+    },
+  },
+  {
+    erro: 'Sentinela de erros e proteção das telas ligadas nas duas entradas do app; aviso de nova versão com a classe que o robô reconhece (corrigidos em 11/12)',
+    falhou: () => {
+      const ok = (f) => /ligarSentinela\(\{ app: 'OP'/.test(ler(f)) && /<Protecao>/.test(ler(f))
+      const sent = ler('src/lib/sentinela.ts')
+      return !ok('src/main.tsx') || !ok('src/novo/main.tsx') || !/className="aviso-versao"/.test(ler('src/Atualizar.tsx')) ||
+        !/securitypolicyviolation/.test(sent) || !/console\.error/.test(sent)
+    },
   },
 ]
 let ruim = 0
