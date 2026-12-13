@@ -4,6 +4,7 @@ import { Icone } from './Mesa'
 import { entrarNoLocal, sairDaTarefa, type Funcao } from './lib/navegacao'
 import { ORGAO, usarOrgao } from './lib/firebase'
 import type { Unidade, Vistoria } from './lib/modelo'
+import { siglaDe } from './novo/operacao'
 
 /*
  * Tela exclusiva da tarefa (Modelo 1 · Lista institucional, escolhido pelo dono em 29/11).
@@ -14,11 +15,8 @@ export const NOME_FUNCAO: Record<Funcao, string> = { insp: 'Inspeção', abrir: 
 const CURTO: Record<Funcao, string> = { insp: 'Inspeção', abrir: 'Abrir chamado', res: 'Resolver' }
 const ICONE: Record<Funcao, string> = { insp: 'insp', abrir: 'abrir', res: 'res' }
 
-export const sigla = (nome: string) => {
-  const p = nome.replace(/[·.-]/g, ' ').split(/\s+/).filter(Boolean)
-  const caixa = p.find((x) => x.length >= 2 && x === x.toUpperCase())
-  return (caixa ?? p.map((x) => x[0]).join('')).slice(0, 5).toUpperCase()
-}
+/** A mesma sigla do Início (dono 13/12: a da Saúde é SMS, não SMSM). */
+export const sigla = (nome: string) => siglaDe(nome)
 
 export type Local = { orgao: string; nome: string; detalhe?: string }
 

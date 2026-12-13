@@ -40,11 +40,15 @@ const POR_SIGLA: Record<string, { cor: string; icone: NomeIcone }> = {
 }
 const PALETA = ['#0284C7', '#059669', '#D97706', '#7C3AED', '#475569', '#0D9488', '#DB2777', '#2563EB']
 
-/** "Secretaria Municipal de Educação (SEMED)" vira SEMED; sem sigla, as iniciais. */
+/** Tira o nome da cidade do fim ("Secretaria Municipal de Saúde de Maceió" fica "Secretaria Municipal de Saúde"). */
+const escapar = (t: string) => t.replace(/[.*+?^$|()[\]{}\\]/g, '\\$&')
+const CIDADE_NO_FIM = CFG.cidade ? new RegExp('(\\s+(de|do|da|em))?\\s+' + escapar(CFG.cidade) + '(\\s*[-–/]\\s*' + escapar(CFG.uf ?? '') + ')?\\s*$', 'i') : null
+/** "Secretaria Municipal de Educação (SEMED)" vira SEMED; sem sigla, as iniciais, sem a cidade
+ *  (dono 13/12: a da Saúde é SMS, não SMSM). */
 export function siglaDe(nome: string) {
   const entre = nome.match(/\(([A-ZÀ-Ú]{2,10})\)/)
   if (entre) return entre[1]
-  const p = nome.replace(/[·.()-]/g, ' ').split(/\s+/).filter(Boolean)
+  const p = (CIDADE_NO_FIM ? nome.replace(CIDADE_NO_FIM, '') : nome).replace(/[·.()-]/g, ' ').split(/\s+/).filter(Boolean)
   const caixa = p.find((x) => x.length >= 2 && x === x.toUpperCase())
   return (caixa ?? p.filter((x) => x.length > 2).map((x) => x[0]).join('')).slice(0, 8).toUpperCase()
 }
