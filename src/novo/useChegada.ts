@@ -4,11 +4,14 @@ import { DEMO } from '../lib/firebase'
 import { enderecoDe, pontoDoEndereco, textoDistancia } from '../lib/geo'
 import { carimbarComDados } from '../lib/imagem'
 import { LIMITE_CHEGADA_M, distanciaM, novoId, type Midia } from '../lib/modelo'
+import { referenciaDoLocal, type Referencia } from '../lib/referencia'
 import type { Local, Ponto } from './locais'
 
 /*
  * Chegada com as mesmas regras do app de hoje (Chegada.tsx, B3-03 do dono 07/12):
- *  - GPS de alta precisão; referência = média das chegadas anteriores, ou o endereço do cadastro na 1ª vistoria;
+ *  - GPS de alta precisão; referência = o endereço do cadastro (dono 13/12), refinado pelas chegadas anteriores
+ *    só quando elas ficam perto do endereço (lib/referencia). Sem o endereço no mapa e sem chegadas que concordem,
+ *    o local fica "sem conferência": nunca aparece como "no local" por falta de dado;
  *  - mais de 300 m = "foto tirada fora da unidade" (a vistoria abre, o relatório avisa);
  *  - foto do local pela câmera de trás, com o carimbo de data, hora, endereço e GPS (carimbarComDados).
  * Acima do de hoje: o GPS fica acompanhando enquanto a tela está aberta (a distância se atualiza andando)
@@ -35,9 +38,19 @@ export function useChegada(l: Local) {
   const gpsRef = useRef<Gps | null>(null)
   gpsRef.current = gps
 
-  // referência pelo endereço do cadastro só quando não há chegadas anteriores (igual ao app de hoje)
-  useEffect(() => { if (!l.referencia && !l.avulso) void pontoDoEndereco(l.unidade).then(setRefEnd) }, [l.id])
-  const ref = l.avulso ? null : l.referencia ?? refEnd
+  // dono 13/12: o endereço do cadastro é sempre lido e é ele que manda (na prévia, os locais de exemplo já têm o ponto)
+  const [conferindo, setConferindo] = useState(!l.avulso && !DEMO)
+  useEffect(() => {
+    if (l.avulso || DEMO) { setConferindo(false); return }
+    let vivo = true
+    setConferindo(true); setRefEnd(null)
+    void pontoDoEndereco(l.unidade).then((p) => { if (vivo) { setRefEnd(p); setConferindo(false) } })
+    return () => { vivo = false }
+  }, [l.id])
+  const refInfo: Referencia | null = l.avulso ? null
+    : DEMO ? (l.referencia ? { ponto: l.referencia, origem: 'vistorias' } : null)
+    : conferindo ? null : referenciaDoLocal(refEnd, l.anteriores ?? [])
+  const ref = refInfo?.ponto ?? null
 
   // GPS acompanhando enquanto a chegada está aberta
   useEffect(() => {
@@ -61,6 +74,10 @@ export function useChegada(l: Local) {
 
   const dist = gps && ref ? distanciaM(gps, ref) : undefined
   const fora = dist != null && dist > LIMITE_CHEGADA_M
+  /** dentro do raio de verdade: há ponto do local e a distância foi medida */
+  const noLocal = !l.avulso && dist != null && !fora
+  /** o endereço não foi achado no mapa e não há chegadas anteriores que concordem: não dá para dizer onde fica o local */
+  const semConferir = !l.avulso && !conferindo && ref == null
 
   async function usarFoto(f?: File) {
     if (!f) return
@@ -74,11 +91,11 @@ export function useChegada(l: Local) {
   }
 
   function dados(): DadosChegada | null {
-    if (!foto || !gps) return null
+    if (!foto || !gps || conferindo) return null
     const m: Midia = { id: novoId(), type: foto.arq.type, name: foto.arq.name, caption: 'Chegada à unidade', lat: gps.lat, lng: gps.lng, tirada_em: foto.em.toISOString() }
     return {
       foto: m, arquivo: foto.arq, lat: gps.lat, lng: gps.lng, precisao: Math.round(gps.precisao), em: foto.em.toISOString(), distancia_m: dist, fora,
-      ...(foto.endereco ? { endereco: foto.endereco } : {}), ...(dist != null ? { referencia: l.referencia ? 'vistorias' as const : 'endereco' as const } : {}),
+      ...(foto.endereco ? { endereco: foto.endereco } : {}), ...(dist != null && refInfo ? { referencia: refInfo.origem } : {}),
     }
   }
 
@@ -93,10 +110,10 @@ export function useChegada(l: Local) {
   async function fotoExemplo() { void usarFoto(await desenharFachada(l)) }
 
   return {
-    gps, erroGps, buscando, foto, preparando, endAqui, ref, dist, fora, limite: LIMITE_CHEGADA_M,
+    gps, erroGps, buscando, foto, preparando, endAqui, ref, dist, fora, noLocal, semConferir, conferindo, limite: LIMITE_CHEGADA_M,
     distTxt: dist == null ? '' : textoDistancia(dist),
-    referenciaDe: l.referencia ? 'do local das vistorias anteriores' : 'do endereço do local',
-    pronto: Boolean(foto && gps),
+    referenciaDe: refInfo?.origem === 'vistorias' ? 'do local das vistorias anteriores' : 'do endereço do local',
+    pronto: Boolean(foto && gps && !conferindo),
     tentarDeNovo: () => { setSimulado(false); setTentativa((n) => n + 1) },
     usarFoto, descartarFoto: () => setFoto(null), dados,
     previa: DEMO, simular, fotoExemplo,

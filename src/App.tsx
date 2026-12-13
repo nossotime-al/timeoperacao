@@ -34,7 +34,8 @@ import { Formulario, faltasDaObservacao, faltasDoAmbiente, type Destino } from '
 import { AparenciaLista, ehClassico, useClassico, useModeloEstilo } from './Aparencia'
 import { InicioModelo } from './InicioModelos'
 import { Suporte } from './Suporte'
-import { pontoDaUnidade, modulosDe, telaInspecaoDe, ORGAO_ESCOLHE_TELA, type TelaInspecao, type Fala } from './lib/modelo'
+import { modulosDe, telaInspecaoDe, ORGAO_ESCOLHE_TELA, type TelaInspecao, type Fala } from './lib/modelo'
+import { pontosDaUnidade } from './lib/referencia'
 import { Instalar } from './Instalar'
 import { Painel, type SecaoPainel } from './Painel'
 import { usarFixados } from './Fixados'
@@ -900,7 +901,7 @@ export default function App() {
             </div>
           )}
           {!DEMO && sessao && perfil?.approved && mods.inspecao && <PedidoMicrofone ativo />}
-          {chegadaDe && <Chegada u={chegadaDe} referencia={pontoDaUnidade(vistorias, chegadaDe.id)} cancelar={() => setChegadaDe(null)} abrir={(d) => { const u = chegadaDe; setChegadaDe(null); abrir(u, undefined, d) }} />}
+          {chegadaDe && <Chegada u={chegadaDe} anteriores={pontosDaUnidade(vistorias, chegadaDe.id)} cancelar={() => setChegadaDe(null)} abrir={(d) => { const u = chegadaDe; setChegadaDe(null); abrir(u, undefined, d) }} />}
           {notasIA && aberta && (
             <div className="modal-fundo no-print" role="dialog" aria-modal="true" aria-labelledby="notas-tit">
               <div className="modal modal-notas-ia">

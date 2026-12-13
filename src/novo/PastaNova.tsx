@@ -106,10 +106,10 @@ function MapaEsquema({ c, avulso }: { c: Chegada; avulso?: boolean }) {
     if (r > max) { x = (x / r) * max; y = (y / r) * max }
     ux = cx + x; uy = cy + Math.max(-66, Math.min(66, y))
   }
-  const tom = !c.gps ? 'busca' : avulso ? 'ok' : c.fora ? 'fora' : 'ok'
+  const tom = !c.gps || c.conferindo ? 'busca' : avulso || c.noLocal ? 'ok' : 'fora'
   return (
     <svg className={'nv-mapa ' + tom} viewBox="0 0 340 152" preserveAspectRatio="xMidYMid slice" role="img"
-      aria-label={!c.gps ? 'Procurando a sua posição' : avulso ? 'Sua posição pelo GPS' : `Você está a ${c.distTxt} do local; o raio de chegada é de ${c.limite} m`}>
+      aria-label={!c.gps ? 'Procurando a sua posição' : avulso ? 'Sua posição pelo GPS' : c.distTxt ? `Você está a ${c.distTxt} do local; o raio de chegada é de ${c.limite} m` : textoGps(c)}>
       <rect width="340" height="152" className="chao" />
       <path d="M-10 104 C80 84,140 124,220 96 S300 62,350 72" className="rua" strokeWidth="14" />
       <path d="M110 -10 L140 170" className="rua" strokeWidth="9" />
@@ -137,7 +137,7 @@ function Radar({ c, avulso }: { c: Chegada; avulso?: boolean }) {
     ux = C + x; uy = C + y
   }
   return (
-    <div className={'ck-radar ' + (!c.gps ? 'busca' : c.fora && !avulso ? 'fora' : 'ok')} role="img" aria-label={textoGps(c, avulso)}>
+    <div className={'ck-radar ' + (!c.gps || c.conferindo ? 'busca' : avulso || c.noLocal ? 'ok' : 'fora')} role="img" aria-label={textoGps(c, avulso)}>
       <svg viewBox="0 0 220 220" aria-hidden="true">
         <defs><linearGradient id="ck-varre" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".45" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
         {[100, 78, 32].map((r) => <circle key={r} cx={C} cy={C} r={r} className="anel" />)}
@@ -387,8 +387,8 @@ function FotoBloco({ c, cls, entrada, children }: { c: Chegada; cls: string; ent
 function ChegadaAu({ l, p }: { l: Local; p: PropsNovo }) {
   const c = useChegada(l)
   const entrada = useRef<HTMLInputElement>(null)
-  const gpsOk = Boolean(c.gps) && (l.avulso || !c.fora)
-  const chip = !c.gps ? (c.buscando ? 'Procurando o GPS' : 'GPS desligado') : l.avulso ? `Precisão de ${Math.round(c.gps.precisao)} m` : c.fora ? `Fora do raio de ${c.limite} m` : `Dentro do raio de ${c.limite} m`
+  const gpsOk = Boolean(c.gps) && (l.avulso || c.noLocal)
+  const chip = !c.gps ? (c.buscando ? 'Procurando o GPS' : 'GPS desligado') : l.avulso ? `Precisão de ${Math.round(c.gps.precisao)} m` : c.conferindo ? 'Conferindo o endereço' : c.noLocal ? `Dentro do raio de ${c.limite} m` : c.fora ? `Fora do raio de ${c.limite} m` : 'Local sem conferência'
   return (
     <>
       <h1 className="au-vh2">{l.avulso && l.nome === 'Ponto avulso' ? 'Registrar o ponto' : 'Confirme a chegada'}<Ajuda chave="chegada" /></h1>
@@ -396,7 +396,7 @@ function ChegadaAu({ l, p }: { l: Local; p: PropsNovo }) {
       <section className="au-card au-gps">
         <div className="au-mapa-box">
           <MapaEsquema c={c} avulso={l.avulso} />
-          <span className={'au-chip au-mapa-chip ' + (!c.gps ? 'cinza' : gpsOk ? 'ok' : 'warn')}>{c.gps ? <Ic n={gpsOk ? 'ok' : 'alerta'} t={14} w={2.6} /> : <span className="nv-gira nv-gira-p" aria-hidden="true" />}{chip}</span>
+          <span className={'au-chip au-mapa-chip ' + (!c.gps || c.conferindo ? 'cinza' : gpsOk ? 'ok' : 'warn')}>{c.gps && !c.conferindo ? <Ic n={gpsOk ? 'ok' : 'alerta'} t={14} w={2.6} /> : <span className="nv-gira nv-gira-p" aria-hidden="true" />}{chip}</span>
         </div>
         <div className="au-gps-linha">
           <span className={'au-ok3 ' + (!c.gps ? 'cinza' : gpsOk ? '' : 'warn')}><Ic n={gpsOk ? 'ok' : 'alerta'} t={13} w={3} /></span>
@@ -414,7 +414,7 @@ function ChegadaAu({ l, p }: { l: Local; p: PropsNovo }) {
           <span className={c.foto ? 'ok' : ''}><Ic n={c.foto ? 'ok' : 'relogio'} t={15} w={2.6} />Foto da fachada</span>
         </p>
         <button type="button" className="au-btn g toque" disabled={!c.pronto} onClick={() => p.abrir(c.dados())}>
-          <span>{!c.gps ? 'Esperando o GPS' : !c.foto ? 'Falta a foto do local' : c.fora && !l.avulso ? 'Abrir com o aviso' : 'Abrir a vistoria'}</span>
+          <span>{!c.gps ? 'Esperando o GPS' : c.conferindo ? 'Conferindo o local' : !c.foto ? 'Falta a foto do local' : c.fora && !l.avulso ? 'Abrir com o aviso' : 'Abrir a vistoria'}</span>
           <span className="au-bola"><Ic n="seta" t={20} w={2.2} /></span>
         </button>
       </div>
@@ -618,20 +618,20 @@ function ChegadaCk({ l, p, gps }: { l: Local; p: PropsNovo; gps: (n: number | un
   const c = useChegada(l)
   const entrada = useRef<HTMLInputElement>(null)
   useEffect(() => { gps(c.gps ? Math.round(c.gps.precisao) : undefined) }, [c.gps])
-  const dentro = c.gps && (l.avulso || !c.fora)
+  const dentro = c.gps && (l.avulso || c.noLocal)
   return (
     <>
       <Radar c={c} avulso={l.avulso} />
       <div className="ck-kpis3">
         <span className="ck-pn"><small className="nv-mono">Dist</small><b className="nv-mono">{l.avulso ? '—' : c.distTxt || '—'}</b></span>
         <span className="ck-pn"><small className="nv-mono">Precisão</small><b className="nv-mono">{c.gps ? `±${Math.round(c.gps.precisao)} m` : '—'}</b></span>
-        <span className="ck-pn"><small className="nv-mono">Raio</small><b className={'nv-mono ' + (!c.gps ? '' : dentro ? 'ok' : 'warn')}>{!c.gps ? (c.buscando ? 'Buscando' : 'Sem GPS') : l.avulso ? 'Livre' : dentro ? 'Dentro' : 'Fora'}</b></span>
+        <span className="ck-pn"><small className="nv-mono">Raio</small><b className={'nv-mono ' + (!c.gps ? '' : dentro ? 'ok' : 'warn')}>{!c.gps ? (c.buscando ? 'Buscando' : 'Sem GPS') : l.avulso ? 'Livre' : c.conferindo ? 'Buscando' : dentro ? 'Dentro' : c.fora ? 'Fora' : '—'}</b></span>
       </div>
       <p className="ck-aqui nv-mono">{c.endAqui ?? textoGps(c, l.avulso)}</p>
       <FotoBloco c={c} cls="ck" entrada={entrada} />
       <Avisos c={c} avulso={l.avulso} classe="ck-aviso" />
       <div className="ck-rodape">
-        <Deslizar rotulo={c.pronto ? (c.fora && !l.avulso ? 'Deslize para abrir com aviso' : 'Deslize para abrir') : !c.gps ? 'Esperando o GPS' : 'Falta a foto do local'} ativo={c.pronto} ok={() => p.abrir(c.dados())} />
+        <Deslizar rotulo={c.pronto ? (c.fora && !l.avulso ? 'Deslize para abrir com aviso' : 'Deslize para abrir') : !c.gps ? 'Esperando o GPS' : c.conferindo ? 'Conferindo o local' : 'Falta a foto do local'} ativo={c.pronto} ok={() => p.abrir(c.dados())} />
       </div>
     </>
   )
@@ -796,21 +796,21 @@ function TodosMc({ p, lista, fechar }: { p: PropsNovo; lista: Lista; fechar: () 
 function ChegadaMc({ l, p }: { l: Local; p: PropsNovo }) {
   const c = useChegada(l)
   const entrada = useRef<HTMLInputElement>(null)
-  const dentro = Boolean(c.gps) && (l.avulso || !c.fora)
+  const dentro = Boolean(c.gps) && (l.avulso || c.noLocal)
   const R = 26, C = 2 * Math.PI * R
-  const fr = !c.gps ? 0.25 : l.avulso || c.dist == null ? 1 : Math.max(0.08, 1 - Math.min(1, c.dist / c.limite))
+  const fr = !c.gps ? 0.25 : l.avulso ? 1 : c.dist == null ? 0.25 : Math.max(0.08, 1 - Math.min(1, c.dist / c.limite))
   return (
     <>
       <FotoBloco c={c} cls="mc" entrada={entrada}>
         <span className="mc-foto-tx"><b>{l.avulso && l.nome === 'Ponto avulso' ? 'Ponto avulso' : l.nome.split(' (')[0]}</b><small>{c.foto?.endereco ?? enderecoCadastro(l.unidade)}{c.foto ? ` · ${new Date(c.foto.em).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${hhmm(c.foto.em)}` : ''}</small></span>
       </FotoBloco>
-      <section className={'mc-card mc-gps ' + (!c.gps ? 'busca' : dentro ? 'ok' : 'fora')}>
+      <section className={'mc-card mc-gps ' + (!c.gps || c.conferindo ? 'busca' : dentro ? 'ok' : 'fora')}>
         <span className="mc-gps-anel" aria-hidden="true">
           <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r={R} className="tri" /><circle cx="32" cy="32" r={R} className="val" strokeDasharray={`${C * fr} ${C}`} transform="rotate(-90 32 32)" /></svg>
           {c.gps ? <Ic n="alvo" t={22} w={2} /> : <span className="nv-gira" />}
         </span>
         <span className="nv-col nv-cresce">
-          <b>{!c.gps ? (c.buscando ? 'Procurando o GPS…' : 'GPS desligado') : l.avulso ? 'Posição registrada' : dentro ? 'Você está no local' : 'Você está fora do local'}</b>
+          <b>{!c.gps ? (c.buscando ? 'Procurando o GPS…' : 'GPS desligado') : l.avulso ? 'Posição registrada' : c.conferindo ? 'Conferindo o endereço do local…' : dentro ? 'Você está no local' : c.fora ? 'Você está fora do local' : 'Não deu para conferir o local'}</b>
           <small>{!c.gps ? 'Fique ao ar livre por alguns segundos' : l.avulso ? `Precisão de ${Math.round(c.gps.precisao)} m` : `${c.distTxt || '—'} do ponto · raio de ${c.limite} m · precisão de ${Math.round(c.gps.precisao)} m`}</small>
           <span className="mc-gps-chips"><em className={dentro ? 'ok' : ''}><Ic n={dentro ? 'ok' : 'relogio'} t={12} w={3} />GPS</em><em className={c.foto ? 'ok' : ''}><Ic n={c.foto ? 'ok' : 'relogio'} t={12} w={3} />Fachada</em></span>
         </span>
@@ -819,7 +819,7 @@ function ChegadaMc({ l, p }: { l: Local; p: PropsNovo }) {
       <Avisos c={c} avulso={l.avulso} classe="mc-aviso" />
       <div className="mc-rodape">
         <button type="button" className="mc-bt ouro toque" disabled={!c.pronto} onClick={() => p.abrir(c.dados())}>
-          <span>{!c.gps ? 'Esperando o GPS' : !c.foto ? 'Tire a foto da fachada' : c.fora && !l.avulso ? 'Abrir com o aviso' : 'Abrir a vistoria'}</span>
+          <span>{!c.gps ? 'Esperando o GPS' : c.conferindo ? 'Conferindo o local' : !c.foto ? 'Tire a foto da fachada' : c.fora && !l.avulso ? 'Abrir com o aviso' : 'Abrir a vistoria'}</span>
           <span className="mc-cir" aria-hidden="true"><Ic n="seta" t={20} w={2.4} /></span>
         </button>
       </div>

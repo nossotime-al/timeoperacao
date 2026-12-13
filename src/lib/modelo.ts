@@ -1,4 +1,5 @@
 import { CFG } from '../config'
+import { centroDasVistorias, pontosDaUnidade } from './referencia'
 
 /** Escola (unidade). district = região (RA); cnes = código INEP. */
 export type Unidade = {
@@ -200,21 +201,12 @@ export const TIPOS_ACEITOS = ['image/jpeg', 'image/png', 'image/webp', 'image/he
 export const LIMITE_BYTES = 50 * 1024 * 1024
 
 /** B3-03: distância em metros entre dois pontos (fórmula de haversine). */
-export function distanciaM(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
-  const R = 6371000, rad = (x: number) => (x * Math.PI) / 180
-  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng)
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2
-  return Math.round(2 * R * Math.asin(Math.sqrt(h)))
-}
-/** B3-03: ponto de referência da unidade = média das chegadas (ou fotos com GPS) das vistorias anteriores. */
+export { distanciaM } from './referencia'
+/**
+ * Ponto das vistorias anteriores da unidade, só para ordenar a lista "Perto de mim". Dono 13/12: a conferência
+ * da chegada não usa isto; ela compara com o endereço do cadastro (lib/referencia, referenciaDoLocal).
+ */
 export function pontoDaUnidade(vistorias: Vistoria[], unitId: number): { lat: number; lng: number } | null {
-  const pts: { lat: number; lng: number }[] = []
-  for (const v of vistorias) {
-    if (v.unit_id !== unitId) continue
-    if (v.chegada && !v.chegada.fora) pts.push(v.chegada)
-    else for (const m of v.photos ?? []) if (m.lat != null && m.lng != null && isFinite(m.lat) && isFinite(m.lng) && !(m.lat === 0 && m.lng === 0)) pts.push({ lat: m.lat, lng: m.lng })
-  }
-  if (!pts.length) return null
-  return { lat: pts.reduce((s, p) => s + p.lat, 0) / pts.length, lng: pts.reduce((s, p) => s + p.lng, 0) / pts.length }
+  return centroDasVistorias(pontosDaUnidade(vistorias, unitId))
 }
 export const LIMITE_CHEGADA_M = 300
