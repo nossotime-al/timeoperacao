@@ -240,13 +240,16 @@ export function textoGps(c: Chegada, avulso?: boolean) {
   if (!c.gps) return c.buscando ? 'Procurando o GPS…' : 'GPS desligado'
   const prec = `precisão ${Math.round(c.gps.precisao)} m`
   if (avulso) return `GPS ok · ${prec}`
+  if (c.conferindo) return `Conferindo o endereço do local… · ${prec}`
   if (c.fora) return `Fora do local · ${c.distTxt}`
-  return c.distTxt ? `No local · ${c.distTxt} · ${prec}` : `GPS ok · ${prec}`
+  if (c.noLocal) return `No local · ${c.distTxt} · ${prec}`
+  return `Não deu para conferir o local · ${prec}`
 }
 export function Avisos({ c, avulso, classe }: { c: Chegada; avulso?: boolean; classe: string }) {
   return <>
     {c.erroGps && <p className={classe + ' nv-v-erro'} role="alert">{c.erroGps} <button type="button" className="toque" onClick={c.tentarDeNovo}>Tentar de novo</button></p>}
     {c.fora && !avulso && <p className={classe + ' nv-v-fora'}>Você está a {c.distTxt} {c.referenciaDe}. A vistoria pode ser aberta, mas o relatório vai mostrar "foto tirada fora da unidade".</p>}
+    {c.semConferir && c.gps && !avulso && <p className={classe + ' nv-v-fora'}>Não deu para achar o endereço do local no mapa, então o app não tem como dizer se você está nele. Confira o endereço do cadastro.</p>}
     {c.previa && (
       <p className="nv-v-previa">
         <span>Só na prévia</span>

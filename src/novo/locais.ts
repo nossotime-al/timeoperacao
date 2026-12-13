@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { DEMO } from '../lib/firebase'
 import { pontoDaUnidade, type Situacao, type Unidade } from '../lib/modelo'
+import { pontosDaUnidade } from '../lib/referencia'
 import type { NomeIcone } from './icones'
 import { lerOrgao, notaDa, type Pasta } from './operacao'
 import { ROTEIROS, VISA, roteiroDe, type RoteiroId } from './roteiros'
@@ -101,8 +102,10 @@ export type Local = {
   horario?: string; responsavel?: string; avulso?: boolean
   /** a unidade como o app de hoje a conhece (carimbo da foto, endereço do cadastro, ponto pelo endereço) */
   unidade: Unidade
-  /** média das chegadas anteriores (null = usa o endereço do cadastro, como no app de hoje) */
+  /** ponto das vistorias anteriores, só para a lista "Perto de mim" (a chegada confere pelo endereço do cadastro) */
   referencia: Ponto | null
+  /** chegadas anteriores dentro do raio (e fotos com GPS das vistorias antigas): refinam o endereço, se estão perto dele */
+  anteriores?: Ponto[]
   historico: Visita[]
   rascunho?: { feitos: number; total: number }
 }
@@ -295,7 +298,7 @@ async function locaisReais(p: Pasta, uid?: string): Promise<Local[]> {
     const rasc = minhas.find((v) => v.status !== 'completed' && v.owner === uid)
     return {
       id: String(u.id), nome: u.name, tipo: tipoDe(u.name, u.kind), regiao: u.district || '', codigo: u.cnes ? u.cnes : '', endereco: u.address || '',
-      unidade: u, referencia: pontoDaUnidade(vistorias, u.id),
+      unidade: u, referencia: pontoDaUnidade(vistorias, u.id), anteriores: pontosDaUnidade(vistorias, u.id),
       historico: minhas.filter((v) => v.status === 'completed').flatMap((v) => { const n = notaDa(v); return n ? [{ data: v.inspected_on, nota: n }] : [] }),
       ...(rasc ? { rascunho: { feitos: rasc.rooms.filter((r) => r.situacao || (r.falas ?? []).length).length, total: rasc.rooms.length } } : {}),
     }
