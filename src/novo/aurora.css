@@ -143,3 +143,8 @@
   .au-pcard { width: auto }
   .au-dock { left: 50%; right: auto; width: 420px; transform: translateX(-50%); animation: none }
 }
+
+/* Botão de voltar em todas as telas do modelo claro (dono 14/12): Rascunhos, Mais, Painel, Vistorias e folhas dos Ajustes */
+.au-folha-cab .au-icbt, .au-ptopo .au-icbt, .ajn-folha1 .ajn-volta { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; border: 1px solid #E1E6F0; background: #fff; color: var(--au-ink, #0A1530); box-shadow: 0 6px 16px -10px rgba(10,21,48,.35) }
+.au-folha-volta { margin-bottom: 14px }
+.au-folha-volta h2 { font-size: 22px }

@@ -151,10 +151,11 @@ export function FolhaN({ linha, rotulo, fechar, larga, children }: { linha: Linh
 export function CabFolha({ linha, ic, sobre, t, fechar, ajuda, extra }: { linha: Linha; ic: NomeIcone; sobre?: string; t: string; fechar: () => void; ajuda?: ChaveAjuda; extra?: ReactNode }) {
   return (
     <div className="ajn-fcab">
+      {linha === 1 && <button type="button" className="au-icbt ajn-volta toque" aria-label="Voltar" onClick={fechar}><Ic n="voltar" t={20} w={2} /></button>}
       <span className="ajn-fic" aria-hidden="true"><Ic n={ic} t={21} /></span>
       <div className="nv-cresce">{sobre && <small className={linha === 2 ? 'nv-mono' : ''}>{sobre}</small>}<h2>{t}{ajuda && <Ajuda chave={ajuda} />}</h2></div>
       {extra}
-      <button type="button" className="ajn-x toque" aria-label="Fechar" onClick={fechar}><Ic n="fechar" t={18} /></button>
+      {linha !== 1 && <button type="button" className="ajn-x toque" aria-label="Fechar" onClick={fechar}><Ic n="fechar" t={18} /></button>}
     </div>
   )
 }

@@ -143,6 +143,7 @@ function Au({ k, vista }: P) {
       {!k.topo && <div className="au-aurora" aria-hidden="true" />}
       {k.topo ?? (
         <header className="au-ptopo">
+          <button type="button" className="au-icbt toque" aria-label="Voltar ao Início" onClick={k.voltar}><Ic n="voltar" t={20} w={2} /></button>
           <div className="nv-cresce">
             {!vist && <span className="au-eyebrow">Painel · {escopoCurto(k)}</span>}
             <h1>{vist ? <>Vistorias<Ajuda chave="historico" /></> : <ComAjuda texto={nomeEscopo(k)} chave="panorama" />}</h1>

@@ -99,7 +99,8 @@ export function Painel({ linha, op, usuario, foco, sair, topo, gancho, recarrega
     if (focou.current || dados.carregando) return
     focou.current = true
     if (foco?.local) { const v = dados.vistos.filter((x) => x.local.nome === foco.local && (!foco.orgao || x.orgao === foco.orgao)).sort((a, z) => z.data.localeCompare(a.data))[0]; if (v) setFolha({ t: 'visita', v }) }
-    if (foco?.secao === 'historico') requestAnimationFrame(() => document.getElementById('nv-p-hist')?.scrollIntoView({ block: 'start' }))
+    // no modelo claro, fora da pasta, a lista já é a tela: não rola, para o topo com o voltar ficar à vista (dono 14/12)
+    if (foco?.secao === 'historico' && (topo || linha !== 1)) requestAnimationFrame(() => document.getElementById('nv-p-hist')?.scrollIntoView({ block: 'start' }))
   }, [dados.carregando])
 
   // voltar do celular: fecha a folha aberta; sem folha, volta ao Início
@@ -128,7 +129,7 @@ export function Painel({ linha, op, usuario, foco, sair, topo, gancho, recarrega
     <div className={'nv-pn ' + (topo ? 'r' : cls3(linha) + ' nv-pn-solto')}>
       <PainelNovo k={k} vista={vista} mudarVista={(v) => { tocar(); setVista(v) }} irMais={() => { querMais.current = true; voltar() }} />
       {folha && (
-        <FolhaP fechar={() => setFolha(null)} pausado={Boolean(apagando)} rotulo={folha.t === 'visita' ? `Relatório ${folha.v.id}` : folha.t === 'boletim' ? 'Boletim consolidado' : folha.t === 'faltam' ? 'Faltam vistoriar' : 'Escolher a pasta'}>
+        <FolhaP linha={linha} fechar={() => setFolha(null)} pausado={Boolean(apagando)} rotulo={folha.t === 'visita' ? `Relatório ${folha.v.id}` : folha.t === 'boletim' ? 'Boletim consolidado' : folha.t === 'faltam' ? 'Faltam vistoriar' : 'Escolher a pasta'}>
           {folha.t === 'visita' ? <DocVisita v={folha.v} op={op} usuario={usuario} aviso={setAviso} apagar={podeApagar(folha.v) ? () => pedirApagar(folha.v) : undefined} />
             : folha.t === 'boletim' ? <DocBoletim k={k} dados={dados} usuario={usuario} />
             : folha.t === 'faltam' ? <Faltam b={b} pasta={pasta} />
@@ -223,7 +224,7 @@ function EscolherPasta({ k, fechar }: { k: KP; fechar: () => void }) {
 }
 
 // ---------------------------------------------------------------- folhas
-function FolhaP({ rotulo, fechar, children, pausado }: { rotulo: string; fechar: () => void; children: ReactNode; pausado?: boolean }) {
+function FolhaP({ linha, rotulo, fechar, children, pausado }: { linha: Linha; rotulo: string; fechar: () => void; children: ReactNode; pausado?: boolean }) {
   useEsc(fechar, !pausado)
   const ref = useRef<HTMLElement>(null)
   useEffect(() => { ref.current?.focus() }, [])
@@ -231,7 +232,9 @@ function FolhaP({ rotulo, fechar, children, pausado }: { rotulo: string; fechar:
     <div className="nv-folha-fundo" onClick={fechar}>
       <section ref={ref} tabIndex={-1} className="nv-folha nv-p-folha" role="dialog" aria-modal="true" aria-label={rotulo} onClick={(e) => e.stopPropagation()}>
         <span className="nv-folha-alca" aria-hidden="true" />
-        <button type="button" className="nv-p-fechar toque" aria-label="Fechar" onClick={() => { tocar(); fechar() }}><Ic n="fechar" t={18} /></button>
+        {linha === 1
+          ? <button type="button" className="nv-p-voltar toque" onClick={() => { tocar(); fechar() }}><Ic n="voltar" t={18} w={2.2} />Voltar</button>
+          : <button type="button" className="nv-p-fechar toque" aria-label="Fechar" onClick={() => { tocar(); fechar() }}><Ic n="fechar" t={18} /></button>}
         {children}
       </section>
     </div>
