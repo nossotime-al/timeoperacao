@@ -79,6 +79,11 @@
 .au-cficha[aria-current="step"] { background: var(--au-prim); border-color: var(--au-prim); color: #fff; box-shadow: 0 10px 22px -12px rgba(10,31,78,.7) }
 .au-cficha[aria-current="step"] svg, .au-cficha[aria-current="step"] .nv-mono { color: #fff }
 .au-cficha:active { transform: scale(.97) }
+/* Ambiente feito: o botão inteiro fica verde, com o visto e o texto em branco (pedido do dono 14/12, só no Aurora, o modelo claro).
+   Verde escuro (#087A47) para o branco ficar legível; o ambiente aberto agora ganha um anel azul por fora. */
+.au-cficha.ok { background: #087A47; border-color: #087A47; color: #fff; box-shadow: 0 8px 18px -12px rgba(8,122,71,.8) }
+.au-cficha.ok svg, .au-cficha.ok .nv-mono { color: #fff }
+.au-cficha.ok[aria-current="step"] { background: #087A47; border-color: #087A47; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--au-prim) }
 .au-ccard { margin-top: 16px; padding: 22px 22px 10px; border-radius: 28px; background: #fff; box-shadow: var(--au-sh); animation: nv-vc-in .4s var(--suave) both }
 .au-ccard > header { display: flex; align-items: flex-start; gap: 12px }
 .au-ccard > header > div { flex: 1; min-width: 0 }
