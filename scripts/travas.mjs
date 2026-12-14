@@ -216,6 +216,54 @@ const travas = [
         || !/metodosDe\(resolvedor, email, senha\)/.test(ler('src/Entrada.tsx'))
     },
   },
+  // ---------------------------------------------------------------- Correções de 14/12 (dono: "deixe uma trava para não voltar")
+  {
+    erro: 'Time Resolve (timeresolve.site) voltou a abrir o Time em Campo inteiro em vez de só abrir e resolver chamados (corrigido em 14/12, PR 150)',
+    falhou: () => {
+      const cfg = ler('scripts/aplicar_config.py'), app = ler('src/App.tsx'), idx = ler('index.html')
+      const trocaEntrada = /if os\.environ\.get\("VITE_APP"\) == "resolve":\n    editar\("index\.html", \[\(r'src="\/src\/novo\/main\\\.tsx"', 'src="\/src\/main\.tsx"'\)\]\)/.test(cfg)
+      // no Time em Campo a entrada é o app novo (é ela que o build do Resolve troca); no build do Resolve já tem de estar trocada
+      const entradaNova = process.env.VITE_APP === 'resolve'
+        ? /<script type="module" src="\/src\/main\.tsx"><\/script>/.test(idx) && !/src="\/src\/novo\/main\.tsx"/.test(idx)
+        : /<script type="module" src="\/src\/novo\/main\.tsx"><\/script>/.test(idx)
+      const soChamados = /if \(RESOLVE\) \{ if \(tela !== 'chamados' && tela !== 'acessos'\)/.test(app) && /RESOLVE \? \{ \.\.\.modsReal, inspecao: false \}/.test(app)
+        && /RESOLVE \? <EntradaResolve /.test(app) && /export const RESOLVE = import\.meta\.env\.VITE_APP === 'resolve'/.test(ler('src/lib/app.ts'))
+      const nome = /"titulo": "Time Resolve · Chamados"/.test(ler('modelo.resolve.json'))
+      return !trocaEntrada || !entradaNova || !soChamados || !nome
+    },
+  },
+  {
+    erro: 'Modelo claro (Aurora): ambiente feito deixou de ficar com o botão inteiro verde e o visto branco (corrigido em 14/12, PR 151)',
+    falhou: () => {
+      const css = ler('src/novo/colecn.css')
+      return !/\.au-cficha\.ok \{ background: #087A47; border-color: #087A47; color: #fff/.test(css) || !/\.au-cficha\.ok svg, \.au-cficha\.ok \.nv-mono \{ color: #fff \}/.test(css)
+    },
+  },
+  {
+    erro: 'Modelo claro (Aurora): alguma tela perdeu o botão de voltar — Rascunhos, Mais, Painel, Vistorias, Nova vistoria, ficha do local, folhas e Ajustes (corrigido em 14/12, PR 151)',
+    falhou: () => {
+      const ini = ler('src/novo/InicioNovo.tsx'), pasta = ler('src/novo/PastaNova.tsx'), painel = ler('src/novo/Painel.tsx'), pn = ler('src/novo/PainelNovo.tsx'), aj = ler('src/novo/AjustesNovo.tsx')
+      const voltaInicio = /<div className="au-folha-cab"><button type="button" className="au-icbt toque" aria-label="Voltar ao Início" onClick=\{fechar\}><Ic n="voltar"/
+      const rascunhosEMais = voltaInicio.test(ini) && /<div className="au-folha-cab au-folha-volta"><button type="button" className="au-icbt toque" aria-label="Voltar ao Início" onClick=\{fechar\}><Ic n="voltar"[\s\S]{0,80}<h2>Mais<\/h2>/.test(ini)
+      const topoAu = /aria-label=\{x === 'fechar' \? 'Voltar ao Início' : 'Voltar'\} onClick=\{p\.voltar\}><Ic n="voltar"/.test(pasta)
+      const ficha = /aria-label="Voltar para a lista" onClick=\{fechar\}><Ic n="voltar"/.test(pasta)
+      const folhas = /linha === 1\s*\n?\s*\? <button type="button" className="nv-p-voltar toque"[\s\S]{0,120}Voltar<\/button>/.test(painel)
+      const painelTopo = /aria-label="Voltar ao Início" onClick=\{k\.voltar\}><Ic n="voltar"/.test(pn)
+      const ajustes = /\{linha === 1 && <button type="button" className="au-icbt ajn-volta toque" aria-label="Voltar"/.test(aj)
+      return !(rascunhosEMais && topoAu && ficha && folhas && painelTopo && ajustes)
+    },
+  },
+  {
+    erro: 'Atualizar: voltou a ser fraco — tem de ter animação de tela inteira em cada tema (Claro, Cockpit, Marca) e durar pelo menos 2,4 s (corrigido em 14/12, PR 152)',
+    falhou: () => {
+      const at = ler('src/novo/Atualizar.tsx'), css = ler('src/novo/atualizar-anim.css')
+      const minimo = Number((at.match(/const MINIMO = (\d+)/) ?? [])[1])
+      return !(minimo >= 2400) || !/import '\.\/atualizar-anim\.css'/.test(at)
+        || !/const tema = pele\.startsWith\('ck'\) \? 'ck' : pele\.startsWith\('mc'\) \? 'mc' : 'au'/.test(at)
+        || !/createPortal\(<AnimacaoAtualizar tema=\{tema\}/.test(at) || !['.aa-au ', '.aa-ck ', '.aa-mc '].every((c) => css.includes(c))
+        || !/<BotaoAtualizar /.test(ler('src/novo/InicioNovo.tsx')) || !/<BotaoAtualizar /.test(ler('src/novo/PainelNovo.tsx'))
+    },
+  },
 ]
 // chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
 await import('../src/chamada/trava.mjs')
