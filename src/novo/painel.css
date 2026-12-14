@@ -349,3 +349,5 @@
   .nv-p2-exp-fixo { width: auto; justify-content: flex-start }
 }
 @media (prefers-reduced-motion: reduce) { .nv-ab-marca, .nv-ab-alerta { transition: none; animation: none } }
+/* modelo claro: voltar com texto no alto das folhas do painel (dono 14/12) */
+.nv-p-voltar { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px 0 10px; margin: 0 0 10px; border: 1px solid #E1E6F0; border-radius: 12px; background: #fff; color: #0A1530; font-size: 14px; font-weight: 700 }

@@ -205,7 +205,7 @@ export function FluxoNovo(p: PropsNovo) {
 function TopoAu({ p, titulo, x, ajuda }: { p: { pasta: Pasta; voltar: () => void }; titulo: string; x: 'fechar' | 'voltar'; ajuda?: ChaveAjuda }) {
   return (
     <header className="au-vtopo">
-      <button type="button" className="au-icbt toque" aria-label={x === 'fechar' ? 'Fechar' : 'Voltar'} onClick={p.voltar}><Ic n={x} t={20} w={2} /></button>
+      <button type="button" className="au-icbt toque" aria-label={x === 'fechar' ? 'Voltar ao Início' : 'Voltar'} onClick={p.voltar}><Ic n="voltar" t={20} w={2} /></button>
       <span className="nv-col nv-cresce"><small><i aria-hidden="true" style={{ background: p.pasta.cor }} />{p.pasta.sigla} · {p.pasta.nome}</small><b>{titulo}{ajuda && <Ajuda chave={ajuda} />}</b></span>
     </header>
   )
@@ -342,7 +342,7 @@ function FichaAu({ l, dist, p, fechar }: { l: Local; dist: number | null; p: Pro
           <span className="au-pino"><span><Ic n="casa" t={18} w={2.2} /></span></span>
           <i className="au-alca" />
         </div>
-        <button type="button" className="au-icbt au-ficha-x toque" aria-label="Fechar a ficha" onClick={fechar}><Ic n="fechar" t={18} w={2} /></button>
+        <button type="button" className="au-icbt au-ficha-x toque" aria-label="Voltar para a lista" onClick={fechar}><Ic n="voltar" t={18} w={2} /></button>
         <div className="au-ficha-corpo">
           <p className="au-ficha-tags"><span className="au-tag cinza">{l.tipo}</span><span className={'au-chip ' + tomNota(u?.nota)}>{statusDe(l)}</span></p>
           <h2>{l.nome}<Ajuda chave="ficha-local" /></h2>

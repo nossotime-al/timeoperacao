@@ -316,3 +316,5 @@
 }
 /* o cabeçalho da pasta já vem com margem; dentro do painel ele usa a do painel */
 .au-p .au-vtopo-r, .ck-p .ck-vtopo-r, .mc-p .mc-solto { padding-left: 0; padding-right: 0; max-width: none }
+/* modelo claro com o voltar no topo: o título cabe na mesma linha no celular pequeno (dono 14/12) */
+@media (max-width: 430px) { .au-ptopo h1 { font-size: clamp(24px, 7.2vw, 30px) } }

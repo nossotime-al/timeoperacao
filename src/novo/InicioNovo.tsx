@@ -468,7 +468,7 @@ function FolhaRascunhos({ linha, op, abrir, apagar, fechar }: { linha: Linha; op
   return (
     <>
       <span className="au-alca" aria-hidden="true" />
-      <div className="au-folha-cab"><h2>Rascunhos<Ajuda chave="rascunhos" /></h2><span className="au-chip">{n === 1 ? '1 salvo' : `${n} salvos`}</span></div>
+      <div className="au-folha-cab"><button type="button" className="au-icbt toque" aria-label="Voltar ao Início" onClick={fechar}><Ic n="voltar" t={20} w={2} /></button><h2>Rascunhos<Ajuda chave="rascunhos" /></h2><span className="au-chip">{n === 1 ? '1 salvo' : `${n} salvos`}</span></div>
       <p className="au-nuvem"><Ic n="nuvem" t={22} />Salvos neste celular e na nuvem. Não gastam crédito da IA.</p>
       {n === 0 && <p className="nv-vazio">Nenhum rascunho agora.</p>}
       {op.rascunhos.map((r) => (
@@ -536,6 +536,7 @@ function FolhaMais({ linha, nome, mudar, sair, fechar }: { linha: Linha; nome?: 
   return (
     <>
       <span className="au-alca" aria-hidden="true" />
+      <div className="au-folha-cab au-folha-volta"><button type="button" className="au-icbt toque" aria-label="Voltar ao Início" onClick={fechar}><Ic n="voltar" t={20} w={2} /></button><h2>Mais</h2></div>
       <div className="au-conta"><img src={iconeNt} alt="" width={48} height={48} className="au-logo" /><span className="nv-cresce"><b>{nome || 'Sua conta'}</b><small>Acesso por convite</small></span></div>
       <span className="au-eyebrow">Aparência deste celular<Ajuda chave="aparencia" /></span>
       <div className="au-linhas" role="radiogroup" aria-label="Aparência deste celular">
