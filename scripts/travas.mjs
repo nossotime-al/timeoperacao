@@ -274,6 +274,16 @@ const travas = [
     },
   },
   {
+    erro: 'Esqueci a senha de 6 dígitos: tem de pedir a senha de entrar e nunca aparecer no Entrar como (corrigido em 14/12)',
+    falhou: () => {
+      const ap = ler('src/novo/apagar.ts'), tela = ler('src/novo/ApagarComSenha.tsx')
+      return !/reauthenticateWithCredential\(u, EmailAuthProvider\.credential\(u\.email, senhaLogin\)\)/.test(ap) || !/await trocarPin\(null, pin\)/.test(ap)
+        || !/if \(emEspelho\(\)\) throw new Error\('Na entrada como outra pessoa não dá para trocar/.test(ap)
+        || !/\{!criando && fase !== 'checando' && !emEspelho\(\) && <button/.test(tela) || !/await trocarSenhaEsqueci\(senhaLogin, pin\)/.test(tela)
+        || !/\(!esqueci \|\| Boolean\(senhaLogin\)\)/.test(tela)
+    },
+  },
+  {
     erro: 'Foto do perfil (dono 14/12): a pessoa troca a foto em Ajustes > Seu perfil (Time em Campo) e no menu > Meu perfil (Time Resolve); recortada e reduzida no aparelho (512 px) e mostrada no lugar das iniciais',
     falhou: () => {
       const f = ler('src/lib/fotoPerfil.tsx'), aj = ler('src/novo/AjustesNovo.tsx'), app = ler('src/App.tsx'), st = ler('firebase/storage.rules')
