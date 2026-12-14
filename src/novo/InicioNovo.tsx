@@ -4,7 +4,8 @@ import { Ic, type NomeIcone } from './icones'
 import { LINHAS, tocar, type Linha } from './linha'
 import { curtoDe, type Operacao, type Pasta, type Rascunho } from './operacao'
 import type { Foco } from './Painel'
-import { DEMO } from '../lib/firebase'
+import { DEMO, auth } from '../lib/firebase'
+import { FotoOu } from '../lib/fotoPerfil'
 import { ApagarComSenha } from './ApagarComSenha'
 import { BotaoAtualizar } from './Atualizar'
 import { chaveDoRascunhoDemo, type Alvo } from './apagar'
@@ -391,7 +392,7 @@ function Marca({ op, nome, rasc, atu, pasta, retomar, ver }: { op: Operacao; nom
             <img src={iconeNt} alt="" width={40} height={40} className="mc-logo" />
             <span className="nv-cresce"><b>Time em Campo<Ajuda chave="inicio" /></b><small>Prefeitura de Maceió</small></span>
             {rasc}
-            {iniciais && <span className="mc-av" aria-hidden="true">{iniciais}</span>}
+            {iniciais && <span className="mc-av" aria-hidden="true"><FotoOu uid={auth.currentUser?.uid}>{iniciais}</FotoOu></span>}
           </header>
           {atu}<span className="mc-olho">{hojeExtenso()}</span>
           <h1 className="mc-h1">{saudacao()}{primeiro ? `, ${primeiro}.` : '.'}<br /><span className="mc-fraco">A rede está em</span> <Toque className="mc-ouro" rotulo={`A rede está em ${op.conformidade}% de conformidade. Abrir o painel`} ir={ver.painel}>{op.conformidade}%</Toque><Ajuda chave="conformidade" /></h1>
@@ -519,7 +520,7 @@ function FolhaMais({ linha, nome, mudar, sair, fechar }: { linha: Linha; nome?: 
   if (linha === 3) return (
     <>
       <span className="mc-alca" aria-hidden="true" />
-      <div className="mc-conta"><span className="mc-av grande">{iniciais || <Ic n="perfil" t={22} />}</span><span className="nv-cresce"><b>{nome || 'Sua conta'}</b><small>Acesso por convite</small></span></div>
+      <div className="mc-conta"><span className="mc-av grande"><FotoOu uid={auth.currentUser?.uid}>{iniciais || <Ic n="perfil" t={22} />}</FotoOu></span><span className="nv-cresce"><b>{nome || 'Sua conta'}</b><small>Acesso por convite</small></span></div>
       <b className="mc-mais-t">Aparência deste celular<Ajuda chave="aparencia" /></b>
       <div className="mc-linhas" role="radiogroup" aria-label="Aparência deste celular">
         {LINHAS.map((l) => (

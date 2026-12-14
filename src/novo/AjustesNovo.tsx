@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { DEMO, ORGAO } from '../lib/firebase'
+import { DEMO, ORGAO, auth } from '../lib/firebase'
+import { FotoOu, TrocarFoto } from '../lib/fotoPerfil'
 import { aoMudarInstalacao, ativarAvisos, avisosSuportados, instalado, instalarAgora, passosInstalacao } from '../lib/pwa'
 import { encerrarSuporte, mandarSuporte, ouvirMeuChamado, ouvirMinhasMensagens, type Chamado, type Msg } from '../lib/suporte'
 import { agendar, cancelar, choque, diaFalado, horaCurta, lerAgenda, porNaAgenda, proximas, proximosDias, quandoFalado, restaurar, useAgenda, type Agendada, type Alvo, type TipoVisita } from './agenda'
@@ -115,11 +116,11 @@ export function AjustesNovo({ linha, mudarLinha, usuario, mudarNome, op, sair, v
       {linha === 2 ? <AjCk k={k} /> : linha === 3 ? <AjMc k={k} /> : <AjAu k={k} />}
       {folha?.t === 'agendar' && <FolhaAgendar linha={linha} alvo={folha.a} fechar={() => setFolha({ t: 'agenda' })} aviso={setAviso} />}
       {folha && folha.t !== 'agendar' && (
-        <FolhaN linha={linha} fechar={fechar} rotulo={{ agenda: 'Agenda de revisitas', suporte: 'Suporte', instalar: 'Instalar no celular', nome: 'Seu nome' }[folha.t]}>
+        <FolhaN linha={linha} fechar={fechar} rotulo={{ agenda: 'Agenda de revisitas', suporte: 'Suporte', instalar: 'Instalar no celular', nome: 'Seu perfil' }[folha.t]}>
           {folha.t === 'agenda' ? <ListaAgenda linha={linha} lista={agenda} fechar={fechar} abrir={(a) => { tocar(); setFolha({ t: 'agendar', a }) }} />
             : folha.t === 'suporte' ? <SuporteNovo linha={linha} usuario={usuario} fechar={fechar} />
             : folha.t === 'instalar' ? <Instalar linha={linha} fechar={fechar} />
-            : <EditarNome linha={linha} atual={usuario.nome} fechar={fechar} salvar={(n) => { mudarNome(n); setFolha(null); setAviso('Nome atualizado') }} />}
+            : <>{auth.currentUser && <TrocarFoto uid={auth.currentUser.uid} nome={usuario.nome} aoMudar={setAviso} />}<EditarNome linha={linha} atual={usuario.nome} fechar={fechar} salvar={(n) => { mudarNome(n); setFolha(null); setAviso('Nome atualizado') }} /></>}
         </FolhaN>
       )}
       {aviso}
@@ -207,8 +208,8 @@ function AjAu({ k }: { k: K }) {
         <button type="button" className="au-icbt toque" onClick={k.voltar} aria-label="Voltar ao Início"><Ic n="voltar" /></button>
         <div className="au-ctit"><span>Mais</span><h1>Ajustes<Ajuda chave="trabalho" /></h1></div>
       </header>
-      <button type="button" className="au-glass ajn-au-perfil toque" onClick={() => k.abrir({ t: 'nome' })} aria-label={`Seu nome: ${k.usuario.nome}. Editar`}>
-        <span className="ajn-av" aria-hidden="true"><b>{iniciaisDe(k.usuario.nome) || <Ic n="perfil" t={24} />}</b></span>
+      <button type="button" className="au-glass ajn-au-perfil toque" onClick={() => k.abrir({ t: 'nome' })} aria-label={`Seu perfil: ${k.usuario.nome}. Trocar foto ou nome`}>
+        <span className="ajn-av" aria-hidden="true"><FotoOu uid={auth.currentUser?.uid}><b>{iniciaisDe(k.usuario.nome) || <Ic n="perfil" t={24} />}</b></FotoOu></span>
         <span className="nv-cresce"><b>{k.usuario.nome}</b><small>{k.usuario.email}</small></span>
         <span className="ajn-au-edit"><Ic n="lapis" t={15} />Editar</span>
       </button>
@@ -278,8 +279,8 @@ function AjCk({ k }: { k: K }) {
         <button type="button" className="ck-icbt toque" onClick={k.voltar} aria-label="Voltar ao Início"><Ic n="voltar" /></button>
         <div className="ck-ctit"><p className="ck-hud">Ajustes do app</p><h1>Ajustes<Ajuda chave="trabalho" /></h1></div>
       </header>
-      <button type="button" className="ck-pn glow ajn-ck-id toque" onClick={() => k.abrir({ t: 'nome' })} aria-label={`Seu nome: ${k.usuario.nome}. Editar`}>
-        <span className="ajn-ck-av nv-mono" aria-hidden="true">{iniciaisDe(k.usuario.nome) || '··'}</span>
+      <button type="button" className="ck-pn glow ajn-ck-id toque" onClick={() => k.abrir({ t: 'nome' })} aria-label={`Seu perfil: ${k.usuario.nome}. Trocar foto ou nome`}>
+        <span className="ajn-ck-av nv-mono" aria-hidden="true"><FotoOu uid={auth.currentUser?.uid}>{iniciaisDe(k.usuario.nome) || '··'}</FotoOu></span>
         <span className="nv-cresce">
           <span className="ck-lbl">{k.adm ? 'ADM' : 'Equipe'}</span>
           <b>{k.usuario.nome}</b>
@@ -343,9 +344,9 @@ function AjMc({ k }: { k: K }) {
         <span className={'mc-pill vid ajn-mc-on' + (k.online ? '' : ' fora')}><i aria-hidden="true" />{k.online ? 'Online' : 'Sem internet'}</span>
       </header>
       <div className="ajn-mc-eu">
-        <span className="ajn-mc-av" aria-hidden="true">{iniciaisDe(k.usuario.nome) || <Ic n="perfil" t={26} />}</span>
+        <span className="ajn-mc-av" aria-hidden="true"><FotoOu uid={auth.currentUser?.uid}>{iniciaisDe(k.usuario.nome) || <Ic n="perfil" t={26} />}</FotoOu></span>
         <div className="nv-cresce"><h2>{k.usuario.nome}</h2><p>{k.usuario.email}</p></div>
-        <button type="button" className="ajn-mc-lapis toque" onClick={() => k.abrir({ t: 'nome' })} aria-label="Editar o seu nome"><Ic n="lapis" t={18} /></button>
+        <button type="button" className="ajn-mc-lapis toque" onClick={() => k.abrir({ t: 'nome' })} aria-label="Trocar a sua foto ou o seu nome"><Ic n="lapis" t={18} /></button>
       </div>
       <div className="mc-pills ajn-mc-pills"><span className="mc-pill vid">{nPastas(k)} {nPastas(k) === 1 ? 'pasta' : 'pastas'}</span><span className="mc-pill vid">{k.adm ? 'ADM do Time em Campo' : 'Acesso por convite'}</span></div>
 

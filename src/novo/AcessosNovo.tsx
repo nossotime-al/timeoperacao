@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { DEMO } from '../lib/firebase'
+import { FotoOu } from '../lib/fotoPerfil'
 import { abrirWhatsApp } from '../lib/whatsapp'
 import { CabFolha, FolhaN, useArmado, useAviso, useVoltar } from './AjustesNovo'
 import { Ic, type NomeIcone } from './icones'
@@ -256,7 +257,7 @@ function ListaPessoas({ k }: { k: KA }) {
       {ordem.map((p) => (
         <li key={p.id}>
           <button type="button" className={'acn-pessoa toque' + (p.ativo ? '' : ' off')} onClick={() => k.abrirPessoa(p.id)} aria-label={`${p.nome}, ${NOME_PERFIL[p.perfil]}${p.ativo ? '' : ', desativado'}. Abrir`}>
-            <span className={'acn-av' + (p.perfil === 'adm' ? ' adm' : '')} aria-hidden="true">{iniciaisDe(p.nome)}</span>
+            <span className={'acn-av' + (p.perfil === 'adm' ? ' adm' : '')} aria-hidden="true"><FotoOu uid={p.id}>{iniciaisDe(p.nome)}</FotoOu></span>
             <span className="nv-cresce"><b>{p.nome}{p.id === k.euId && <em>você</em>}</b><small>{resumoAcesso(p.acesso, secs)}</small></span>
             <span className={'acn-tag ' + (!p.ativo ? 'off' : p.perfil)}>{!p.ativo ? 'Desativado' : p.perfil === 'adm' ? 'ADM' : 'Equipe'}</span>
             <Ic n="direita" t={16} />
@@ -430,7 +431,7 @@ function EditarPessoa({ linha, p, eu, armado, armar, mudar, fechar, aviso }: {
   return (
     <div className="acn-pes">
       <div className="ajn-fcab">
-        <span className={'acn-av grande' + (p.perfil === 'adm' ? ' adm' : '')} aria-hidden="true">{iniciaisDe(p.nome)}</span>
+        <span className={'acn-av grande' + (p.perfil === 'adm' ? ' adm' : '')} aria-hidden="true"><FotoOu uid={p.id}>{iniciaisDe(p.nome)}</FotoOu></span>
         <div className="nv-cresce"><small className={mono ? 'nv-mono' : ''}>{sobre}</small><h2>{p.nome}</h2><small className="acn-mail">{p.email}</small></div>
         <button type="button" className="ajn-x toque" aria-label="Fechar" onClick={fechar}><Ic n="fechar" t={18} /></button>
       </div>

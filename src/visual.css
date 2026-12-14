@@ -312,6 +312,7 @@ header img{flex:none}
 .menu-item.ativo{background:#eaf4fb;box-shadow:inset 3px 0 0 var(--orange)}
 .menu-item.sair{background:#fff3f0;color:#a33}
 .menu-quem{margin:.2rem .4rem .4rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-quem-av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:.5rem;background:var(--line);color:var(--navy);font-size:12px;font-weight:800}
 .menu-titulo{margin:.5rem .4rem .1rem;font-weight:700;font-size:.85rem;color:var(--muted)}
 .aparencia-menu.embutido{position:static;box-shadow:none;border:0;padding:0;width:auto}
 nav .so-celular{display:none}

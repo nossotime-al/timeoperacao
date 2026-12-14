@@ -273,6 +273,17 @@ const travas = [
         || /(set|update|remove)\(\s*ref\([^)]*`pins\//.test(pin + ap) || /pins\/\$\{[^}]+\}\/(hash|salt|erros)/.test(pin + ap)
     },
   },
+  {
+    erro: 'Foto do perfil (dono 14/12): a pessoa troca a foto em Ajustes > Seu perfil (Time em Campo) e no menu > Meu perfil (Time Resolve); recortada e reduzida no aparelho (512 px) e mostrada no lugar das iniciais',
+    falhou: () => {
+      const f = ler('src/lib/fotoPerfil.tsx'), aj = ler('src/novo/AjustesNovo.tsx'), app = ler('src/App.tsx'), st = ler('firebase/storage.rules')
+      const bloco = st.slice(st.indexOf('match /perfis/{uid}/{arquivo}'), st.indexOf('\n    }', st.indexOf('match /perfis/{uid}/{arquivo}')))
+      return !/LADO_FOTO = 512/.test(f) || !/toBlob\(ok, 'image\/jpeg'/.test(f) || !/`perfis\/\$\{uid\}\/\$\{Date\.now\(\)\}\.jpg`/.test(f) || !/ref\(db, `fotos\/\$\{uid\}`\)/.test(f)
+        || !/<TrocarFoto uid=\{auth\.currentUser\.uid\}/.test(aj) || usos('src/novo/AjustesNovo.tsx', /<FotoOu uid=\{auth\.currentUser\?\.uid\}>/g) < 3
+        || !/<TrocarFoto uid=\{perfil\.id\}/.test(app) || !/<FotoOu uid=\{perfil\.id\}>/.test(app)
+        || !/allow create, update: if request\.auth != null && request\.auth\.uid == uid\s+&& request\.resource\.size < 1024 \* 1024/.test(bloco)
+    },
+  },
 ]
 // chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
 await import('../src/chamada/trava.mjs')
