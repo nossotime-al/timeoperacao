@@ -108,7 +108,8 @@ const travas = [
   },
   {
     erro: 'Notificação da Vigilância: o PDF no formato oficial está no site publicado (13/12)',
-    falhou: () => !readdirSync('dist/assets').some((f) => /^pdfNotificacao-.+\.js$/.test(f)),
+    // o Time Resolve (VITE_APP=resolve) só tem chamados: não leva a notificação, então lá esta conferência não vale
+    falhou: () => process.env.VITE_APP !== 'resolve' && !readdirSync('dist/assets').some((f) => /^pdfNotificacao-.+\.js$/.test(f)),
   },
   {
     erro: 'Sigla da Saúde (Início e barra da tarefa): a cidade do fim do nome entrava nas iniciais e a Saúde virava SMSM em vez de SMS (corrigido em 13/12)',
