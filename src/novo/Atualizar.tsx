@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import './atualizar-anim.css'
 import { Ic } from './icones'
 import { tocar } from './linha'
 import { haVersaoNova } from '../lib/atualizar'
@@ -16,7 +18,7 @@ import { DEMO } from '../lib/firebase'
 type Estado = 'parado' | 'girando' | 'feito' | 'sem-rede' | 'erro'
 type Props = { pele: string; recarregar: () => Promise<void> }
 
-const MINIMO = 650 // o giro aparece inteiro, mesmo quando a leitura é instantânea
+const MINIMO = 1500 // a animação do tema aparece inteira, mesmo quando a leitura é instantânea
 const espera = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
 const hora = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 
@@ -53,6 +55,9 @@ export function BotaoAtualizar({ pele, recarregar }: Props) {
     }
   }
 
+  // dono 14/12: cada tema tem a sua animação na tela inteira (Claro = onda azul, Cockpit = varredura, Marca = selo dourado)
+  const tema = pele.startsWith('ck') ? 'ck' : pele.startsWith('mc') ? 'mc' : 'au'
+  const animando = estado === 'girando' || estado === 'feito'
   const rotulo = estado === 'girando' ? 'Atualizando' : 'Atualizar os dados da tela'
   return (
     <span className="nv-atu" data-estado={estado}>
@@ -61,8 +66,36 @@ export function BotaoAtualizar({ pele, recarregar }: Props) {
           {estado === 'feito' ? <Ic n="ok" t={20} w={2.4} /> : estado === 'sem-rede' ? <Ic n="semRede" t={20} w={2} /> : <Ic n="atualizar" t={20} w={2} />}
         </span>
       </button>
-      {balao && <span className="nv-atu-balao" aria-hidden="true">{balao}</span>}
+      {balao && estado !== 'feito' && <span className="nv-atu-balao" aria-hidden="true">{balao}</span>}
+      {animando && createPortal(<AnimacaoAtualizar tema={tema} estado={estado} texto={balao} />, document.body)}
       <span className="nv-oculto" role="status" aria-live="polite">{balao}</span>
     </span>
+  )
+}
+
+/** Camada da animação por cima da tela toda (não pega toque). Girando: o efeito do tema. Feito: o aviso do tema. */
+function AnimacaoAtualizar({ tema, estado, texto }: { tema: 'au' | 'ck' | 'mc'; estado: Estado; texto: string }) {
+  const feito = estado === 'feito'
+  const hora = texto.replace('Atualizado às ', '')
+  const visto = <svg viewBox="0 0 24 24" aria-hidden="true"><path className="aa-visto" d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+  return (
+    <div className={`aa aa-${tema} ${feito ? 'aa-feito' : 'aa-lendo'}`} aria-hidden="true">
+      {tema === 'au' && (<>
+        <i className="aa-barra" /><i className="aa-luz" />
+        <div className="aa-aviso" key={feito ? 'f' : 'l'}><b>{feito ? visto : <i className="aa-roda" />}</b><span><strong>{feito ? 'Tudo atualizado' : 'Atualizando'}</strong><small>{feito ? `às ${hora}` : 'buscando dados novos'}</small></span></div>
+      </>)}
+      {tema === 'ck' && (<>
+        <i className="aa-grade" /><i className="aa-scan" /><i className="aa-borda" />
+        <div className="aa-aviso" key={feito ? 'f' : 'l'}><em /><span>{feito ? 'SINCRONIZADO' : 'LENDO DADOS'}</span><small>{feito ? hora : <i className="aa-pontos"><i /><i /><i /></i>}</small></div>
+      </>)}
+      {tema === 'mc' && (<>
+        <i className="aa-brilho" />
+        <div className="aa-selo">
+          <svg viewBox="0 0 100 100"><circle className="aa-trilho" cx="50" cy="50" r="44" /><circle className="aa-anel" cx="50" cy="50" r="44" /></svg>
+          <b>{feito ? visto : null}</b>
+        </div>
+        <div className="aa-aviso" key={feito ? 'f' : 'l'}><strong>{feito ? 'Tudo em dia' : 'Atualizando'}</strong><small>{feito ? `atualizado às ${hora}` : 'buscando os dados mais novos'}</small></div>
+      </>)}
+    </div>
   )
 }

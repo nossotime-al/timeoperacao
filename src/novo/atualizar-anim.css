@@ -1,0 +1,95 @@
+/*
+ * Animação do Atualizar por tema (dono 14/12: "tá muito fraco"). Camada fixa por cima da tela, sem pegar toque.
+ *  Claro (au)   · Onda azul: barra correndo no topo e uma faixa de luz descendo; no fim, aviso com visto desenhado.
+ *  Cockpit (ck) · Varredura: grade e linha de leitura descendo a tela; no fim, borda verde e "SINCRONIZADO".
+ *  Marca (mc)   · Selo dourado: anel dourado enche no centro e brilho diagonal; no fim, selo com visto e "Tudo em dia".
+ */
+.aa { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden }
+.aa i { position: absolute; display: block; font-style: normal }
+.aa .aa-visto { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; animation: aa-traco .45s .12s cubic-bezier(.6,0,.2,1) forwards }
+@keyframes aa-traco { to { stroke-dashoffset: 0 } }
+
+/* ---------- Claro: Onda azul */
+.aa-au .aa-barra { top: 0; left: 0; height: 4px; width: 45%; border-radius: 0 4px 4px 0; background: linear-gradient(90deg, transparent, #3B82F6 30%, #7C6CF2 70%, #22C3EE); box-shadow: 0 0 14px rgba(59,130,246,.7); animation: aa-au-barra 1s cubic-bezier(.5,0,.3,1) infinite }
+@keyframes aa-au-barra { from { transform: translateX(-100%) } to { transform: translateX(240%) } }
+.aa-au { animation: aa-au-veu 1.5s ease both }
+@keyframes aa-au-veu { 0% { background: rgba(40,90,200,0) } 25%, 100% { background: rgba(40,90,200,.06) } }
+.aa-au.aa-feito { animation: aa-au-veu-sai 1.9s ease both }
+@keyframes aa-au-veu-sai { from { background: rgba(40,90,200,.06) } 40% { background: rgba(16,179,106,.06) } to { background: rgba(16,179,106,0) } }
+.aa-au .aa-luz { left: -10%; right: -10%; height: 200px; top: -220px; background: linear-gradient(180deg, transparent, rgba(59,130,246,.10) 55%, rgba(59,130,246,.22) 92%, rgba(124,108,242,.65) 98%, transparent); animation: aa-au-luz 1.3s cubic-bezier(.45,0,.3,1) infinite }
+@keyframes aa-au-luz { to { transform: translateY(calc(100vh + 260px)) } }
+.aa-au.aa-feito .aa-barra { width: 100%; animation: aa-au-cheia .5s ease forwards; background: linear-gradient(90deg, #22C3EE, #3B82F6, #10B36A) }
+@keyframes aa-au-cheia { from { transform: translateX(-100%) } 70% { transform: none; opacity: 1 } to { transform: none; opacity: 0 } }
+.aa-au.aa-feito .aa-luz { display: none }
+.aa-au .aa-aviso { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 14px); display: flex; align-items: center; gap: 11px; padding: 9px 18px 9px 9px; border-radius: 99px;
+  background: rgba(255,255,255,.92); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 18px 40px -14px rgba(12,40,90,.45), 0 0 0 1px rgba(16,60,130,.08);
+  color: #0A1E3C; animation: aa-au-desce .45s cubic-bezier(.2,.9,.25,1.15) both }
+.aa-au.aa-feito .aa-aviso { animation: aa-au-cai 1.9s cubic-bezier(.2,.9,.25,1.15) both }
+@keyframes aa-au-desce { from { opacity: 0; transform: translate(-50%, -70px) scale(.9) } to { opacity: 1; transform: translate(-50%, 0) } }
+.aa-au .aa-roda { position: relative; width: 20px; height: 20px; border-radius: 50%; border: 2.6px solid rgba(255,255,255,.35); border-top-color: #fff; animation: aa-gira .7s linear infinite }
+.aa-au.aa-lendo .aa-aviso b { background: linear-gradient(135deg, #3B82F6, #7C6CF2); animation: none }
+@keyframes aa-gira { to { transform: rotate(360deg) } }
+.aa-au .aa-aviso b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: #10B36A; box-shadow: 0 0 0 0 rgba(16,179,106,.5); animation: aa-au-pulso .9s ease-out .1s }
+.aa-au .aa-aviso b svg { width: 20px; height: 20px }
+.aa-au .aa-aviso span { white-space: nowrap; display: flex; flex-direction: column; line-height: 1.15 }
+.aa-au .aa-aviso strong { font-size: 15px } .aa-au .aa-aviso small { font-size: 12.5px; color: #5B6B85 }
+@keyframes aa-au-cai { 0% { opacity: 1; transform: translate(-50%, 0) scale(.96) } 18% { opacity: 1; transform: translate(-50%, 0) scale(1) } 82% { opacity: 1; transform: translate(-50%, 0) } 100% { opacity: 0; transform: translate(-50%, -24px) } }
+@keyframes aa-au-pulso { to { box-shadow: 0 0 0 14px rgba(16,179,106,0) } }
+
+/* ---------- Cockpit: Varredura */
+.aa-ck .aa-grade { inset: 0; background-image: linear-gradient(rgba(110,200,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(110,200,255,.07) 1px, transparent 1px); background-size: 26px 26px; animation: aa-ck-grade 1.5s ease both }
+@keyframes aa-ck-grade { 0% { opacity: 0 } 25%, 75% { opacity: 1 } 100% { opacity: .4 } }
+.aa-ck .aa-scan { left: 0; right: 0; top: 0; height: 120px; background: linear-gradient(180deg, transparent, rgba(56,189,248,.10) 70%, rgba(56,220,255,.35) 97%, #7DF9FF 99%, transparent);
+  box-shadow: 0 2px 18px 2px rgba(56,220,255,.55); animation: aa-ck-scan 1.3s cubic-bezier(.55,.05,.4,1) infinite }
+@keyframes aa-ck-scan { from { transform: translateY(-130px) } to { transform: translateY(100vh) } }
+.aa-ck .aa-borda { inset: 6px; border-radius: 26px; border: 1.5px solid rgba(56,220,255,.0); animation: aa-ck-borda 1.3s ease-in-out infinite }
+@keyframes aa-ck-borda { 50% { border-color: rgba(56,220,255,.35); box-shadow: inset 0 0 28px rgba(56,220,255,.12) } }
+.aa-ck.aa-feito .aa-scan, .aa-ck.aa-feito .aa-grade { display: none }
+.aa-ck.aa-feito .aa-borda { border-color: rgba(163,255,110,.85); box-shadow: inset 0 0 36px rgba(163,255,110,.22), 0 0 22px rgba(163,255,110,.25); animation: aa-ck-fim 1.9s ease forwards }
+@keyframes aa-ck-fim { 0% { opacity: 0 } 12% { opacity: 1 } 60% { opacity: 1 } 100% { opacity: 0 } }
+.aa-ck .aa-aviso { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 16px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 10px;
+  background: rgba(6,18,40,.92); border: 1px solid rgba(163,255,110,.55); color: #D9FFC4; white-space: nowrap; font: 700 13px/1 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: .14em;
+  box-shadow: 0 0 24px rgba(163,255,110,.25), 0 16px 34px -12px rgba(0,0,0,.6); animation: aa-ck-chip 1.9s steps(1) both, aa-ck-sai 1.9s ease both }
+.aa-ck.aa-lendo .aa-aviso { border-color: rgba(56,220,255,.55); color: #CFF6FF; box-shadow: 0 0 24px rgba(56,220,255,.25), 0 16px 34px -12px rgba(0,0,0,.6); animation: aa-ck-chip 1.5s steps(1) both }
+.aa-ck.aa-lendo .aa-aviso em { background: #38DCFF; box-shadow: 0 0 10px #38DCFF; animation: aa-ck-pisca .5s steps(2) infinite }
+.aa-ck .aa-pontos { display: inline-flex; gap: 4px; position: static } .aa-ck .aa-pontos i { position: static; width: 5px; height: 5px; background: #8FB4E8; animation: aa-ck-pisca .9s steps(2) infinite }
+.aa-ck .aa-pontos i:nth-child(2) { animation-delay: .3s } .aa-ck .aa-pontos i:nth-child(3) { animation-delay: .6s }
+.aa-ck .aa-aviso em { width: 9px; height: 9px; border-radius: 50%; background: #A3FF6E; box-shadow: 0 0 10px #A3FF6E; animation: aa-ck-pisca .5s steps(2) 3 }
+.aa-ck .aa-aviso small { font-size: 12px; letter-spacing: .06em; color: #8FB4E8; padding-left: 10px; border-left: 1px solid rgba(140,170,255,.3) }
+@keyframes aa-ck-chip { 0% { clip-path: inset(0 100% 0 0) } 4% { clip-path: inset(0 70% 0 0) } 8% { clip-path: inset(0 35% 0 0) } 12% { clip-path: inset(0 0 0 0) } }
+@keyframes aa-ck-sai { 80% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes aa-ck-pisca { 50% { opacity: .2 } }
+
+/* ---------- Marca: Selo dourado */
+.aa-mc { background: radial-gradient(circle at 50% 42%, rgba(8,30,52,.0), rgba(8,30,52,.0)); animation: aa-mc-veu 1.5s ease both }
+@keyframes aa-mc-veu { 0% { background-color: rgba(8,26,44,0) } 20%, 100% { background-color: rgba(8,26,44,.62) } }
+.aa-mc.aa-feito { animation: aa-mc-veu-sai 1.9s ease both }
+@keyframes aa-mc-veu-sai { 0%, 65% { background-color: rgba(8,26,44,.62) } 100% { background-color: rgba(8,26,44,0) } }
+.aa-mc .aa-brilho { top: -20%; bottom: -20%; width: 140px; left: -200px; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255,214,120,.0) 20%, rgba(255,214,120,.38) 50%, transparent 80%); animation: aa-mc-brilho 1.2s cubic-bezier(.5,0,.3,1) infinite }
+@keyframes aa-mc-brilho { to { left: calc(100% + 200px) } }
+.aa-mc.aa-feito .aa-brilho { display: none }
+.aa-mc .aa-selo { position: absolute; left: 50%; top: 40%; width: 112px; height: 112px; transform: translate(-50%, -50%); animation: aa-mc-entra .45s cubic-bezier(.2,.9,.25,1.3) both }
+.aa-mc .aa-selo > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg) }
+.aa-mc .aa-trilho { fill: rgba(11,42,69,.92); stroke: rgba(255,200,87,.22); stroke-width: 6 }
+.aa-mc .aa-anel { fill: none; stroke: #FFC857; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 277; stroke-dashoffset: 277; filter: drop-shadow(0 0 6px rgba(255,200,87,.7)); animation: aa-mc-anel 1.4s cubic-bezier(.45,0,.2,1) forwards }
+@keyframes aa-mc-anel { to { stroke-dashoffset: 30 } }
+.aa-mc.aa-feito .aa-anel { animation: aa-mc-fecha .3s ease forwards; stroke-dashoffset: 30 }
+@keyframes aa-mc-fecha { to { stroke-dashoffset: 0 } }
+.aa-mc .aa-selo b { position: absolute; inset: 18px; border-radius: 50%; display: grid; place-items: center; color: #0B2A45 }
+.aa-mc.aa-feito .aa-selo b { background: #FFC857; box-shadow: 0 0 0 0 rgba(255,200,87,.6); animation: aa-mc-ouro .35s .15s cubic-bezier(.2,.9,.25,1.4) both, aa-mc-onda 1s .3s ease-out }
+.aa-mc .aa-selo b svg { width: 44px; height: 44px } .aa-mc .aa-visto { stroke-width: 3 }
+.aa-mc.aa-feito .aa-selo { animation: aa-mc-fim 1.9s ease both }
+@keyframes aa-mc-entra { from { opacity: 0; transform: translate(-50%, -50%) scale(.6) } }
+@keyframes aa-mc-ouro { from { transform: scale(.2); opacity: 0 } }
+@keyframes aa-mc-onda { to { box-shadow: 0 0 0 26px rgba(255,200,87,0) } }
+@keyframes aa-mc-fim { 0%, 75% { opacity: 1; transform: translate(-50%, -50%) } 100% { opacity: 0; transform: translate(-50%, -50%) scale(.9) } }
+.aa-mc .aa-aviso { position: absolute; left: 50%; top: calc(40% + 72px); transform: translateX(-50%); text-align: center; color: #fff; display: flex; flex-direction: column; gap: 3px; white-space: nowrap; padding: 10px 22px 11px; border-radius: 16px; background: rgba(11,42,69,.94); border: 1px solid rgba(255,200,87,.35); box-shadow: 0 18px 40px -14px rgba(0,0,0,.55); animation: aa-mc-entra-txt .4s ease both; text-shadow: 0 2px 12px rgba(0,0,0,.35) }
+.aa-mc .aa-aviso strong { font-size: 22px; letter-spacing: -.01em } .aa-mc .aa-aviso small { font-size: 13px; color: #FFD98A; font-weight: 600 }
+.aa-mc.aa-feito .aa-aviso { animation: aa-mc-texto 1.9s ease both }
+@keyframes aa-mc-entra-txt { from { opacity: 0; transform: translate(-50%, 10px) } }
+@keyframes aa-mc-texto { 0% { opacity: 1; transform: translate(-50%, 0) } 20%, 75% { opacity: 1; transform: translate(-50%, 0) } 100% { opacity: 0 } }
+
+@media (prefers-reduced-motion: reduce) {
+  .aa *, .aa { animation-duration: .01s !important; animation-iteration-count: 1 !important }
+  .aa-lendo .aa-luz, .aa-lendo .aa-scan, .aa-lendo .aa-brilho { display: none }
+}
