@@ -1,6 +1,7 @@
 import { auth, db, DEMO } from '../lib/firebase'
 import { semInternet } from '../lib/offline'
-import { criarPin, formatoPin, temPin } from '../lib/pin'
+import { EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth'
+import { criarPin, formatoPin, temPin, trocarPin } from '../lib/pin'
 import { lerColeta } from './coleta'
 import { emEspelho } from '../lib/espelho'
 
@@ -55,6 +56,29 @@ export async function criarSenha(pin: string) {
   const uid = auth.currentUser?.uid
   if (!uid) throw new Error('Entre de novo no app.')
   await criarPin(db, uid, pin)
+}
+
+/**
+ * "Esqueci a senha de 6 dígitos" (dono 14/12): confirma a senha de entrar e cria outra senha de 6 dígitos.
+ * O servidor só aceita sem a antiga logo depois de uma entrada (até 5 minutos). Nunca no "Entrar como".
+ */
+export async function trocarSenhaEsqueci(senhaLogin: string, pin: string) {
+  if (DEMO) return criarSenha(pin)
+  if (emEspelho()) throw new Error('Na entrada como outra pessoa não dá para trocar a senha da pessoa.')
+  const u = auth.currentUser
+  if (!u?.email) throw new Error('Entre de novo no app.')
+  if (!senhaLogin) throw new Error('Digite a sua senha de entrar.')
+  try { await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, senhaLogin)) }
+  catch (e) {
+    const c = (e as { code?: string }).code
+    if (c === 'auth/invalid-credential' || c === 'auth/wrong-password') throw new Error('Senha de entrar errada.')
+    if (c !== 'auth/multi-factor-auth-required') throw e
+  }
+  await trocarPin(null, pin).catch((x) => {
+    // conta com 2 etapas: a senha de entrar sozinha não renova a entrada; precisa sair e entrar de novo
+    if ((x as { codigo?: string }).codigo === 'entrar-de-novo') throw new Error('Por segurança, saia do app e entre de novo. Depois toque em "Esqueci" em até 5 minutos.')
+    throw x
+  })
 }
 
 let errosDemo = 0

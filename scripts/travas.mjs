@@ -273,6 +273,16 @@ const travas = [
         || /(set|update|remove)\(\s*ref\([^)]*`pins\//.test(pin + ap) || /pins\/\$\{[^}]+\}\/(hash|salt|erros)/.test(pin + ap)
     },
   },
+  {
+    erro: 'Esqueci a senha de 6 dígitos: tem de pedir a senha de entrar e nunca aparecer no Entrar como (corrigido em 14/12)',
+    falhou: () => {
+      const ap = ler('src/novo/apagar.ts'), tela = ler('src/novo/ApagarComSenha.tsx')
+      return !/reauthenticateWithCredential\(u, EmailAuthProvider\.credential\(u\.email, senhaLogin\)\)/.test(ap) || !/await trocarPin\(null, pin\)/.test(ap)
+        || !/if \(emEspelho\(\)\) throw new Error\('Na entrada como outra pessoa não dá para trocar/.test(ap)
+        || !/\{!criando && fase !== 'checando' && !emEspelho\(\) && <button/.test(tela) || !/await trocarSenhaEsqueci\(senhaLogin, pin\)/.test(tela)
+        || !/\(!esqueci \|\| Boolean\(senhaLogin\)\)/.test(tela)
+    },
+  },
 ]
 // chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
 await import('../src/chamada/trava.mjs')

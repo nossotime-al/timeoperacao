@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Ic } from './icones'
 import { tocar, type Linha } from './linha'
 import { useEsc } from './movimento'
-import { apagarVistoria, criarSenha, formatoPin, jaTemSenha, type Alvo } from './apagar'
+import { apagarVistoria, criarSenha, formatoPin, jaTemSenha, trocarSenhaEsqueci, type Alvo } from './apagar'
+import { emEspelho } from '../lib/espelho'
 import './apagar.css'
 
 /*
@@ -32,6 +33,9 @@ export function ApagarComSenha({ linha, alvo, fechar, apagou }: { linha: Linha; 
   const [rep, setRep] = useState('')
   const [erro, setErro] = useState('')
   const [treme, setTreme] = useState(0)
+  // "Esqueci a senha de 6 dígitos" (dono 14/12): a senha de entrar no lugar da antiga
+  const [esqueci, setEsqueci] = useState(false)
+  const [senhaLogin, setSenhaLogin] = useState('')
   const ocupado = fase === 'enviando' || fase === 'feito' || fase === 'checando'
   useEsc(() => { if (fase !== 'enviando') fechar() })
 
@@ -41,8 +45,9 @@ export function ApagarComSenha({ linha, alvo, fechar, apagou }: { linha: Linha; 
     return () => { vivo = false }
   }, [])
 
-  const criando = fase === 'criar' || (fase === 'enviando' && rep !== '')
-  const pronto = formatoPin(pin) && (!criando || formatoPin(rep))
+  const criando = fase === 'criar' || (fase === 'enviando' && rep !== '' && !esqueci)
+  const novaSenha = criando || esqueci
+  const pronto = formatoPin(pin) && (!novaSenha || formatoPin(rep)) && (!esqueci || Boolean(senhaLogin))
 
   async function confirmar() {
     if (!pronto || fase === 'enviando' || fase === 'feito') return
@@ -53,6 +58,10 @@ export function ApagarComSenha({ linha, alvo, fechar, apagou }: { linha: Linha; 
       if (eraCriar) {
         if (pin !== rep) throw new Error('As duas senhas não são iguais. Digite de novo.')
         await criarSenha(pin)
+      } else if (esqueci) {
+        if (pin !== rep) throw new Error('As duas senhas não são iguais. Digite de novo.')
+        await trocarSenhaEsqueci(senhaLogin, pin)
+        setEsqueci(false); setSenhaLogin('')
       }
       await apagarVistoria(alvo, pin)
       setFase('feito')
@@ -87,15 +96,21 @@ export function ApagarComSenha({ linha, alvo, fechar, apagou }: { linha: Linha; 
               ? 'Sai deste aparelho e da nuvem. Fica 30 dias na lixeira, e o ADM pode restaurar.'
               : 'Só o ADM apaga uma vistoria publicada. Ela fica 30 dias na lixeira e pode ser restaurada.'}</p>
             <div className={'ap-senha' + (treme ? ' treme' : '')} key={treme}>
-              <span className="ap-rot"><Ic n="cadeado" t={16} w={2} />{criando ? 'Crie sua senha de 6 dígitos' : 'Sua senha de 6 dígitos'}</span>
+              {esqueci && <>
+                <span className="ap-rot">Digite a sua senha de entrar no app</span>
+                <input className="ap-login" type="password" autoComplete="current-password" value={senhaLogin} onChange={(e) => { setSenhaLogin(e.target.value); if (erro) setErro('') }} disabled={ocupado} aria-label="Senha de entrar" />
+              </>}
+              <span className="ap-rot"><Ic n="cadeado" t={16} w={2} />{criando ? 'Crie sua senha de 6 dígitos' : esqueci ? 'Nova senha de 6 dígitos' : 'Sua senha de 6 dígitos'}</span>
               {fase === 'checando'
                 ? <span className="ap-desenho ap-esq" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <i key={i} />)}</span>
                 : <Caixas valor={pin} mudar={(v) => { setPin(v); if (erro) setErro('') }} desligado={ocupado} foco rotulo={criando ? 'Nova senha de 6 dígitos' : 'Senha de 6 dígitos'} />}
-              {criando && <>
+              {novaSenha && <>
                 <span className="ap-rot">Digite de novo para confirmar</span>
                 <Caixas valor={rep} mudar={(v) => { setRep(v); if (erro) setErro('') }} desligado={ocupado} rotulo="Repita a senha de 6 dígitos" />
                 <small className="ap-dica">É diferente da senha de entrar. Vale no Time em Campo, no Nosso Time e no Time ADM.</small>
               </>}
+              {!criando && fase !== 'checando' && !emEspelho() && <button type="button" className="ap-esqueci toque" disabled={ocupado}
+                onClick={() => { setEsqueci(!esqueci); setErro(''); setPin(''); setRep('') }}>{esqueci ? 'Lembrei a senha de 6 dígitos' : 'Esqueci a senha de 6 dígitos'}</button>}
             </div>
             <p className="ap-erro" role="alert" aria-live="assertive">{erro && <><Ic n="alerta" t={16} w={2} />{erro}</>}</p>
             <div className="ap-botoes">
