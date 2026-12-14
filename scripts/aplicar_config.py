@@ -37,6 +37,9 @@ m.update(name=NOME, short_name=C["nome_curto"], theme_color=C["cor"],
 editar("index.html", [(r'<meta name="theme-color" content="[^"]*">', f'<meta name="theme-color" content="{C["cor"]}">'),
                       (r'<meta name="apple-mobile-web-app-title" content="[^"]*">', f'<meta name="apple-mobile-web-app-title" content="{C["nome_curto"]}">'),
                       (r"<title>[^<]*</title>", f"<title>{NOME}</title>")])
+# Time Resolve: o index.html abre o app de chamados (src/main.tsx), não o Time em Campo novo (src/novo/main.tsx)
+if os.environ.get("VITE_APP") == "resolve":
+    editar("index.html", [(r'src="/src/novo/main\.tsx"', 'src="/src/main.tsx"')])
 editar("public/sw.js", [(r"d\.title \|\| '[^']*'", f"d.title || '{NOME}'")])
 
 pk = json.loads((RAIZ / "package.json").read_text(encoding="utf-8"))
