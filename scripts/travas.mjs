@@ -265,6 +265,14 @@ const travas = [
         || !/<BotaoAtualizar /.test(ler('src/novo/InicioNovo.tsx')) || !/<BotaoAtualizar /.test(ler('src/novo/PainelNovo.tsx'))
     },
   },
+  {
+    erro: 'Senha de 6 dígitos: o app voltou a gravar ou ler o resumo em pins/{uid} — tem de pedir ao servidor (função senhaSeis) (corrigido em 14/12)',
+    falhou: () => {
+      const pin = ler('src/lib/pin.ts'), ap = ler('src/novo/apagar.ts')
+      return !/cloudfunctions\.net\/senhaSeis'/.test(pin) || !/acao: 'criar'/.test(pin) || !/acao: 'conferir'/.test(pin)
+        || /(set|update|remove)\(\s*ref\([^)]*`pins\//.test(pin + ap) || /pins\/\$\{[^}]+\}\/(hash|salt|erros)/.test(pin + ap)
+    },
+  },
 ]
 // chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
 await import('../src/chamada/trava.mjs')
