@@ -44,6 +44,7 @@ import { compactar, problemasDaRede, ranking, resumir } from './lib/analise'
 import { DRIVE_LIGADO, carregarArquivosRelatorio, enviarAoDrive, enviarFoto, arquivosNoDrive, enviandoAgora, jaNoDrive, salvarArquivosRelatorio, type ArquivosRelatorio } from './lib/drive'
 import { gerarPdf, type ResultadoPdf } from './lib/pdf'
 import { CFG } from './config'
+import { FotoOu, TrocarFoto } from './lib/fotoPerfil'
 import { RESOLVE, NOME_APP, APP_COMPLETO } from './lib/app'
 import { GuiaIphone, precisaGuiaIphone } from './GuiaIphone'
 import { AvisoVersao, BotaoAtualizar, definirNumeros } from './Atualizar'
@@ -723,14 +724,14 @@ export default function App() {
         {menuAberto && (
           <div className="menu-fundo" onClick={() => setMenuAberto(false)}>
             <div className="menu-painel" role="menu" onClick={(e) => e.stopPropagation()}>
-              {!DEMO && sessao && perfil && <p className="menu-quem">👤 {perfil.name || perfil.email}</p>}
+              {!DEMO && sessao && perfil && <p className="menu-quem"><span className="menu-quem-av" aria-hidden="true"><FotoOu uid={perfil.id}>{(perfil.name || perfil.email || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase()}</FotoOu></span>{perfil.name || perfil.email}</p>}
               {!DEMO && sessao && <button className="menu-item sair menu-sair-topo" disabled={ocupado} onClick={() => { setMenuAberto(false); void sair() }}>Sair da conta</button>}
               {!DEMO && sessao && perfil?.approved && precisaGuiaIphone() && <button className="menu-item" onClick={() => { setMenuAberto(false); setGuiaIos(true) }}>🔔 Ativar alertas</button>}
               {!DEMO && sessao && perfil?.approved && alertas === 'default' && <button className="menu-item" onClick={() => { setMenuAberto(false); void ativarAvisos().then(() => setAlertas('granted')).catch((e: Error) => { setErro(e.message); setAlertas(Notification.permission) }) }}>🔔 Ativar alertas</button>}
               {focoAtivo && <button className="menu-item" onClick={() => { setMenuAberto(false); sairDaTarefa() }}>Voltar para a tela inicial</button>}
               {(DEMO || sessao) && <Instalar item />}
               {!DEMO && sessao && <button className="menu-item" onClick={() => { setMenuAberto(false); setSuporteAberto(true) }}>💬 Suporte</button>}
-              {!DEMO && sessao && perfil && <button className="menu-item" onClick={() => { setMenuAberto(false); setEditandoNome(true) }}>✏️ Editar meu nome</button>}
+              {!DEMO && sessao && perfil && <button className="menu-item" onClick={() => { setMenuAberto(false); setEditandoNome(true) }}>Meu perfil: foto e nome</button>}
               <details className="menu-aparencia">
                 <summary className="menu-item">Estilo do app</summary>
                 <AparenciaLista aoEscolher={() => setMenuAberto(false)} />
@@ -945,6 +946,8 @@ export default function App() {
           {editandoNome && perfil && (
             <div className="modal-fundo no-print" role="dialog" aria-modal="true" onClick={() => setEditandoNome(false)}>
               <div className="modal" onClick={(e) => e.stopPropagation()}>
+                {/* dono 14/12: a pessoa coloca a própria foto no perfil (recortada e reduzida no aparelho) */}
+                <TrocarFoto uid={perfil.id} nome={perfil.name} aoMudar={setAviso} />
                 <PedirNome inicial={perfil.name || ''} cancelar={() => setEditandoNome(false)}
                   aoSalvar={(n) => { setPerfil({ ...perfil, name: n }); setEditandoNome(false); setAviso('Nome atualizado.') }} />
               </div>
