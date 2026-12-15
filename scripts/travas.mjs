@@ -319,6 +319,16 @@ const travas = [
     erro: 'Relatório de chamados no estilo Noite: números e tabelas brancos no fundo branco (a folha agora é sempre clara) (corrigido em 14/12)',
     falhou: () => { const c = ler('src/visual.css'); const r = (c.match(/\.rel-overlay \.rel-folha \{([^}]*)\}/) ?? [])[1] ?? ''; return !/--card:#fff/.test(r) || !/--ink:#0f172a/.test(r) || !/--muted:#475569/.test(r) || !/color:#0f172a/.test(r) },
   },
+  {
+    erro: 'Salvar PDF do relatório de chamados (Time Resolve): no iPhone a impressão não gerava arquivo e a pessoa acabava mandando texto pelo WhatsApp; agora gera o arquivo PDF (src/lib/pdfDaFolha.ts) (corrigido em 14/12)',
+    falhou: () => {
+      const r = ler('src/RelatorioGeral.tsx'), pf = ler('src/lib/pdfDaFolha.ts')
+      return !/onClick=\{\(\) => void pdf\(\)\}[^>]*>Salvar PDF<\/button>/.test(r)
+        || !/await entregarArquivo\(await pdfDaFolha\(folha\.current, d\.titulo\), nomeDoPdf\(d\.titulo\), 'application\/pdf'\)/.test(r)
+        || !/<article className="rel-folha" ref=\{folha\}>/.test(r) || (r.match(/\bprint\(\)/g) ?? []).length !== 1
+        || !/import\('html2canvas-pro'\)/.test(pf) || !/doc\.embedJpg/.test(pf) || !/svgParaPng/.test(pf)
+    },
+  },
 ]
 // chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
 await import('../src/chamada/trava.mjs')
