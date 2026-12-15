@@ -78,13 +78,14 @@ function FolhaRelatorio({ gerar, fechar, semPeriodo }: { gerar: (desde: number) 
       </div>
       {!semPeriodo && <div className="filtros rel-periodo">{PERIODOS.map((x) => <button key={x.p} className={'pilula' + (x.p === p ? ' on' : '')} onClick={() => setP(x.p)}>{x.t}</button>)}</div>}
       <article className="rel-folha">
-        <header className="rel-capa">
+        {/* capa em div (não em header): a impressão do app esconde todo header, e a capa sumia do PDF. Trava: scripts/travas.mjs */}
+        <div className="rel-capa">
           <div className="rel-marcas"><img src={logoNT} alt="Nosso Time" className="rel-nt" />{cli.logo && <img src={cli.logo} alt="Logo" className="rel-cli" />}</div>
           <p className="rel-org">{[marcaGuardada() && `Nosso Time ${marcaGuardada()}`, cli.org].filter(Boolean).join(' · ') || 'Nosso Time'}</p>
           <h1>{d.titulo}</h1>
           {d.sub && <p className="rel-sub">{d.sub}</p>}
           <p className="rel-meta">{nomePeriodo(p)} · gerado em {quando(Date.now())}{quemGerou ? ` · ${quemGerou}` : ''}</p>
-        </header>
+        </div>
         {d.resumo && <p className="rel-resumo">{d.resumo}</p>}
         {d.numeros.length > 0 && <div className="rel-numeros">{d.numeros.map((n) => <div key={n.rotulo} className={n.cor ?? ''}><b>{n.valor}</b><span>{n.rotulo}</span></div>)}</div>}
         {d.grafico && totalG > 0 && (

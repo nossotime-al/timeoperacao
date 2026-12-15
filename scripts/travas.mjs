@@ -8,6 +8,7 @@ process.removeAllListeners('warning') // o aviso de "recurso experimental" do No
 for (const ev of ['uncaughtException', 'unhandledRejection']) process.on(ev, (e) => { console.error(`TRAVA: não deu para conferir (${e && e.message}): a publicação não acontece.`); process.exit(1) })
 import { tendenciaDe } from '../src/novo/tendencia.ts'
 import { distanciaM, pontosDaUnidade, referenciaDoLocal } from '../src/lib/referencia.ts'
+import { conferirEntrega } from './trava-entrega.mjs'
 import { assinaturaValida, cnpjValido, falado, formatarCnpj, juntar, partesDe, situacaoNotif, textoNotificacao } from '../src/novo/notificacaoRegras.ts'
 
 const html = readFileSync('dist/index.html', 'utf8')
@@ -294,11 +295,35 @@ const travas = [
         || !/allow create, update: if request\.auth != null && request\.auth\.uid == uid\s+&& request\.resource\.size < 1024 \* 1024/.test(bloco)
     },
   },
+  // Revisão de 14/12 (dono: "revise todos os pedidos de salvar ou gerar relatórios... corrija e já crie uma trava")
+  {
+    erro: 'Salvar PDF/arquivo: todo botão passa por src/lib/entregarArquivo.ts (no iPhone o PDF demorado não abria o Compartilhar e o download não fazia nada) (corrigido em 14/12)',
+    falhou: () => {
+      const proibidos = []
+      const varrer = (d) => { for (const f of readdirSync(d, { withFileTypes: true })) { const c = `${d}/${f.name}`; if (f.isDirectory()) varrer(c); else if (/\.(ts|tsx)$/.test(f.name) && c !== 'src/lib/entregarArquivo.ts') { const t = ler(c); if (/\.download\s*=/.test(t) || /navigator\.share\(|nav\.share\(/.test(t)) proibidos.push(c) } } }
+      varrer('src')
+      if (proibidos.length) console.error('   baixam ou compartilham por conta própria:', proibidos.join(', '))
+      return proibidos.length > 0 || usos('src/novo/Relatorio.tsx', /entregarArquivo\(/g) < 1 || usos('src/novo/Notificacao.tsx', /entregarArquivo\(/g) < 1
+        || usos('src/novo/Painel.tsx', /entregarArquivo\(/g) < 1 || usos('src/App.tsx', /entregarArquivo\(/g) < 2 || usos('src/novo/agenda.ts', /entregarArquivo\(/g) < 1
+    },
+  },
+  {
+    erro: 'Salvar PDF no iPhone: se o Compartilhar for recusado, aparece o cartão "Seu arquivo está pronto" com botão (testado com um celular de mentira) (corrigido em 14/12)',
+    falhou: async () => { const e = await conferirEntrega(ler('src/lib/entregarArquivo.ts')); e.forEach((x) => console.error('   ' + x)); return e.length > 0 },
+  },
+  {
+    erro: 'Relatório de chamados (Time Resolve): a capa (logo, título, data) sumia do PDF porque era um <header>, que a impressão esconde (corrigido em 14/12)',
+    falhou: () => { const f = ler('src/RelatorioGeral.tsx'); return /<header\b/.test(f) || !/<div className="rel-capa">/.test(f) || !/header\s*,|\{header\b|header\{display:none/.test(ler('src/estilo.css') + 'header{display:none') },
+  },
+  {
+    erro: 'Relatório de chamados no estilo Noite: números e tabelas brancos no fundo branco (a folha agora é sempre clara) (corrigido em 14/12)',
+    falhou: () => { const c = ler('src/visual.css'); const r = (c.match(/\.rel-overlay \.rel-folha \{([^}]*)\}/) ?? [])[1] ?? ''; return !/--card:#fff/.test(r) || !/--ink:#0f172a/.test(r) || !/--muted:#475569/.test(r) || !/color:#0f172a/.test(r) },
+  },
 ]
 // chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
 await import('../src/chamada/trava.mjs')
 let ruim = 0
 for (const t of travas) {
-  if (t.falhou()) { ruim++; console.error(`TRAVA: o erro voltou — ${t.erro}`) } else console.log(`ok — ${t.erro}`)
+  if (await t.falhou()) { ruim++; console.error(`TRAVA: o erro voltou — ${t.erro}`) } else console.log(`ok — ${t.erro}`)
 }
 process.exit(ruim ? 1 : 0)

@@ -7,6 +7,7 @@ import { tocar, type Linha } from './linha'
 import { nomeDoLocal } from './locais'
 import { blocoDe, codigoDe, dataHora, dataHoraSeg, numeroDo, parecer, resumoTexto, veredito, type Usuario } from './relatorio'
 import { Ajuda } from './AjudaNova'
+import { entregarArquivo } from '../lib/entregarArquivo'
 
 /*
  * Etapa 4 do rascunho (dono 11/12): o relatório da visita.
@@ -69,12 +70,7 @@ export function useRelatorio(k: K, usuario: Usuario) {
       if (urlFeita.current) URL.revokeObjectURL(urlFeita.current)
       urlFeita.current = URL.createObjectURL(blob)
       setEstado({ t: 'feito', paginas: r.paginas, fotos: r.fotos, codigo, em, url: urlFeita.current, nome: r.nome, fora: r.anexosFora })
-      const arq = new File([blob], r.nome, { type: 'application/pdf' })
-      try {
-        if (navigator.canShare?.({ files: [arq] })) { await navigator.share({ files: [arq], title: r.nome }); return }
-      } catch (e) { if ((e as Error)?.name === 'AbortError') return }
-      const a = document.createElement('a'); a.href = urlFeita.current; a.download = r.nome; a.rel = 'noopener'
-      document.body.appendChild(a); a.click(); a.remove()
+      await entregarArquivo(blob, r.nome)
     } catch (e) {
       setEstado({ t: 'erro', msg: 'Não deu para montar o PDF neste aparelho. Tente de novo.' })
       console.error(e)

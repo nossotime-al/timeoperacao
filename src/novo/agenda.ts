@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { entregarArquivo } from '../lib/entregarArquivo'
 
 /*
  * Agenda de revisitas (etapa 6). Nasce do "Agendar" de um local regular no Início (linha 3) e aparece nos Ajustes.
@@ -94,12 +95,5 @@ export function ics(a: Agendada): string {
 export async function porNaAgenda(a: Agendada): Promise<'compartilhado' | 'baixado'> {
   const nome = `vistoria-${a.quando.slice(0, 10)}.ics`
   const arq = new File([ics(a)], nome, { type: 'text/calendar' })
-  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
-  if (nav.canShare?.({ files: [arq] }) && nav.share) {
-    try { await nav.share({ files: [arq], title: `Vistoria · ${a.local}` }); return 'compartilhado' } catch (e) { if ((e as Error).name === 'AbortError') return 'compartilhado' }
-  }
-  const url = URL.createObjectURL(arq)
-  const el = document.createElement('a'); el.href = url; el.download = nome; document.body.appendChild(el); el.click(); el.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 4000)
-  return 'baixado'
+  return (await entregarArquivo(arq, nome, 'text/calendar')) === 'baixado' ? 'baixado' : 'compartilhado'
 }

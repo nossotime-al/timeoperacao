@@ -60,6 +60,7 @@ import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/mar
 import { ColetarAssinatura } from './Assinatura'
 import { Roteiro } from './Roteiro'
 import { avaliarComIA, enderecoAudio, guardarAudioNaNuvem, type NotaIA } from './lib/iaVistoria'
+import { entregarArquivo } from './lib/entregarArquivo'
 
 type Tela = 'mesa' | 'inicio' | 'unidades' | 'painel' | 'roteiro' | 'vistoria' | 'relatorios' | 'acessos' | 'escolas' | 'chamados'
 
@@ -353,13 +354,7 @@ export default function App() {
 
   /** Entrega o PDF: abre o "compartilhar" do celular (Drive, WhatsApp, e-mail) ou baixa o arquivo. */
   async function entregarPdf(p: ResultadoPdf) {
-    const blob = new Blob([p.bytes as BlobPart], { type: 'application/pdf' })
-    const arq = new File([blob], p.nome, { type: 'application/pdf' })
-    try {
-      if (navigator.canShare?.({ files: [arq] })) { await navigator.share({ files: [arq], title: p.nome }); return }
-    } catch { /* cancelado ou sem permissão: baixa */ }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = p.nome; a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
+    await entregarArquivo(new Blob([p.bytes as BlobPart], { type: 'application/pdf' }), p.nome)
   }
   function baixarPdf(v: Vistoria) {
     void executar(async () => {
@@ -814,9 +809,7 @@ export default function App() {
     const cel = (t: string) => '"' + (/^[\s\u0000-\u001f]*[=+@-]/.test(t) ? "'" + t : t).replaceAll('"', '""') + '"'
     const linhas = [['Unidade', 'Região', 'Data', 'Classificação da unidade', 'Ambiente', 'Situação', 'Problema descrito'],
       ...acoes.map(({ u, v, r }) => [u.name, u.district, v.inspected_on, resumir(v).nivel.nome, r.name, r.situacao ?? '', descricaoDoAmbiente(v, r)])]
-    const url = URL.createObjectURL(new Blob(['﻿', linhas.map((l) => l.map(cel).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }))
-    const a = document.createElement('a'); a.href = url; a.download = 'ambientes-com-problema.csv'; a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    void entregarArquivo(new Blob(['﻿', linhas.map((l) => l.map(cel).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }), 'ambientes-com-problema.csv', undefined, { baixar: true })
   }
 
   /* ---------------------------------------------------------------- telas */
