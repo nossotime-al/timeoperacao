@@ -20,6 +20,7 @@ const DEMO_VISTORIADOR = DEMO && typeof location !== 'undefined' && new URLSearc
 /** id da visita no banco: lida do sistema, ou feita aqui e já gravada */
 const vidDe = (v: Visto) => (v.origem === 'aparelho' ? v.coleta.nuvem?.vid : v.id)
 import { Ajuda } from './AjudaNova'
+import { entregarArquivo } from '../lib/entregarArquivo'
 
 /*
  * Etapa 5 do rascunho (dono 11/12): Painel = ranking, histórico e o consolidado (boletim) de cada pasta.
@@ -255,13 +256,7 @@ function Faltam({ b, pasta }: { b: Panorama; pasta: Pasta | null }) {
 type Baixa = { t: 'pronto' } | { t: 'gerando'; passo: string } | { t: 'feito'; paginas: number; codigo: string; em: string } | { t: 'erro' }
 /** Entrega o PDF: compartilhar no celular (WhatsApp, Drive, e-mail) ou baixar no computador. */
 async function entregar(bytes: Uint8Array, nome: string) {
-  const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' })
-  const arq = new File([blob], nome, { type: 'application/pdf' })
-  try { if (navigator.canShare?.({ files: [arq] })) { await navigator.share({ files: [arq], title: nome }); return } } catch (e) { if ((e as Error)?.name === 'AbortError') return }
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a'); a.href = url; a.download = nome; a.rel = 'noopener'
-  document.body.appendChild(a); a.click(); a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 60000)
+  await entregarArquivo(new Blob([bytes as BlobPart], { type: 'application/pdf' }), nome)
 }
 function Acoes({ estado, baixar, copiar, whats, rotulo }: { estado: Baixa; baixar: () => void; copiar: () => void; whats: () => void; rotulo: string }) {
   return (

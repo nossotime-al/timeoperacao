@@ -10,6 +10,7 @@ import { clsDa } from './PastaNova'
 import { traco, type Ponto } from './Relatorio'
 import { roteiroDe } from './roteiros'
 import { cnpjValido, diaDe, falado, formatarCnpj, fuso, horaDe, juntar, partesDe, situacaoNotif, so, textoNotificacao } from './notificacaoRegras'
+import { entregarArquivo } from '../lib/entregarArquivo'
 
 export { cnpjValido, falado, formatarCnpj, partesDe, situacaoNotif, textoNotificacao }
 const agora = () => new Date().toISOString()
@@ -287,13 +288,8 @@ export function FolhaNotificacao({ k, linha, fechar }: { k: K; linha: Linha; fec
       c.notificar((x) => (x ? { ...x, baixados: [...(x.baixados ?? []), { por: k.usuario?.nome ?? c.vistoriador, em: agora() }].slice(-30) } : x))
       lembrar(c.d.orgao, n.campos)
       const blob = new Blob([r.bytes as BlobPart], { type: 'application/pdf' })
-      const arq = new File([blob], r.nome, { type: 'application/pdf' })
       setGerando('')
-      try { if (navigator.canShare?.({ files: [arq] })) { await navigator.share({ files: [arq], title: r.nome }); return } } catch (e) { if ((e as Error)?.name === 'AbortError') return }
-      const u = URL.createObjectURL(blob)
-      const a = document.createElement('a'); a.href = u; a.download = r.nome; a.rel = 'noopener'
-      document.body.appendChild(a); a.click(); a.remove()
-      setTimeout(() => URL.revokeObjectURL(u), 60_000)
+      if (await entregarArquivo(blob, r.nome) !== 'baixado') return
       k.aviso(`PDF pronto · ${r.paginas} ${r.paginas === 1 ? 'página' : 'páginas'}`)
     } catch (e) { console.error(e); setGerando(''); k.aviso('Não deu para montar o PDF neste aparelho. Tente de novo.') }
   }

@@ -426,6 +426,12 @@ nav .so-celular{display:none}
 .rel-numeros div { -webkit-print-color-adjust:exact; print-color-adjust:exact; background:#fff }
 .rel-folha footer { display:flex; align-items:center; gap:8px } .rel-folha footer img { height:14px }
 .rel-folha .rel-cab { display:none }
+/* A folha do relatório é sempre clara, em qualquer estilo do app (no Noite os números ficavam brancos no fundo branco).
+   As cores do estilo vêm destas variáveis; aqui dentro elas voltam ao claro. Trava: scripts/travas.mjs */
+.rel-overlay .rel-folha { --bg:#fff; --card:#fff; --card2:#fff; --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --border:#e2e8f0; --navy:#103656; --blue:#0f3d91; --in:#fff; --ph:#f1f5f9; --fundo:#fff; color:#0f172a; background:#fff }
+.rel-overlay .rel-folha .rel-capa { display:block; border-bottom:0 }
+.rel-overlay .rel-folha .rel-capa .rel-org { color:#f5c451 !important } .rel-overlay .rel-folha .rel-capa .rel-meta { color:#c3d3e6 !important } .rel-overlay .rel-folha .rel-capa .rel-sub { color:#d6e2f0 !important } /* .rel-capa do relatório antigo de vistoria (estilo.css) deixava a capa em linha */
+.rel-overlay .rel-folha :is(td, th, b, strong, span, p, h2, h3, small, div):not(.rel-capa, .rel-capa *, thead th) { color:inherit }
 /* Tudo clicável + toque de dedo e caneta */
 .clicavel { cursor:pointer; -webkit-user-select:none; user-select:none } tr.clicavel:hover td, li.clicavel:hover { background:color-mix(in srgb, #4FB3F2 8%, transparent) }
 button, a, [role="button"], .clicavel, summary { touch-action:manipulation; -webkit-tap-highlight-color:transparent }
