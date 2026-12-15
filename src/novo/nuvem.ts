@@ -1,11 +1,12 @@
-import { get, ref, serverTimestamp, set, update } from 'firebase/database'
+import { equalTo, get, orderByChild, query, ref, serverTimestamp, set, update } from 'firebase/database'
 import { getDownloadURL, ref as refArq, uploadBytes } from 'firebase/storage'
 import { chavePendencia, midiaDemo } from '../lib/armazenamento'
 import { auth, db, DEMO, limpo, storage } from '../lib/firebase'
-import { ehFalhaDeRede, semInternet } from '../lib/offline'
+import { comTempo, ehFalhaDeRede, semInternet } from '../lib/offline'
 import { hoje, type Ambiente, type Fala, type Midia, type Situacao, type Vistoria } from '../lib/modelo'
 import type { AmbienteC, ColetaDados, NotaIA } from './coleta'
 import type { Local } from './locais'
+import { anteriorDe, type Anterior } from './comparar'
 
 /*
  * A coleta nova no banco, do mesmo jeito que o app de hoje grava (lib/armazenamento.salvarVistoria):
@@ -53,6 +54,7 @@ export function paraVistoria(d: ColetaDados, local: Local, vid: string, uid: str
       conferencia: d.conferencia, ficha: d.ficha, apoios: d.apoios, montagem: d.montagem, cargo: d.assinatura?.cargo,
       docs: d.ambientes.flatMap((a) => a.arquivos.filter((x) => x.doc).map((x) => ({ id: x.id, nome: x.nome, room: a.id, url: x.url }))),
       extracoes: d.extracoes,
+      anterior: d.anterior ?? undefined,
       notificacao: d.notificacao ? {
         ...d.notificacao,
         anexos: d.notificacao.anexos.map((x) => limpo({ id: x.id, nome: x.nome, tipo: x.tipo, em: x.em, url: x.url, lat: x.lat, lng: x.lng, doc: x.doc })),
@@ -172,4 +174,18 @@ export async function enviarDocumento(d: ColetaDados, bytes: Uint8Array, nome: s
     for (const a of d.ambientes) for (const x of a.arquivos) if (x.url && !x.doc) fotos[x.id] = x.url
     await set(no(d.orgao, 'relatorios', vid), limpo({ inspection_id: vid, pasta_url: '', pdf_url, pdf_id: r.fullPath, fotos })).catch(() => undefined)
   } catch { /* fica no aparelho; o documento pode ser baixado de novo */ }
+}
+
+/**
+ * Sugestão 30: a última visita concluída do mesmo local, para comparar item por item.
+ * Lê só as inspeções desse local (índice unit_id). Sem internet ou com erro, volta undefined e tenta de novo na próxima vez que abrir;
+ * null quer dizer que o local não tem visita anterior.
+ */
+export async function anteriorDoBanco(orgao: string, unitId: number, modo: string, vidAtual: string | undefined, iniciada: string): Promise<Anterior | null | undefined> {
+  if (!Number.isFinite(unitId)) return null
+  try {
+    const s = await comTempo(get(query(ref(db, `orgaos/${orgao}/inspecoes`), orderByChild('unit_id'), equalTo(unitId))), 12000)
+    const v = (s.val() ?? {}) as Record<string, Vistoria>
+    return anteriorDe(Object.entries(v).map(([id, x]) => ({ ...x, id: x?.id || id })), unitId, modo, vidAtual, iniciada)
+  } catch { return undefined }
 }

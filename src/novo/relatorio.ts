@@ -4,6 +4,7 @@ import { contar, fichaDo, type ColetaDados, type Pergunta } from './coleta'
 import { modoDe } from './locais'
 import { roteiroDe } from './roteiros'
 import type { Pasta } from './operacao'
+import { comparar, diaBR, fraseComparacao, type Comparacao } from './comparar'
 
 /*
  * Etapa 4 do rascunho (dono 11/12): o relatório da visita, no padrão do Time em Campo de hoje (lib/pdf.ts).
@@ -51,6 +52,11 @@ export function blocoDe(blocos: string): [string, string] {
 }
 
 /** O parecer em poucas frases, para a tela, o PDF e o WhatsApp. Só diz o que a nota de cada item já disse. */
+/** Sugestão 30: a comparação com a visita anterior guardada na visita (a conferência entra pelas respostas dadas). */
+export function comparacaoDe(d: ColetaDados): Comparacao | null {
+  return d.anterior ? comparar(d, Object.keys(d.conferencia ?? {}).map((id) => ({ id, t: id })), d.anterior) : null
+}
+
 export function parecer(d: ColetaDados, v: Veredito, blocos: string): string {
   const [um, varios] = blocoDe(blocos)
   if (!v.avaliados) return `Nenhum ${um} recebeu nota nesta visita.`
@@ -60,6 +66,8 @@ export function parecer(d: ColetaDados, v: Veredito, blocos: string): string {
   if (regulares.length) partes.push(`Precisa de manutenção: ${regulares.join(', ')}.`)
   if (v.naoConferencia) partes.push(`Na conferência, ${umDe(v.naoConferencia, 'item ficou', 'itens ficaram')} em desacordo.`)
   if (!v.criticos.length && !regulares.length && !v.naoConferencia) partes.push('Nenhum problema apontado.')
+  const cmp = comparacaoDe(d)
+  if (cmp) partes.push(`Em relação à visita de ${diaBR(cmp.anterior.dia)}, o índice foi de ${cmp.pontosAntes} para ${cmp.pontosAgora}${cmp.piorou ? `, com ${cmp.piorou} ${cmp.piorou === 1 ? um + ' pior' : varios + ' piores'}` : ''}.`)
   return partes.join(' ')
 }
 
@@ -77,6 +85,8 @@ export async function codigoDe(d: ColetaDados, numero: string): Promise<string> 
     numero, local: d.localId, modo: d.modo, concluida: d.concluida ?? '',
     notas: d.ambientes.map((a) => [a.nome, a.ia?.situacao ?? '', a.ia?.descricao ?? '', a.arquivos.map((x) => x.id)]),
     conferencia: d.conferencia, ficha: d.ficha, assinatura: d.assinatura ? [d.assinatura.nome, d.assinatura.cargo, d.assinatura.em] : null,
+    // sugestão 30: a visita comparada entra no código só quando existe (os códigos dos documentos de antes não mudam)
+    ...(d.anterior ? { anterior: d.anterior.vid } : {}),
   })
   try {
     const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(base)))
@@ -127,6 +137,8 @@ export function resumoTexto(d: ColetaDados, p: Pasta, localNome: string, v: Vere
   const medida = ficha?.campos.find((c) => c.id === 'medida')
   if (medida && d.ficha.medida) linhas.push('', `${medida.rotulo}: ${d.ficha.medida}`)
   if (d.apoios.length) linhas.push('', `Apoio pedido: ${d.apoios.map((a) => a.para).join(', ')}`)
+  const cmp = comparacaoDe(d)
+  if (cmp) linhas.push('', fraseComparacao(cmp))
   return linhas.join('\n')
 }
 

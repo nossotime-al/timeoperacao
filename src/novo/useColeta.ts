@@ -11,7 +11,8 @@ import {
 import { itensDoModo, type Local, type ModoId } from './locais'
 import type { Pasta } from './operacao'
 import type { AssinaturaResp, Extracao } from './relatorio'
-import { aplicarNotas, enviarArquivo, gravarNaNuvem, notaDaIA, type EstadoNuvem } from './nuvem'
+import { anteriorDoBanco, aplicarNotas, enviarArquivo, gravarNaNuvem, notaDaIA, type EstadoNuvem } from './nuvem'
+import { anteriorValida, type Anterior } from './comparar'
 import { cancelarPedido, destinosDe, enviarPedido, ouvirPedido, pessoasDe, type Destino } from './pedidos'
 
 /*
@@ -53,6 +54,15 @@ function nova(pasta: Pasta, local: Local, modo: ModoId): ColetaDados {
   }
 }
 
+/** Só na prévia (?demo): uma visita anterior de exemplo, sempre igual para o mesmo local, para a comparação aparecer. */
+function anteriorDeExemplo(d: ColetaDados): Anterior | null {
+  const sits = ['Regular', 'Bom', 'Péssimo', 'Bom', 'Regular', 'Regular', 'Bom'] as const
+  const itens = d.ambientes.slice(0, 6).map((a, i) => ({ nome: a.nome, situacao: sits[(i + d.localId.length) % sits.length] }))
+  if (!itens.length) return null
+  const dia = new Date(Date.parse(d.iniciada) - 56 * 86400000).toISOString().slice(0, 10)
+  return { vid: 'exemplo-' + d.localId, dia, por: 'Vistoriador(a) de exemplo', modo: d.modo, itens, conferencia: {} }
+}
+
 type Entrada = { pasta: Pasta; local: Local; modo: ModoId; chegada?: DadosChegada | null; vistoriador?: string }
 
 export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoriador(a)' }: Entrada) {
@@ -79,6 +89,22 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
     const t = setTimeout(() => setSalvoAqui(gravarColeta(chave, d) ? 'salvo' : 'sem-espaco'), 350)
     return () => clearTimeout(t)
   }, [d, chave])
+
+  // ---------------------------------------------------------------- sugestão 30: a visita anterior do local
+  // Pega uma vez, enquanto a visita está aberta, e guarda junto dela: o relatório e o PDF saem sempre com a mesma comparação.
+  // Visita já concluída não busca mais (o documento dela já saiu). Sem internet, tenta de novo quando a coleta abrir outra vez.
+  useEffect(() => {
+    if (d.concluida || d.anterior !== undefined || local.avulso) return
+    let vivo = true
+    const fim = (a: Anterior | null | undefined) => {
+      if (!vivo || a === undefined) return
+      setD((x) => (x.concluida || x.anterior !== undefined ? x : { ...x, anterior: a ? anteriorValida(a) : null }))
+    }
+    if (DEMO) fim(anteriorDeExemplo(d))
+    else void anteriorDoBanco(d.orgao, Number(local.unidade?.id), d.modo, d.nuvem?.vid, d.iniciada).then(fim)
+    return () => { vivo = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d.concluida, d.anterior, local.avulso])
 
   // ---------------------------------------------------------------- no banco (fora da prévia)
   // Um instante depois da última mudança, a visita vai para o banco da secretaria, como o app de hoje grava.

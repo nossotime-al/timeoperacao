@@ -9,6 +9,7 @@ for (const ev of ['uncaughtException', 'unhandledRejection']) process.on(ev, (e)
 import { tendenciaDe } from '../src/novo/tendencia.ts'
 import { distanciaM, pontosDaUnidade, referenciaDoLocal } from '../src/lib/referencia.ts'
 import { conferirEntrega } from './trava-entrega.mjs'
+import { anteriorDe, anteriorValida, comparar, emOrdem, fraseComparacao } from '../src/novo/comparar.ts'
 import { assinaturaValida, cnpjValido, falado, formatarCnpj, juntar, partesDe, situacaoNotif, textoNotificacao } from '../src/novo/notificacaoRegras.ts'
 
 const html = readFileSync('dist/index.html', 'utf8')
@@ -327,6 +328,46 @@ const travas = [
         || !/await entregarArquivo\(await pdfDaFolha\(folha\.current, d\.titulo\), nomeDoPdf\(d\.titulo\), 'application\/pdf'\)/.test(r)
         || !/<article className="rel-folha" ref=\{folha\}>/.test(r) || (r.match(/\bprint\(\)/g) ?? []).length !== 1
         || !/import\('html2canvas-pro'\)/.test(pf) || !/doc\.embedJpg/.test(pf) || !/svgParaPng/.test(pf)
+    },
+  },
+  {
+    erro: 'Comparação com a visita anterior (sugestão 30): as contas de melhorou, piorou, igual e novo, a ordem (o que piorou primeiro), o índice e o nome com ou sem acento (feito em 15/12)',
+    falhou: () => {
+      const ant = { vid: 'v1', dia: '2026-10-14', por: 'A', modo: 'vistoria', conferencia: { p1: 'Não', p2: 'Sim' },
+        itens: [{ nome: 'Sala 1', situacao: 'Péssimo' }, { nome: 'Cozinha', situacao: 'Regular' }, { nome: 'Pátio', situacao: 'Bom' }, { nome: 'Banheiro', situacao: 'Bom' }] }
+      const amb = (nome, situacao) => ({ nome, ia: { situacao, descricao: '' } })
+      const d = { ambientes: [amb('sala 1 ', 'Bom'), amb('Cozinha', 'Péssimo'), amb('PATIO', 'Bom'), amb('Biblioteca', 'Regular'), { nome: 'Sem nota' }], conferencia: { p1: 'Sim', p2: 'Não' } }
+      const c = comparar(d, [{ id: 'p1', t: '1' }, { id: 'p2', t: '2' }], ant)
+      const o = emOrdem(c).map((x) => x.mudanca).join(',')
+      return c.melhorou !== 1 || c.piorou !== 1 || c.igual !== 1 || c.novos !== 1 || c.saiu.length !== 1 || c.saiu[0].nome !== 'Banheiro'
+        || o !== 'piorou,melhorou,novo,igual' || c.pontosAntes !== 38 || c.pontosAgora !== 38
+        || c.conferencia.find((x) => x.id === 'p1').mudanca !== 'melhorou' || c.conferencia.find((x) => x.id === 'p2').mudanca !== 'piorou'
+        || !/14\/10\/2026/.test(fraseComparacao(c)) || !/Cozinha/.test(fraseComparacao(c))
+    },
+  },
+  {
+    erro: 'Comparação com a visita anterior (sugestão 30): escolhe a última visita concluída do mesmo local, antes desta, do mesmo tipo quando houver; nunca um rascunho, outra escola ou a própria visita (feito em 15/12)',
+    falhou: () => {
+      const v = (id, unit_id, dia, status, modo, sit = 'Bom') => ({ id, unit_id, inspected_on: dia, status, inspector: id, rooms: [{ id: 'r', name: 'Sala', situacao: sit }], ...(modo ? { coleta: { modo } } : {}) })
+      const lista = [v('velha', 7, '2026-08-01', 'completed', 'vistoria'), v('certa', 7, '2026-11-20', 'completed', null), v('obra', 7, '2026-12-01', 'completed', 'fiscalizacao'),
+        v('rascunho', 7, '2026-12-10', 'draft', 'vistoria'), v('outra', 8, '2026-12-12', 'completed', 'vistoria'), v('depois', 7, '2026-12-20', 'completed', 'vistoria'), v('atual', 7, '2026-12-15', 'completed', 'vistoria')]
+      const a = anteriorDe(lista, 7, 'vistoria', 'atual', '2026-12-15T09:00:00-03:00')
+      const b = anteriorDe(lista, 7, 'auditoria', 'atual', '2026-12-15T09:00:00-03:00')
+      return a?.vid !== 'certa' || b?.vid !== 'obra' || anteriorDe(lista, 9, 'vistoria', 'x', '2026-12-15') !== null
+        || anteriorValida({ vid: 'x', dia: 'ontem', itens: [] }) !== null || anteriorValida(a)?.vid !== 'certa'
+    },
+  },
+  {
+    erro: 'Comparação com a visita anterior (sugestão 30, desenho B): o cartão "Antes e agora" nas três notas, a anterior buscada e guardada na visita, a seção no PDF, a linha no WhatsApp, o código do documento e o índice unit_id nas regras (feito em 15/12)',
+    falhou: () => {
+      const rel = ler('src/novo/RelNova.tsx'), col = ler('src/novo/useColeta.ts'), nuv = ler('src/novo/nuvem.ts'), pdf = ler('src/novo/pdfNovo.ts'), r = ler('src/novo/relatorio.ts'), cmp = ler('src/novo/Comparacao.tsx')
+      const regras = JSON.parse(ler('firebase/database.rules.json') || '{}')
+      return usos('src/novo/RelNova.tsx', /<ComparacaoNota k=\{k\} \/>/g) !== 3 || usos('src/novo/RelNova.tsx', /data-cv=\{chaveItem\(a\.nome\)\}/g) !== 3
+        || !/return <CartaoB c=\{c\} \/>/.test(cmp) || !/anteriorDoBanco\(d\.orgao, Number\(local\.unidade\?\.id\)/.test(col) || !/x\.concluida \|\| x\.anterior !== undefined \? x/.test(col)
+        || !/anterior: d\.anterior \?\? undefined/.test(nuv) || !/orderByChild\('unit_id'\), equalTo\(unitId\)/.test(nuv)
+        || !/titulo_\('Comparação com a visita anterior'\)/.test(pdf) || !/\.\.\.\(d\.anterior \? \{ anterior: d\.anterior\.vid \} : \{\}\)/.test(r)
+        || !/if \(cmp\) linhas\.push\('', fraseComparacao\(cmp\)\)/.test(r) || !/import '\.\/comparacao\.css'/.test(ler('src/novo/main.tsx')) || !rel
+        || JSON.stringify(regras?.rules?.orgaos?.$orgao?.inspecoes?.['.indexOn']) !== '["unit_id"]'
     },
   },
 ]

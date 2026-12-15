@@ -1,4 +1,5 @@
 import { CATEGORIAS_PROBLEMA, type Situacao } from '../lib/modelo'
+import type { Anterior } from './comparar'
 import type { ModoId } from './locais'
 import { roteiroDe, type CampoFicha } from './roteiros'
 export type { CampoFicha } from './roteiros'
@@ -83,6 +84,8 @@ export type ColetaDados = {
   nuvem?: { vid: string; estado: 'rascunho' | 'concluida'; em: string }
   /** Vigilância Sanitária: a notificação do formulário oficial, feita na visita (Notificacao.tsx) */
   notificacao?: Notificacao
+  /** Sugestão 30: a última visita concluída do local, guardada uma vez (null = procurou e não há). */
+  anterior?: Anterior | null
 }
 
 // ---------------------------------------------------------------- notificação da Vigilância Sanitária (formulário oficial)

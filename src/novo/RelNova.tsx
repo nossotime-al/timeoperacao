@@ -12,6 +12,8 @@ import { dataHora, veredito, type Usuario, type Veredito } from './relatorio'
 import { roteiroDe } from './roteiros'
 import { Alvo, Toque } from './Clicavel'
 import { Ajuda } from './AjudaNova'
+import { ComparacaoNota } from './Comparacao'
+import { chaveItem } from './comparar'
 
 /*
  * Nota da IA e relatório da visita nas três propostas aprovadas (11/12):
@@ -115,9 +117,10 @@ function NotaAu({ k, voltar, seguir }: Nav) {
         <Barra v={v} cls="rn-barra" />
         <Contas v={v} cls="rn-contas" />
       </section>
+      <ComparacaoNota k={k} />
       <ul className="rn-lista au-n-lista">
         {ambs.map((a, i) => a.ia && (
-          <li key={a.id} tabIndex={-1} className={SIT[a.ia.situacao]} style={{ animationDelay: `${i * 60}ms` }}>
+          <li key={a.id} tabIndex={-1} data-cv={chaveItem(a.nome)} className={SIT[a.ia.situacao]} style={{ animationDelay: `${i * 60}ms` }}>
             <div className="rn-cab"><b>{a.nome}</b><span className="rn-sit">{a.ia.situacao}</span></div>
             <p>{a.ia.descricao}</p>
             <small>{meta(a)}</small>
@@ -156,10 +159,11 @@ function NotaCk({ k, voltar, seguir }: Nav) {
         <div className="ck-n-escala nv-mono" aria-hidden="true"><span>0 tudo bom</span><span>50</span><span>100</span></div>
       </section>
       <dl className="ck-n-contas">{contas.map(([t, n, c]) => <div key={t} className={c + (n > 0 ? ' nv-clica' : '')}>{n > 0 && <Alvo rotulo={`${n} ${t.toLowerCase()}. Ver na lista`} ir={() => irAo(c)} />}<dt className="nv-mono">{t}</dt><dd className="nv-mono">{n}</dd></div>)}</dl>
+      <ComparacaoNota k={k} />
       <p className="ck-n-rot nv-mono">Por {m.blocos.split(' ')[0].toLowerCase()}</p>
       <ol className="rn-lista ck-n-lista">
         {ambs.map((a, i) => a.ia && (
-          <li key={a.id} tabIndex={-1} className={SIT[a.ia.situacao]} style={{ animationDelay: `${i * 50}ms` }}>
+          <li key={a.id} tabIndex={-1} data-cv={chaveItem(a.nome)} className={SIT[a.ia.situacao]} style={{ animationDelay: `${i * 50}ms` }}>
             <span className="ck-n-num nv-mono">{i + 1}</span>
             <div>
               <div className="rn-cab"><b>{a.nome}</b><span className="rn-sit nv-mono">{a.ia.situacao}</span></div>
@@ -207,9 +211,10 @@ function NotaMc({ k, voltar, seguir }: Nav) {
         <Anel pontos={v.pontos} cls="mc-n-anel" />
       </section>
       <Contas v={v} cls="rn-contas mc-n-contas" />
+      <ComparacaoNota k={k} />
       <ul className="rn-lista mc-n-lista">
         {ambs.map((a, i) => a.ia && (
-          <li key={a.id} tabIndex={-1} className={SIT[a.ia.situacao]} style={{ animationDelay: `${i * 60}ms` }}>
+          <li key={a.id} tabIndex={-1} data-cv={chaveItem(a.nome)} className={SIT[a.ia.situacao]} style={{ animationDelay: `${i * 60}ms` }}>
             <div className="rn-cab"><i className="rn-ponto" aria-hidden="true" /><b>{a.nome}</b><span className="rn-sit">{a.ia.situacao}</span></div>
             <p>{a.ia.descricao}</p>
             <small>{meta(a)}</small>

@@ -1,0 +1,63 @@
+/* Sugestão 30: comparação com a visita anterior, na nota da IA das três linhas (cores pelas variáveis do notarel.css). */
+.au-n .cv, .au-n .cv-pil { --up: #067647; --up-bg: #E8F7EF; --dn: #B42318; --dn-bg: #FEF0F0; --nv: #3D6BFF; --nv-bg: #EEF2FF; --cv-sh: 0 1px 2px rgba(10,21,48,.04), 0 14px 34px -16px rgba(10,21,48,.18) }
+.ck-n .cv, .ck-n .cv-pil { --up: #34d399; --up-bg: rgba(52,211,153,.12); --dn: #fb7185; --dn-bg: rgba(251,113,133,.13); --nv: #8fb8ff; --nv-bg: rgba(143,184,255,.12); --cv-sh: none }
+.mc-n .cv, .mc-n .cv-pil { --up: #0B7A4B; --up-bg: #E3F5EC; --dn: #B4232A; --dn-bg: #FDECEC; --nv: #103656; --nv-bg: #E8EEF5; --cv-sh: 0 18px 36px -24px rgba(11,39,66,.45) }
+.cv-mel { --m: var(--up); --m-bg: var(--up-bg) }
+.cv-pio { --m: var(--dn); --m-bg: var(--dn-bg) }
+.cv-nov { --m: var(--nv); --m-bg: var(--nv-bg) }
+.cv-igu { --m: var(--mut); --m-bg: var(--pill) }
+.cv-traco { display: block; width: 9px; height: 2px; border-radius: 2px; background: currentColor }
+
+.cv { margin-top: 14px; padding: 16px; border-radius: 22px; background: var(--surf); color: var(--ink); box-shadow: var(--cv-sh); animation: rn-entra .45s var(--suave) both; animation-delay: 80ms }
+.ck-n .cv { border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(143,184,255,.07), rgba(143,184,255,.015)) }
+.mc-n .cv { border-radius: 26px }
+
+.cv-contas { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px }
+.cv-contas li .nv-tbt { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 999px; background: var(--m-bg); color: var(--m); font-size: 13.5px; font-weight: 700; transition: transform .2s var(--mola) }
+.cv-contas li .nv-tbt:active { transform: scale(.95) }
+.ck-n .cv-contas li .nv-tbt { font-family: var(--nv-mono, ui-monospace, monospace); font-size: 12.5px; letter-spacing: .02em; border-radius: 8px }
+
+/* visita anterior (detalhe que abre ao tocar) */
+.cv-ant { margin-top: 12px; padding: 14px; border-radius: 16px; background: var(--pill); animation: rn-entra .3s var(--suave) both }
+.cv-ant dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px }
+.cv-ant dt { font-size: 11.5px; font-weight: 600; color: var(--mut) }
+.cv-ant dd { margin: 2px 0 0; font-size: 15px; font-weight: 700 }
+.cv-ant dd span { font-size: 12px; color: var(--mut); font-weight: 500 }
+.cv-ant p { margin-top: 10px; font-size: 13px; line-height: 1.4; color: var(--mut) }
+.cv-ant .cv-ant-letra { font-size: 12px; opacity: .8 }
+@media (min-width: 620px) { .cv-ant dl { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
+
+.rn-lista > li.cv-pisca { animation: cv-pisca 1.1s var(--suave) }
+@keyframes cv-pisca { 0%, 100% { outline: 2px solid transparent; outline-offset: 2px } 25% { outline: 2px solid var(--acc); outline-offset: 4px } }
+
+/* ---- B · Antes e agora ---- */
+.cv-b-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.cv-b-cab small { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--mut) }
+.cv-b-dia { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: var(--acc) }
+.cv-b-ind { margin-top: 10px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+.cv-b-n { font-size: 44px; font-weight: 700; letter-spacing: -.03em; line-height: 1 }
+.cv-b-n.antes { color: var(--mut); opacity: .55; font-size: 30px }
+.cv-b-fio { position: relative; width: 44px; height: 2px; border-radius: 2px; background: var(--line) }
+.cv-b-fio i { position: absolute; inset: 0; border-radius: inherit; background: var(--m); transform-origin: left; animation: cv-fio .7s var(--suave) both .2s }
+.cv-b-fio::after { content: ''; position: absolute; right: -2px; top: -4px; border: 5px solid transparent; border-left-color: var(--m); border-right: 0 }
+@keyframes cv-fio { from { transform: scaleX(0) } }
+.cv-b-delta { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; padding: 6px 11px; border-radius: 999px; background: var(--m-bg); color: var(--m); font-size: 13px; font-weight: 700 }
+.cv-b-lista { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line) }
+.cv-b-lista > li { border-bottom: 1px solid var(--line2) }
+.cv-b-it { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 2px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; border-radius: 10px; transition: background .2s }
+.cv-b-it:active { background: var(--pill) }
+.cv-b-it:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px }
+.cv-b-sinal { flex: none; width: 28px; height: 28px; border-radius: 10px; display: grid; place-items: center; background: var(--m-bg); color: var(--m) }
+.cv-b-nome { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 650; line-height: 1.3 }
+.cv-b-par { flex: none; display: inline-flex; align-items: center; gap: 5px; color: var(--mut) }
+.cv-b-par em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--nv) }
+.cv-b-conf li { display: flex; align-items: center; gap: 10px; padding: 10px 2px; font-size: 13.5px }
+.cv-b-conf li .cv-b-nome { font-weight: 550 }
+.cv-b-conf b { color: var(--m) }
+.cv-b-mais { margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--pill); color: var(--mut); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer }
+.cv-b-mais[aria-expanded="true"] svg { transform: rotate(180deg) }
+.cv-b-iguais { border-top: 0 }
+.cv-pil { display: inline-block; padding: 3px 8px; border-radius: 999px; background: var(--s-bg); color: var(--s-tx); font-size: 11.5px; font-weight: 700; white-space: nowrap }
+.cv-pil.ap { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--s) 45%, transparent); opacity: .8 }
+
+@media (prefers-reduced-motion: reduce) { .cv, .cv-ant, .cv-b-fio i, .rn-lista > li.cv-pisca { animation: none } }
