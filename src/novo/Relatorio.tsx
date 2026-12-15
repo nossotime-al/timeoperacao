@@ -5,7 +5,8 @@ import { fichaDo } from './coleta'
 import { Ic } from './icones'
 import { tocar, type Linha } from './linha'
 import { nomeDoLocal } from './locais'
-import { blocoDe, codigoDe, dataHora, dataHoraSeg, numeroDo, parecer, resumoTexto, veredito, type Usuario } from './relatorio'
+import { diaBR } from './comparar'
+import { blocoDe, codigoDe, comparacaoDe, dataHora, dataHoraSeg, numeroDo, parecer, resumoTexto, veredito, type Usuario } from './relatorio'
 import { Ajuda } from './AjudaNova'
 import { entregarArquivo } from '../lib/entregarArquivo'
 
@@ -37,10 +38,12 @@ export function useRelatorio(k: K, usuario: Usuario) {
 
   const docs = d.ambientes.reduce((s, a) => s + a.arquivos.filter((x) => x.doc).length, 0)
   const fc = fichaDo(d.modo)
+  const cmp = comparacaoDe(d)
   const sumario: { t: string; s: string }[] = [
     { t: 'Identificação', s: `${nomeLocal}${d.chegada ? ', com a chegada pelo GPS' : ''}` },
     { t: 'Classificação', s: `${v.nome}, índice ${v.pontos} de 100${v.criticos.length ? ', com alerta crítico' : ''}` },
     { t: `Situação de cada ${umBloco}`, s: `${v.avaliados} ${v.avaliados === 1 ? umBloco : blocos} com a nota da IA` },
+    ...(cmp ? [{ t: 'Comparação com a visita anterior', s: `${diaBR(cmp.anterior.dia)}: ${cmp.piorou} pior${cmp.piorou === 1 ? 'ou' : 'aram'}, ${cmp.melhorou} melhor${cmp.melhorou === 1 ? 'ou' : 'aram'}, índice ${cmp.pontosAntes} → ${cmp.pontosAgora}` }] : []),
     ...(c.perguntas.length ? [{ t: 'Conferência', s: `${c.respondidas} de ${c.perguntas.length} respondidas${v.naoConferencia ? `, ${v.naoConferencia} em desacordo` : ''}` }] : []),
     ...(fc && Object.keys(d.ficha).length ? [{ t: fc.titulo, s: 'Campos preenchidos na visita' }] : []),
     ...(d.notificacao ? [{ t: 'Notificação', s: `${d.notificacao.numero ? 'Nº ' + d.notificacao.numero + ', p' : 'P'}razo de ${d.notificacao.prazo || '?'} dias; documento próprio no formato oficial` }] : []),

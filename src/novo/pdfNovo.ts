@@ -10,6 +10,7 @@ import { PARCEIRAS, contar, fichaDo, type Arquivo, type ColetaDados, type Pergun
 import { modoDe, nomeDoLocal, type Local } from './locais'
 import type { Pasta } from './operacao'
 import { roteiroDe } from './roteiros'
+import { comparar, diaBR, emOrdem, fraseComparacao } from './comparar'
 import { blocoDe, dataHora, parecer, rotuloCodigo, textoMarca, type Usuario, type Veredito } from './relatorio'
 
 /*
@@ -283,6 +284,54 @@ export async function gerarDocumento(e: Entrada): Promise<Documento> {
     relL.forEach((l) => { pag.drawText(l, { x: M + c1 + c2 + 6, y: yy + 2, size: 7.5, font: f, color: CINZA }); yy -= 10 })
     provL.forEach((l) => { pag.drawText(l, { x: M + c1 + c2 + 6, y: yy + 2, size: 7.5, font: fb, color: LARANJA }); yy -= 10 })
     y -= h
+  }
+
+  /* ---- sugestão 30: comparação com a visita anterior do mesmo local (a que ficou guardada na visita) ---- */
+  if (d.anterior) {
+    const cmp = comparar(d, e.perguntas, d.anterior)
+    titulo_('Comparação com a visita anterior')
+    texto(fraseComparacao(cmp), { tam: 9.5 })
+    texto(`Índice: ${cmp.pontosAntes} na visita de ${diaBR(cmp.anterior.dia)} (${cmp.anterior.por}) e ${cmp.pontosAgora} nesta. 0 é tudo bom.`, { tam: 8.5, cor: CINZA })
+    y -= 4
+    const k1 = 160, k2 = 92, k3 = 92
+    const MUD: Record<string, { t: string; cor: RGB }> = {
+      melhorou: { t: 'Melhorou', cor: COR_SIT.Bom.ponto }, piorou: { t: 'Piorou', cor: COR_SIT['Péssimo'].ponto },
+      igual: { t: 'Igual', cor: CINZA }, novo: { t: 'Novo nesta visita', cor: NAVY },
+    }
+    const cab = () => {
+      espaco(22)
+      pag.drawRectangle({ x: M, y: y - 18, width: LARG, height: 18, color: NAVY })
+      ;([[umBloco.charAt(0).toUpperCase() + umBloco.slice(1), 0], [diaBR(cmp.anterior.dia), k1], ['Nesta visita', k1 + k2], ['Mudou', k1 + k2 + k3]] as [string, number][]).forEach(([t, dx]) =>
+        pag.drawText(limpar(fb, t), { x: M + 6 + dx, y: y - 13, size: 8.5, font: fb, color: BRANCO }))
+      y -= 18
+    }
+    const celSit = (sit: string | undefined, x: number, w: number, h: number) => {
+      const cs = sit ? COR_SIT[sit] : null
+      if (!cs) { pag.drawText(limpar(f, sit ? sit : 'não avaliado'), { x: x + 8, y: y - 15, size: 8.5, font: f, color: CINZA }); return }
+      pag.drawRectangle({ x, y: y - h, width: w, height: h, color: cs.fundo })
+      pag.drawCircle({ x: x + 11, y: y - 12, size: 4, color: cs.ponto })
+      pag.drawText(limpar(fb, sit!), { x: x + 19, y: y - 15, size: 9, font: fb, color: cs.texto })
+    }
+    espaco(18 + 32) // o cabeçalho da tabela não fica sozinho no fim da página
+    cab()
+    const linhas = [...emOrdem(cmp).map((x) => ({ nome: x.nome, antes: x.antes as string | undefined, agora: x.agora as string | undefined, m: MUD[x.mudanca] })),
+      ...cmp.saiu.map((x) => ({ nome: x.nome, antes: x.situacao as string | undefined, agora: 'não visto', m: { t: 'Não visto agora', cor: CINZA } }))]
+    for (const l of linhas) {
+      const nomeL = quebrar(l.nome, fb, 9, k1 - 12)
+      const h = nomeL.length * 12 + 10
+      if (y - h < M + 24) { novaPagina(); cab() }
+      pag.drawRectangle({ x: M, y: y - h, width: LARG, height: h, borderColor: LINHA, borderWidth: 0.6 })
+      nomeL.forEach((t, i) => pag.drawText(t, { x: M + 6, y: y - 15 - i * 12, size: 9, font: fb, color: NAVY }))
+      celSit(l.antes, M + k1, k2, h)
+      celSit(l.agora, M + k1 + k2, k3, h)
+      pag.drawText(limpar(fb, l.m.t), { x: M + k1 + k2 + k3 + 6, y: y - 15, size: 9, font: fb, color: l.m.cor })
+      y -= h
+    }
+    const confMud = cmp.conferencia.filter((x) => x.mudanca === 'melhorou' || x.mudanca === 'piorou')
+    if (confMud.length) {
+      y -= 4
+      texto('Conferência que mudou: ' + confMud.map((x) => `${x.t} (era ${x.antes}, agora ${x.agora})`).join('; ') + '.', { tam: 8.5, cor: CINZA })
+    }
   }
 
   /* ---- conferência do roteiro ---- */
