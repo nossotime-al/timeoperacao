@@ -1,9 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { get } from 'firebase/database'
 import logoNT from './assets/nosso-time.svg'
 import { auth, no } from './lib/firebase'
 import { marcaGuardada } from './lib/marcaApp'
+import { entregarArquivo } from './lib/entregarArquivo'
+import { nomeDoPdf, pdfDaFolha } from './lib/pdfDaFolha'
 import { atrasado, emAberto, reincidente, type Chamado } from './lib/chamados'
 
 const quando = (n?: number) => (n ? new Date(n).toLocaleString('pt-BR', { timeZone: 'America/Maceio', dateStyle: 'short', timeStyle: 'short' }) : '')
@@ -67,17 +69,28 @@ function FolhaRelatorio({ gerar, fechar, semPeriodo }: { gerar: (desde: number) 
     addEventListener('keydown', esc)
     return () => { document.body.classList.remove('com-relatorio'); removeEventListener('keydown', esc) }
   }, [fechar])
-  const pdf = () => { const t = document.title; document.title = `${d.titulo} - ${new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')}`; print(); document.title = t }
+  // Salvar PDF gera o arquivo PDF de verdade (14/12): no iPhone a impressão não gerava arquivo. Só se falhar, cai na impressão.
+  const folha = useRef<HTMLElement>(null)
+  const [gerandoPdf, setGerandoPdf] = useState(false)
+  const imprimir = () => { const t = document.title; document.title = `${d.titulo} - ${new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')}`; print(); document.title = t }
+  const pdf = async () => {
+    if (gerandoPdf) return
+    if (!folha.current) { imprimir(); return }
+    setGerandoPdf(true)
+    try { await entregarArquivo(await pdfDaFolha(folha.current, d.titulo), nomeDoPdf(d.titulo), 'application/pdf') }
+    catch (e) { console.error(e); imprimir() }
+    finally { setGerandoPdf(false) }
+  }
   const zap = () => open('https://wa.me/?text=' + encodeURIComponent(textoWhatsApp(d, p)), '_blank', 'noopener')
   return createPortal(
     <div className="rel-overlay" role="dialog" aria-modal="true" aria-label={d.titulo}>
       <div className="rel-acoes">
-        <button className="primario" onClick={pdf}>Salvar PDF</button>
+        <button className={'primario' + (gerandoPdf ? ' rel-gerando' : '')} onClick={() => void pdf()} disabled={gerandoPdf} aria-busy={gerandoPdf}>Salvar PDF</button>
         <button onClick={zap}>WhatsApp</button>
         <button className="quieto" onClick={fechar} aria-label="Fechar">✕</button>
       </div>
       {!semPeriodo && <div className="filtros rel-periodo">{PERIODOS.map((x) => <button key={x.p} className={'pilula' + (x.p === p ? ' on' : '')} onClick={() => setP(x.p)}>{x.t}</button>)}</div>}
-      <article className="rel-folha">
+      <article className="rel-folha" ref={folha}>
         {/* capa em div (não em header): a impressão do app esconde todo header, e a capa sumia do PDF. Trava: scripts/travas.mjs */}
         <div className="rel-capa">
           <div className="rel-marcas"><img src={logoNT} alt="Nosso Time" className="rel-nt" />{cli.logo && <img src={cli.logo} alt="Logo" className="rel-cli" />}</div>
