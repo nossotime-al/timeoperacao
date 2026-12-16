@@ -460,7 +460,7 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
     return () => clearTimeout(t)
   }, [d.apoios])
 
-  // ---------------------------------------------------------------- nota da IA
+  // ---------------------------------------------------------------- nota do time
   async function avaliar(): Promise<boolean> {
     if (!podeAvaliar) return false
     if (!DEMO) return avaliarNoServidor()
@@ -475,7 +475,7 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
         ambientes: x.ambientes.map((a) => {
           // a IA escreve o que foi dito em cada áudio (no app ligado, a transcrição volta do avaliarComIA)
           const registros = a.registros.map((r) => (r.tipo === 'audio' && !r.texto
-            ? { ...r, texto: r.ouvido || 'Áudio gravado na prévia: no app ligado, a IA escreve aqui o que foi dito.' } : r))
+            ? { ...r, texto: r.ouvido || 'Áudio gravado na prévia: no app ligado, o que foi dito aparece aqui.' } : r))
           return { ...a, registros, ia: notaSimulada({ ...a, registros }, contra) }
         }),
       }
@@ -488,7 +488,7 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
   async function avaliarNoServidor(): Promise<boolean> {
     const x = dRef.current
     if (!x.nuvem) return false
-    if (semRede()) { setErro('Sem internet agora. A nota da IA sai quando a internet voltar.'); return false }
+    if (semRede()) { setErro('Sem internet agora. A nota do time sai quando a internet voltar.'); return false }
     try {
       setAvaliando('Salvando a visita…')
       if (!(await sincronizar(x))) { setAvaliando(null); setErro('Não deu para salvar a visita agora. Tente de novo em instantes.'); return false }
@@ -498,7 +498,7 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
       return true
     } catch (e) {
       setAvaliando(null)
-      setErro(e instanceof Error && e.message ? e.message : 'A IA não respondeu agora. A visita continua salva; tente de novo em instantes.')
+      setErro(e instanceof Error && e.message ? e.message : 'Não foi possível gerar a nota agora. A visita continua salva; tente de novo em instantes.')
       return false
     }
   }

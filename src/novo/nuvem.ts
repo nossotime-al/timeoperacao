@@ -140,12 +140,12 @@ export async function notaDaIA(d: ColetaDados, vid: string, progresso: (t: strin
       if (b) midias.push({ room: a.id, tipo: 'audio', fala: r.id, mime: (b.type || 'audio/mp4').split(';')[0], b64: await base64(b) })
     }
   }
-  progresso('A IA está ouvindo os áudios e avaliando…')
+  progresso('Ouvindo os áudios e avaliando…')
   const token = await auth.currentUser?.getIdToken()
   if (!token) throw new Error('Entre de novo no app.')
   const r = await fetch(URL_IA, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'vistoria', org: d.orgao, id: vid, midias }) })
   const j = (await r.json().catch(() => ({}))) as { erro?: string; notas?: NotaServidor[]; modelo?: string; transcricoes?: { fala: string; texto: string }[] }
-  if (!r.ok || !j.notas) throw new Error(j.erro || 'A IA não respondeu agora. A visita continua salva; tente de novo em instantes.')
+  if (!r.ok || !j.notas) throw new Error(j.erro || 'Não foi possível gerar a nota agora. A visita continua salva; tente de novo em instantes.')
   return {
     notas: new Map(j.notas.map((n) => [n.id, { situacao: n.situacao, descricao: n.descricao, categoria: n.categoria_problema }])),
     modelo: j.modelo,

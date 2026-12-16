@@ -112,7 +112,7 @@ function Falas({ k, a, dica }: { k: K; a: AmbienteC; dica: ReactNode }) {
 
 function NotaIA({ a }: { a: AmbienteC }) {
   if (!a.ia) return null
-  return <p className={'cn-nota ' + SIT[a.ia.situacao]}><b>{a.ia.situacao} pela IA.</b> {a.ia.descricao}</p>
+  return <p className={'cn-nota ' + SIT[a.ia.situacao]}><b>{a.ia.situacao} pela análise do time.</b> {a.ia.descricao}</p>
 }
 
 function Vazio({ k, a }: { k: K; a: AmbienteC }) {
@@ -169,7 +169,7 @@ function Avaliar({ k, cls, chip, seta }: { k: K; cls: string; chip?: string; set
     <div className={cls}>
       {!c.podeAvaliar && aviso && <p className="cn-falta" role="status">{aviso}</p>}
       <button type="button" className={cls + '-bt toque'} disabled={!c.podeAvaliar} onClick={k.avaliar}>
-        <Ic n="brilho" t={22} /><span>{c.notasEmDia ? 'Ver a nota da IA' : 'Avaliar com a IA'}</span>
+        <Ic n="brilho" t={22} /><span>{c.notasEmDia ? 'Ver a nota do time' : 'Pedir a nota do time'}</span>
         {chip && <span className={cls + '-chip nv-mono'}>{chip}</span>}
         {seta && <span className="mc-cir" aria-hidden="true"><Ic n="seta" t={20} w={2.4} /></span>}
       </button>
@@ -230,7 +230,7 @@ export function ColetaAu({ k }: { k: K }) {
             </header>
             <Vazio k={k} a={a} />
             <Fotos k={k} a={a} mais="Mais foto" />
-            <Falas k={k} a={a} dica={<><Ic n="brilho" t={16} />A IA escreve o que você falou na hora da nota.</>} />
+            <Falas k={k} a={a} dica={<><Ic n="brilho" t={16} />O que você falou vira texto na hora da nota.</>} />
             <NotaIA a={a} />
             <Previa k={k} a={a} />
             <footer>
@@ -334,7 +334,7 @@ export function ColetaCk({ k }: { k: K }) {
                     <h2>{a.nome}<Ajuda chave="registrar" /></h2>
                     <Vazio k={k} a={a} />
                     <Fotos k={k} a={a} mais="+ Foto" />
-                    <Falas k={k} a={a} dica={<><b>IA ›</b> transcreve a fala e escreve a nota quando você avaliar.</>} />
+                    <Falas k={k} a={a} dica={<><b>Nota ›</b> a fala vira texto e a nota sai quando você avaliar.</>} />
                     <NotaIA a={a} />
                     <Previa k={k} a={a} />
                   </div>
@@ -480,8 +480,8 @@ function ConfMc({ k, irAmb }: { k: K; irAmb: (i: number) => void }) {
   const pend = ps.findIndex((p) => !resp[p.id])
   const atual = foco ?? pend
   const faltam = ps.filter((p) => !resp[p.id]).length
-  const fala = !ps.length ? <>Este tipo de visita não tem conferência. Pode pedir a nota da IA.</>
-    : faltam === 0 ? <>Tudo respondido. Agora é só pedir a <b>nota da IA</b>.</>
+  const fala = !ps.length ? <>Este tipo de visita não tem conferência. Pode pedir a nota do time.</>
+    : faltam === 0 ? <>Tudo respondido. Agora é só pedir a <b>nota do time</b>.</>
     : faltam === ps.length ? <>Agora {ps.length === 1 ? 'uma pergunta rápida' : `${num(ps.length)} perguntas rápidas`}. Arraste ou toque na resposta.</>
     : faltam === 1 ? <>Agora {num(ps.length)} perguntas rápidas. Falta só a <b>{ORD[pend] ?? 'última'}</b>.</>
     : <>Faltam <b>{num(faltam)}</b> perguntas. Muda a qualquer hora.</>

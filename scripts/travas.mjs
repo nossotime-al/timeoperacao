@@ -370,6 +370,17 @@ const travas = [
         || JSON.stringify(regras?.rules?.orgaos?.$orgao?.inspecoes?.['.indexOn']) !== '["unit_id"]'
     },
   },
+  {
+    erro: 'Nenhum texto visível da inspeção fala em IA, Gemini ou crédito: a nota é "nota do time" e a análise é "análise do time" (dono 16/12)',
+    falhou: () => {
+      const semComentario = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1')
+      const arqs = ['src/App.tsx', 'src/Conversa.tsx', 'src/Formulario.tsx', 'src/lib/ajuda.ts', 'src/lib/iaVistoria.ts', 'src/novo/Coleta.tsx', 'src/novo/ColetaNova.tsx',
+        'src/novo/FabricaNova.tsx', 'src/novo/InicioNovo.tsx', 'src/novo/PastaNova.tsx', 'src/novo/RelNova.tsx', 'src/novo/Relatorio.tsx', 'src/novo/ajudaNova.ts',
+        'src/novo/coleta.ts', 'src/novo/nuvem.ts', 'src/novo/pdfNovo.ts', 'src/novo/useColeta.ts']
+      return arqs.some((f) => semComentario(ler(f)).split('\n').some((l) => /\bIA\b|\bGemini\b|gasta[m]? cr[eé]dito/.test(l)))
+        || !ler('src/novo/ColetaNova.tsx').includes("'Ver a nota do time' : 'Pedir a nota do time'")
+    },
+  },
 ]
 // chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
 await import('../src/chamada/trava.mjs')

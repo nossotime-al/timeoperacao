@@ -197,7 +197,7 @@ export async function gerarDocumento(e: Entrada): Promise<Documento> {
   espaco(64)
   pag.drawRectangle({ x: M, y: y - 58, width: LARG, height: 58, color: cn.fundo })
   pag.drawCircle({ x: M + 30, y: y - 29, size: 15, color: cn.ponto })
-  pag.drawText('CLASSIFICAÇÃO DA IA', { x: M + 56, y: y - 22, size: 7.5, font: fb, color: cn.texto })
+  pag.drawText('CLASSIFICAÇÃO DO TIME', { x: M + 56, y: y - 22, size: 7.5, font: fb, color: cn.texto })
   pag.drawText(limpar(fb, `${local.avulso ? 'Local' : titulo.split(' · ')[0]} ${v.nome.toLowerCase()}`), { x: M + 56, y: y - 44, size: 18, font: fb, color: cn.texto })
   const ind = String(v.pontos)
   pag.drawText('ÍNDICE', { x: M + LARG - 70, y: y - 18, size: 7.5, font: fb, color: cn.texto })
@@ -220,7 +220,7 @@ export async function gerarDocumento(e: Entrada): Promise<Documento> {
   })
   y -= 52
   texto('Parecer: ' + parecer(d, v, m.blocos), { tam: 10 })
-  texto(`Critério: ${REGRA_CLASSIFICACAO.replace(/ambientes/g, blocos)} Índice: 0 = tudo bom; 100 = tudo péssimo. A nota de cada ${umBloco} é da IA, a partir das falas, textos e fotos da visita${d.iaModelo ? ` (${d.iaModelo})` : ''}.`, { tam: 7.5, cor: CINZA })
+  texto(`Critério: ${REGRA_CLASSIFICACAO.replace(/ambientes/g, blocos)} Índice: 0 = tudo bom; 100 = tudo péssimo. A nota de cada ${umBloco} é da análise do time, a partir das falas, textos e fotos da visita${d.iaModelo ? ` (${d.iaModelo})` : ''}.`, { tam: 7.5, cor: CINZA })
 
   if (v.criticos.length) {
     const linhasAlerta = v.criticos.flatMap((a) => quebrar(`• ${a.nome}${a.categoria ? ' · ' + a.categoria : ''}`, fb, 9.5, LARG - 24))

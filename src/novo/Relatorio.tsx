@@ -42,7 +42,7 @@ export function useRelatorio(k: K, usuario: Usuario) {
   const sumario: { t: string; s: string }[] = [
     { t: 'Identificação', s: `${nomeLocal}${d.chegada ? ', com a chegada pelo GPS' : ''}` },
     { t: 'Classificação', s: `${v.nome}, índice ${v.pontos} de 100${v.criticos.length ? ', com alerta crítico' : ''}` },
-    { t: `Situação de cada ${umBloco}`, s: `${v.avaliados} ${v.avaliados === 1 ? umBloco : blocos} com a nota da IA` },
+    { t: `Situação de cada ${umBloco}`, s: `${v.avaliados} ${v.avaliados === 1 ? umBloco : blocos} com a nota do time` },
     ...(cmp ? [{ t: 'Comparação com a visita anterior', s: `${diaBR(cmp.anterior.dia)}: ${cmp.piorou} pior${cmp.piorou === 1 ? 'ou' : 'aram'}, ${cmp.melhorou} melhor${cmp.melhorou === 1 ? 'ou' : 'aram'}, índice ${cmp.pontosAntes} → ${cmp.pontosAgora}` }] : []),
     ...(c.perguntas.length ? [{ t: 'Conferência', s: `${c.respondidas} de ${c.perguntas.length} respondidas${v.naoConferencia ? `, ${v.naoConferencia} em desacordo` : ''}` }] : []),
     ...(fc && Object.keys(d.ficha).length ? [{ t: fc.titulo, s: 'Campos preenchidos na visita' }] : []),

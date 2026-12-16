@@ -156,12 +156,12 @@ export function ConversaAmbiente({ amb, fotos, trocar, guardarAudio, ouvir, bota
     <div className={'cv' + (falta ? ' falta' : '')}>
       {falta && <em className="falta-msg">Grave pelo menos 1 áudio ou tire 1 foto deste ambiente para gerar o relatório.</em>}
       <div className="cv-lista">
-        {!baloes.length && !fotos.length && <p className="cv-vazio">Toque em <b>Falar</b> e conte como está {amb.name}. Depois tire as fotos. Se quiser, escreva também. A nota (Bom, Regular ou Péssimo) quem dá é a IA, ao gerar o relatório.</p>}
+        {!baloes.length && !fotos.length && <p className="cv-vazio">Toque em <b>Falar</b> e conte como está {amb.name}. Depois tire as fotos. Se quiser, escreva também. A nota (Bom, Regular ou Péssimo) quem dá é a análise do time, ao gerar o relatório.</p>}
         {baloes.map(({ f }) => f ? (
           <div key={f.id} className={'cv-bal ' + f.tipo}>
             {f.tipo === 'audio' && <button type="button" className="cv-play" onClick={() => void tocar(f)} aria-label="Ouvir o áudio"><Icone n={tocando === f.id ? 'parar' : 'play'} t={16} /><span className="cv-onda" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ height: 6 + ((i * 7) % 13) }} />)}</span><small>{mmss(f.dur ?? 0)}</small></button>}
             <textarea className="cv-texto" value={f.texto} rows={Math.min(6, Math.max(1, Math.ceil(f.texto.length / 34)))}
-              placeholder={f.tipo === 'audio' ? 'A IA escreve o que você falou ao gerar o relatório.' : ''}
+              placeholder={f.tipo === 'audio' ? 'O que você falou vira texto ao gerar o relatório.' : ''}
               onChange={(e) => mudarFala({ ...f, texto: e.target.value })} aria-label={f.tipo === 'audio' ? 'Texto do áudio' : 'Texto'} />
             <button type="button" className="cv-x" onClick={() => tirarFala(f)} aria-label="Apagar"><Icone n="lixo" t={14} /></button>
           </div>

@@ -2,7 +2,7 @@ import type { NomeIcone } from './icones'
 
 /*
  * Roteiros novos de vistoria (dono 11/12: "Todas"). Cada um foi conferido numa fonte oficial antes de virar tela;
- * a fonte fica junto do roteiro e vai no relatório. Todos terminam na nota da IA e no relatório, como os outros tipos.
+ * a fonte fica junto do roteiro e vai no relatório. Todos terminam na nota do time e no relatório, como os outros tipos.
  * siglas: em quais secretarias o tipo aparece; 'todas' = em qualquer secretaria (ficam agrupados na escolha do tipo).
  */
 export type RoteiroId =

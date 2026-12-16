@@ -435,7 +435,7 @@ function FolhaRascunhos({ linha, op, abrir, apagar, fechar }: { linha: Linha; op
   if (linha === 2) return (
     <>
       <div className="ck-gav-cab"><span className="nv-cresce"><span className="ck-lbl">Rascunhos<Ajuda chave="rascunhos" /></span><b>{n === 0 ? 'Nenhum em aberto' : n === 1 ? '1 em aberto' : `${n} em aberto`}</b></span><button type="button" className="ck-volta toque" aria-label="Fechar" onClick={fechar}><Ic n="fechar" t={18} w={2} /></button></div>
-      <p className="ck-aviso"><Ic n="nuvem" t={18} />Salvos no celular e na nuvem. Não gastam crédito da IA.</p>
+      <p className="ck-aviso"><Ic n="nuvem" t={18} />Salvos no celular e na nuvem.</p>
       {op.rascunhos.map((r) => (
         <div key={r.id} className="ck-pn glow ck-rasc-card">
           <span className="ck-hud"><i className="ck-led warn" />{r.sigla} · {r.salvo}</span>
@@ -451,7 +451,7 @@ function FolhaRascunhos({ linha, op, abrir, apagar, fechar }: { linha: Linha; op
   if (linha === 3) return (
     <>
       <span className="mc-alca" aria-hidden="true" />
-      <div className="mc-fala"><span className="mc-av azul"><Ic n="brilho" t={20} w={2} /></span><p>{n === 0 ? <>Nenhum rascunho agora.</> : <>Você tem <b>{n} {n === 1 ? 'rascunho' : 'rascunhos'}</b> salvo{n === 1 ? '' : 's'}. Ficam no celular e na nuvem, e não gastam crédito da IA.</>}</p></div>
+      <div className="mc-fala"><span className="mc-av azul"><Ic n="brilho" t={20} w={2} /></span><p>{n === 0 ? <>Nenhum rascunho agora.</> : <>Você tem <b>{n} {n === 1 ? 'rascunho' : 'rascunhos'}</b> salvo{n === 1 ? '' : 's'}. Ficam no celular e na nuvem.</>}</p></div>
       {op.rascunhos.map((r, i) => (
         <div key={r.id} className="mc-pilha">
           {i === 0 && <><span className="mc-pilha-a" /><span className="mc-pilha-b" /></>}
@@ -470,7 +470,7 @@ function FolhaRascunhos({ linha, op, abrir, apagar, fechar }: { linha: Linha; op
     <>
       <span className="au-alca" aria-hidden="true" />
       <div className="au-folha-cab"><button type="button" className="au-icbt toque" aria-label="Voltar ao Início" onClick={fechar}><Ic n="voltar" t={20} w={2} /></button><h2>Rascunhos<Ajuda chave="rascunhos" /></h2><span className="au-chip">{n === 1 ? '1 salvo' : `${n} salvos`}</span></div>
-      <p className="au-nuvem"><Ic n="nuvem" t={22} />Salvos neste celular e na nuvem. Não gastam crédito da IA.</p>
+      <p className="au-nuvem"><Ic n="nuvem" t={22} />Salvos neste celular e na nuvem.</p>
       {n === 0 && <p className="nv-vazio">Nenhum rascunho agora.</p>}
       {op.rascunhos.map((r) => (
         <div key={r.id} className="au-card au-rasc">

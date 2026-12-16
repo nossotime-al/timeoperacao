@@ -200,7 +200,7 @@ export function Registros({ k, a, classe }: { k: K; a: AmbienteC; classe: string
           <div className="nv-c-reg-corpo">
             {r.tipo === 'audio' && <Tocador r={r} url={k.c.url(r.id)} />}
             {r.tipo === 'audio'
-              ? <p className={'nv-c-reg-txt' + (r.texto ? '' : ' espera')}>{r.texto || 'A IA escreve o que você falou na hora da nota.'}</p>
+              ? <p className={'nv-c-reg-txt' + (r.texto ? '' : ' espera')}>{r.texto || 'O que você falou vira texto na hora da nota.'}</p>
               : <p className="nv-c-reg-txt">{r.quem && <b>{r.quem}: </b>}{r.texto}</p>}
           </div>
           <button type="button" className="nv-c-x toque" onClick={() => apagar(r)} aria-label={r.tipo === 'audio' ? 'Apagar áudio' : 'Apagar texto'}><Ic n="lixo" t={16} /></button>
@@ -358,11 +358,11 @@ export function BotaoAvaliar({ k, classe }: { k: K; classe: string }) {
   return (
     <div className={classe}>
       <button type="button" className="nv-v-prim toque" disabled={!c.podeAvaliar} onClick={k.avaliar}>
-        <Ic n="brilho" t={20} />{c.notasEmDia ? 'Ver a nota da IA' : 'Avaliar com a IA'}
+        <Ic n="brilho" t={20} />{c.notasEmDia ? 'Ver a nota do time' : 'Pedir a nota do time'}
       </button>
       <p className="nv-c-nota">
         {falta ? `Falta ${minimo(c)} em ${falta === 1 ? `${c.faltam[0].nome}` : `${falta} ${k.m.blocos}`}.`
-          : c.preparando ? 'Preparando as fotos…' : 'A IA ouve, lê e olha as fotos de cada ambiente e dá a nota. A nota dela é a que vale.'}
+          : c.preparando ? 'Preparando as fotos…' : 'A análise do time ouve, lê e olha as fotos de cada ambiente e dá a nota. A nota dela é a que vale.'}
       </p>
     </div>
   )
@@ -396,7 +396,7 @@ export function Ambientes3({ k, tela, irAmb, irConf }: { k: K; tela: 'amb' | 'co
             <li key={x.id} className="nv-c3-item">
               <button type="button" className={'toque' + (tela === 'amb' && i === c.d.ativo ? ' agora' : '')} onClick={() => { fechar(); irAmb(i) }}>
                 <span className={'nv-c3-st' + (prontoAmb(x) ? ' ok' : '')}>{prontoAmb(x) ? <Ic n="ok" t={14} w={2.6} /> : i + 1}</span>
-                <span><b>{x.nome}</b><small>{x.ia ? `${x.ia.situacao} pela IA` : resumoAmb(x)}</small></span>
+                <span><b>{x.nome}</b><small>{x.ia ? `${x.ia.situacao} pela análise do time` : resumoAmb(x)}</small></span>
               </button>
               <button type="button" className="nv-c3-lixo toque" onClick={() => k.apagar(x)} disabled={c.d.ambientes.length < 2} aria-label={`Apagar ${x.nome} desta visita`}><Ic n="lixo" t={18} /></button>
             </li>
