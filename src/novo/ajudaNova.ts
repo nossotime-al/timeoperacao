@@ -42,7 +42,7 @@ export const AJUDA = {
   },
   rascunhos: {
     t: 'Rascunhos',
-    p: 'Vistoria começada e não concluída vira rascunho. Fica no celular e na nuvem e não gasta crédito da IA. Toque para voltar do ambiente em que parou. Apagar pede sua senha de 6 dígitos, e o rascunho fica 30 dias na lixeira.',
+    p: 'Vistoria começada e não concluída vira rascunho. Fica no celular e na nuvem. Toque para voltar do ambiente em que parou. Apagar pede sua senha de 6 dígitos, e o rascunho fica 30 dias na lixeira.',
   },
   aparencia: {
     t: 'Aparência deste celular',
@@ -55,7 +55,7 @@ export const AJUDA = {
     p: 'Cada tipo já vem com os ambientes e as perguntas certas para ele. O primeiro é o que você mais usa nesta secretaria.',
     itens: [
       ['Qualquer secretaria', 'Tipos que servem para todas as secretarias. Ficam guardados aqui para a lista não ficar grande.'],
-      ['Em branco', 'Quando nenhum tipo serve: você monta a sua e ela vira relatório com nota da IA, como as outras.'],
+      ['Em branco', 'Quando nenhum tipo serve: você monta a sua e ela vira relatório com nota do time, como as outras.'],
     ],
   },
 
@@ -91,7 +91,7 @@ export const AJUDA = {
     p: 'Cada ambiente é uma parte do local (sala, cozinha, banheiro). Um áudio ou uma foto já fecha o ambiente. Tudo vai para o ambiente aberto e fica salvo sozinho no celular.',
     itens: [
       ['Foto', 'Câmera de trás, com carimbo de data, hora e endereço.'],
-      ['Falar', 'Toque para gravar e toque de novo para parar, ou segure enquanto fala. A IA escreve o que você disse na hora da nota.'],
+      ['Falar', 'Toque para gravar e toque de novo para parar, ou segure enquanto fala. O que você disse vira texto na hora da nota.'],
       ['Escrever', 'Para o que prefere digitar ou para completar o que falou.'],
       ['Anexar', 'Foto da galeria ou um PDF.'],
       ['Apoio', 'Pede ajuda de outra secretaria para algo que você viu.'],
@@ -104,7 +104,7 @@ export const AJUDA = {
     itens: [
       ['Perguntas', 'As perguntas deste tipo de visita. Responda Sim, Não ou Não se aplica. Dá para mudar a qualquer hora.'],
       ['Apoio', 'Pede a outra secretaria o que é dela (um buraco, uma poda, um poste apagado). Você acompanha: registrado, recebido, resolvido.'],
-      ['Nota da IA', 'A IA ouve os áudios, lê os textos e olha as fotos de cada ambiente e dá Bom, Regular ou Péssimo. A nota dela é a que vale. Só libera quando cada ambiente tem o mínimo.'],
+      ['Nota do time', 'A análise do time ouve os áudios, lê os textos e olha as fotos de cada ambiente e dá Bom, Regular ou Péssimo. A nota dela é a que vale. Só libera quando cada ambiente tem o mínimo.'],
     ],
   },
   'ficha-tecnica': {
@@ -127,11 +127,11 @@ export const AJUDA = {
   // ------------------------------------------------ nota e relatório
   'nota-ia': {
     t: 'Resultado da visita',
-    p: 'A nota de cada ambiente é da IA. O índice vai de 0 a 100: 0 é tudo bom e quanto mais alto, mais problema. Se você mandar mais coisa num ambiente, a nota dele é refeita.',
+    p: 'A nota de cada ambiente é da análise do time. O índice vai de 0 a 100: 0 é tudo bom e quanto mais alto, mais problema. Se você mandar mais coisa num ambiente, a nota dele é refeita.',
   },
   relatorio: {
     t: 'Relatório',
-    p: 'O PDF da visita, com fotos, carimbos e a nota da IA. Baixar conclui a visita.',
+    p: 'O PDF da visita, com fotos, carimbos e a nota do time. Baixar conclui a visita.',
     itens: [
       ['Marca d’água', 'Cada PDF sai com o seu nome, a data e um código para conferir se é verdadeiro.'],
       ['WhatsApp', 'Manda um resumo curto da visita.'],
@@ -168,7 +168,7 @@ export const AJUDA = {
   },
   ocorrencias: {
     t: 'O que mais aparece',
-    p: 'Os problemas que a IA mais encontrou. Cada local conta uma vez, para um lugar com muitas fotos não pesar mais.',
+    p: 'Os problemas que a análise do time mais encontrou. Cada local conta uma vez, para um lugar com muitas fotos não pesar mais.',
   },
   'referencia-painel': {
     t: 'Referência',

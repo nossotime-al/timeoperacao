@@ -38,7 +38,7 @@ export type AmbienteC = { id: string; nome: string; registros: Registro[]; arqui
 export type Ferramenta = 'foto' | 'fala' | 'texto' | 'anexo'
 export const FERRAMENTAS: { id: Ferramenta; nome: string; desc: string }[] = [
   { id: 'foto', nome: 'Câmera', desc: 'Foto com data, hora, endereço e GPS' },
-  { id: 'fala', nome: 'Fala', desc: 'Grava a voz; a IA escreve e avalia' },
+  { id: 'fala', nome: 'Fala', desc: 'Grava a voz; vira texto e entra na avaliação' },
   { id: 'texto', nome: 'Texto', desc: 'Escreve e diz quem relatou' },
   { id: 'anexo', nome: 'Anexos', desc: 'Foto da galeria ou PDF' },
 ]
@@ -234,7 +234,7 @@ export function gravarColeta(chave: string, d: ColetaDados) {
 }
 export function apagarColeta(chave: string) { try { localStorage.removeItem(chave) } catch { /* sem armazenamento */ } }
 
-// ---------------------------------------------------------------- nota da IA, só na prévia
+// ---------------------------------------------------------------- nota do time, só na prévia
 /*
  * Na prévia nada chama a IA de verdade (nem o Gemini do app de hoje): a nota é simulada a partir do que foi
  * dito e escrito, das respostas da conferência e da ficha. No app ligado, este passo chama avaliarComIA (lib/iaVistoria),

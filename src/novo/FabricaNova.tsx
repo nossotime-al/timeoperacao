@@ -68,7 +68,7 @@ function FabAu({ k, f, local }: P) {
         <button type="button" className="au-icbt toque" onClick={k.sair} aria-label="Sair. O rascunho fica salvo neste aparelho"><Ic n="voltar" /></button>
         <div className="au-ctit"><span>Vistoria em branco<Ajuda chave="montar" /></span><h1>{local}</h1></div>
       </header>
-      <p className="fn-lead">Monte do seu jeito o que vai olhar aqui. Vira relatório com nota da IA, como as outras.</p>
+      <p className="fn-lead">Monte do seu jeito o que vai olhar aqui. Vira relatório com nota do time, como as outras.</p>
       <CartaoAu n={1} titulo="Nome da vistoria"><Nome f={f} cls="" /></CartaoAu>
       <CartaoAu n={2} titulo="Assuntos" extra={<span className={'fn-cont nv-mono' + (f.assuntos.length ? ' ok' : '')}>{f.assuntos.length}</span>}><CorpoAssuntos f={f} /></CartaoAu>
       <CartaoAu n={3} titulo="Ferramentas" extra={<span className="fn-cont nv-mono ok">{f.ferr.length}/{FERRAMENTAS.length}</span>}><Ferramentas f={f} classe="fn-ferr" /></CartaoAu>
@@ -149,7 +149,7 @@ function FabMc({ k, f, local }: P) {
       </header>
       <div className="fn-mc-heroi">
         <h2>Monte a sua vistoria<Ajuda chave="montar" /></h2>
-        <p>Quatro passos. No fim ela vira relatório com nota da IA, como as outras.</p>
+        <p>Quatro passos. No fim ela vira relatório com nota do time, como as outras.</p>
         <ol className="fn-mc-passos" aria-label="Passos">
           {PASSOS.map(([t], i) => (
             <li key={t} className={ok[i] ? 'ok' : ''} aria-label={`${t}: ${ok[i] ? 'feito' : i === 3 ? 'opcional' : 'falta'}`}>
@@ -159,7 +159,7 @@ function FabMc({ k, f, local }: P) {
         </ol>
       </div>
       <CartaoMc n={1} titulo="Que nome damos a ela?" sub="Sem nome, ela fica Vistoria em branco."><Nome f={f} cls="" /></CartaoMc>
-      <CartaoMc n={2} titulo="O que você vai olhar?" sub="Cada assunto vira um bloco com fotos, fala e nota da IA."
+      <CartaoMc n={2} titulo="O que você vai olhar?" sub="Cada assunto vira um bloco com fotos, fala e nota do time."
         extra={f.assuntos.length > 0 ? <span className="fn-cont nv-mono ok">{f.assuntos.length}</span> : undefined}><CorpoAssuntos f={f} /></CartaoMc>
       <CartaoMc n={3} titulo="Com o que vai registrar?" sub="Deixe ligado só o que vai usar. Ao menos uma fica ligada."><Ferramentas f={f} classe="fn-ferr" /></CartaoMc>
       <CartaoMc n={4} titulo="Quer perguntas de Sim ou Não?" sub="Opcional. Elas entram na conferência, antes da nota."><CorpoPerguntas f={f} /></CartaoMc>

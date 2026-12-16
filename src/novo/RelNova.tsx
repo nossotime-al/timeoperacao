@@ -16,7 +16,7 @@ import { ComparacaoNota } from './Comparacao'
 import { chaveItem } from './comparar'
 
 /*
- * Nota da IA e relatório da visita nas três propostas aprovadas (11/12):
+ * Nota do time e relatório da visita nas três propostas aprovadas (11/12):
  *   Aurora (linha 1): cartão de resultado com a barra dos três tons, ambientes em cartões e barra fixa com o botão escuro.
  *   Cockpit (linha 2): painel de classificação com o índice em LEDs, contadores e a estrutura do PDF em lista conferida.
  *   Marca (linha 3): o resultado grande no topo azul, anel do índice e o documento em folha com as ações redondas.
@@ -86,7 +86,7 @@ function Extras({ k, mono }: { k: K; mono?: boolean }) {
           <ApoiosLista k={k} compacto rotulo="Pedidos de apoio que vão no relatório" />
         </section>
       )}
-      <p className="rn-letra">A nota da IA é a que vale no relatório. Se você mandar mais coisa num ambiente, a nota dele é refeita.{c.previa ? ' Na prévia a nota é simulada.' : ''}</p>
+      <p className="rn-letra">A nota do time é a que vale no relatório. Se você mandar mais coisa num ambiente, a nota dele é refeita.{c.previa ? ' Na prévia a nota é simulada.' : ''}</p>
     </>
   )
 }
@@ -109,7 +109,7 @@ function NotaAu({ k, voltar, seguir }: Nav) {
     <main className="au-n rn">
       <header className="rn-topo">
         <button type="button" className="au-icbt toque" onClick={voltar} aria-label="Voltar à coleta"><Ic n="voltar" /></button>
-        <div><span className="au-n-sob"><Ic n="brilho" t={14} w={2.2} />Nota da IA</span><h1>{titulo}</h1></div>
+        <div><span className="au-n-sob"><Ic n="brilho" t={14} w={2.2} />Nota do time</span><h1>{titulo}</h1></div>
       </header>
       <section className={'au-n-res ' + s} aria-label={`Resultado da visita: ${v.nome}, índice ${v.pontos} de 100`}>
         <div className="au-n-res-l"><small>Resultado da visita<Ajuda chave="nota-ia" /></small><h2>{v.nome}</h2></div>
@@ -146,7 +146,7 @@ function NotaCk({ k, voltar, seguir }: Nav) {
       <div className="ck-grade" aria-hidden="true" />
       <header className="rn-topo">
         <button type="button" className="ck-icbt toque" onClick={voltar} aria-label="Voltar à coleta"><Ic n="voltar" /></button>
-        <div><span className="ck-hud nv-mono"><Ic n="brilho" t={13} w={2.2} />Avaliação da IA<Ajuda chave="nota-ia" /></span><h1>{titulo}</h1></div>
+        <div><span className="ck-hud nv-mono"><Ic n="brilho" t={13} w={2.2} />Avaliação do time<Ajuda chave="nota-ia" /></span><h1>{titulo}</h1></div>
       </header>
       <section className={'ck-n-painel ' + s} aria-label={`Classificação ${v.nome}, índice ${v.pontos} de 100`}>
         <div className="ck-n-painel-cab">
@@ -204,7 +204,7 @@ function NotaMc({ k, voltar, seguir }: Nav) {
       <div className="mc-n-heroi" aria-hidden="true" />
       <header className="rn-topo mc-n-topo">
         <button type="button" className="mc-ib toque" onClick={voltar} aria-label="Voltar à coleta"><Ic n="voltar" /></button>
-        <div><span className="mc-n-sob"><Ic n="brilho" t={13} w={2.4} />Nota da IA</span><h1>{titulo}</h1></div>
+        <div><span className="mc-n-sob"><Ic n="brilho" t={13} w={2.4} />Nota do time</span><h1>{titulo}</h1></div>
       </header>
       <section className={'mc-n-res ' + s} aria-label={`Esta visita ficou ${v.nome}, índice ${v.pontos} de 100`}>
         <div><small>Esta visita ficou<Ajuda chave="nota-ia" /></small><h2>{v.nome}</h2></div>
@@ -264,7 +264,7 @@ function RelAu({ k, r, voltar }: PR) {
   return (
     <main className="au-r rn">
       <header className="rn-topo">
-        <button type="button" className="au-icbt toque" onClick={voltar} aria-label="Voltar à nota da IA"><Ic n="voltar" /></button>
+        <button type="button" className="au-icbt toque" onClick={voltar} aria-label="Voltar à nota do time"><Ic n="voltar" /></button>
         <div><span className="au-n-sob">Relatório da visita<Ajuda chave="relatorio" /></span><h1 className="nv-mono">nº {r.numero}</h1></div>
       </header>
       <section className={'au-r-doc ' + s} aria-label="O documento">
@@ -318,7 +318,7 @@ function RelCk({ k, r, voltar }: PR) {
     <main className="ck-r rn">
       <div className="ck-grade" aria-hidden="true" />
       <header className="rn-topo">
-        <button type="button" className="ck-icbt toque" onClick={voltar} aria-label="Voltar à nota da IA"><Ic n="voltar" /></button>
+        <button type="button" className="ck-icbt toque" onClick={voltar} aria-label="Voltar à nota do time"><Ic n="voltar" /></button>
         <div><span className="ck-hud nv-mono">Relatório<Ajuda chave="relatorio" /></span><h1 className="nv-mono">{r.numero}</h1></div>
         <span className={'ck-r-st nv-mono' + (feito ? ' ok' : '')} role="status">{feito ? <><Ic n="ok" t={13} w={2.6} />Baixado</> : r.d.concluida ? 'Concluída' : 'Pronto'}</span>
       </header>
@@ -365,7 +365,7 @@ function RelMc({ k, r, voltar }: PR) {
     <main className="mc-r rn">
       <div className="mc-n-heroi alto" aria-hidden="true" />
       <header className="rn-topo mc-n-topo">
-        <button type="button" className="mc-ib toque" onClick={voltar} aria-label="Voltar à nota da IA"><Ic n="voltar" /></button>
+        <button type="button" className="mc-ib toque" onClick={voltar} aria-label="Voltar à nota do time"><Ic n="voltar" /></button>
         <div><span className="mc-n-sob">{r.estado.t === 'feito' ? 'Relatório baixado' : 'Relatório pronto'}<Ajuda chave="relatorio" /></span><h1 className="nv-mono">{r.numero}</h1></div>
       </header>
       <figure className={'mc-r-folha ' + s} aria-label="Prévia do documento">

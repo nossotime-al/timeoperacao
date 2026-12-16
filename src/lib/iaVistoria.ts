@@ -7,7 +7,7 @@ import { fotosDoAmbiente, type Fala, type Situacao, type Vistoria } from './mode
 /*
  * B3-02 (dono 07/12): a IA (Gemini, função "ia" do servidor, tipo "vistoria") dá a nota de cada ambiente
  * só quando o vistoriador aperta "Gerar relatório". Rascunho nunca gasta crédito. O gasto respeita o limite
- * do cliente no Time ADM. A nota da IA é a que vale (o vistoriador não troca).
+ * do cliente no Time ADM. A nota do time é a que vale (o vistoriador não troca).
  */
 const URL_IA = 'https://us-central1-timeoperacao-eb6d2.cloudfunctions.net/ia'
 const FOTOS_POR_AMBIENTE = 4
@@ -75,11 +75,11 @@ export async function avaliarComIA(v: Vistoria, progresso: (t: string) => void):
       if (b) midias.push({ room: o.id, tipo: 'audio', fala: f.id, mime: (b.type || 'audio/mp4').split(';')[0], b64: await base64(b) })
     }
   }
-  progresso('A IA está ouvindo os áudios e avaliando os ambientes…')
+  progresso('Ouvindo os áudios e avaliando os ambientes…')
   const token = await auth.currentUser?.getIdToken()
   if (!token) throw new Error('Entre de novo no app.')
   const r = await fetch(URL_IA, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'vistoria', org: ORGAO, id: v.id, midias }) })
   const j = (await r.json().catch(() => ({}))) as { erro?: string; notas?: NotaIA[]; modelo?: string; transcricoes?: { fala: string; texto: string }[] }
-  if (!r.ok || !j.notas) throw new Error(j.erro || 'A IA não respondeu agora. A vistoria continua salva; tente de novo em instantes.')
+  if (!r.ok || !j.notas) throw new Error(j.erro || 'Não foi possível gerar a nota agora. A vistoria continua salva; tente de novo em instantes.')
   return { notas: j.notas, modelo: j.modelo, transcricoes: j.transcricoes ?? [] }
 }

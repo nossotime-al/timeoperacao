@@ -8,7 +8,7 @@ import { chaveItem, comparar, diaBR, emOrdem, type Comparacao, type ItemComparad
 import { tocar } from './linha'
 
 /*
- * Sugestão 30 (dono, 15/12, desenho B "Antes e agora"): na nota da IA, um cartão com o índice da visita anterior e o de agora,
+ * Sugestão 30 (dono, 15/12, desenho B "Antes e agora"): na nota do time, um cartão com o índice da visita anterior e o de agora,
  * só os itens que mudaram (o que piorou primeiro) e o que ficou igual recolhido. Cores de cada linha pelas variáveis do notarel.css.
  * Tudo é tocável: cada item leva a ele na lista; a data abre o detalhe da visita anterior.
  */

@@ -894,7 +894,7 @@ export function ProntoNovo({ linha, pasta, local, modo, d, fechar, comecar, usua
         <p className="mc-pronto-gps">{gpsTx}{d.endereco ? ` · ${d.endereco}` : ''}</p>
         <img className="mc-pronto-foto" src={url} alt="Foto do local com o carimbo" />
         {modo === 'livre'
-          ? <p className="mc-pronto-livre">Na coleta você dá o nome, cria os assuntos e liga as ferramentas que vai usar. No fim vira relatório com a nota da IA, como as outras.</p>
+          ? <p className="mc-pronto-livre">Na coleta você dá o nome, cria os assuntos e liga as ferramentas que vai usar. No fim vira relatório com a nota do time, como as outras.</p>
           : <>
             <p className="mc-pronto-cab"><b>{itens.length} {m.blocos.split(' ')[0]} na coleta</b><span>{m.nome}</span></p>
             <ol className="mc-pronto-itens">{itens.map((x, i) => <li key={x}><b>{i + 1}</b><span className="nv-cresce">{x}</span>{i === 0 && <em>Primeiro</em>}</li>)}</ol>
@@ -921,7 +921,7 @@ export function ProntoNovo({ linha, pasta, local, modo, d, fechar, comecar, usua
       <figure className="au-card au-pronto-foto"><img src={url} alt="Foto do local com o carimbo" /><figcaption className="nv-mono">{gpsTx}{d.endereco ? ` · ${d.endereco}` : ''}</figcaption></figure>
       <p className="au-eyebrow2">{naColeta}</p>
       {modo === 'livre'
-        ? <p className="au-pronto-livre">No próximo passo você dá o nome, cria os assuntos e liga as ferramentas que vai usar. No fim vira relatório com a nota da IA, como as outras.</p>
+        ? <p className="au-pronto-livre">No próximo passo você dá o nome, cria os assuntos e liga as ferramentas que vai usar. No fim vira relatório com a nota do time, como as outras.</p>
         : <ol className="au-pronto-itens">{itens.map((x, i) => <li key={x}><b className="nv-mono">{String(i + 1).padStart(2, '0')}</b>{x}</li>)}</ol>}
       {fonte}{guarda}
       <div className="au-pronto-pe">

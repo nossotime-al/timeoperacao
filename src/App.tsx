@@ -160,7 +160,7 @@ export default function App() {
   const [formAberto, setFormAberto] = useState<string | null>(null)
   const [relatorioId, setRelatorioId] = useState('')
   const [confirmarGerar, setConfirmarGerar] = useState(false)
-  // B3-02: notas que a IA deu (tela de conferência antes do PDF; a nota da IA é a que vale)
+  // B3-02: notas que a IA deu (tela de conferência antes do PDF; a nota do time é a que vale)
   const [notasIA, setNotasIA] = useState<NotaIA[] | null>(null)
   const [chegadaDe, setChegadaDe] = useState<Unidade | null>(null)
   const [busca, setBusca] = useState('')
@@ -879,14 +879,14 @@ export default function App() {
           {confirmarGerar && aberta?.modo_ia && (
             <div className="modal-fundo no-print" role="dialog" aria-modal="true" aria-labelledby="gerar-tit" onClick={() => setConfirmarGerar(false)}>
               <div className="modal" onClick={(e) => e.stopPropagation()}>
-                <h2 id="gerar-tit">Gerar o relatório com a IA?</h2>
+                <h2 id="gerar-tit">Gerar o relatório com a análise do time?</h2>
                 <p>{unidades.find((u) => u.id === aberta.unit_id)?.name} · {dataBR(aberta.inspected_on)}</p>
                 <ul className="modal-resumo">
                   <li><b>{aberta.rooms.length}</b> {aberta.rooms.length === 1 ? 'ambiente' : 'ambientes'}</li>
                   {((n) => <li><b>{n}</b> {n === 1 ? 'áudio' : 'áudios'}</li>)(aberta.rooms.reduce((s, r) => s + (r.falas ?? []).filter((f) => f.tipo === 'audio').length, 0))}
                   {((n) => <li><b>{n}</b> {n === 1 ? 'foto' : 'fotos'}</li>)((aberta.photos ?? []).length)}
                 </ul>
-                <p className="dica">A IA vai ler o que você falou e escreveu e olhar as fotos de cada ambiente. Ela dá a nota (Bom, Regular ou Péssimo) e escreve a descrição. A nota da IA é a que vale no relatório.</p>
+                <p className="dica">A análise do time vai ler o que você falou e escreveu e olhar as fotos de cada ambiente. Ela dá a nota (Bom, Regular ou Péssimo) e escreve a descrição. A nota do time é a que vale no relatório.</p>
                 <div className="modal-botoes">
                   <button onClick={() => setConfirmarGerar(false)}>Continuar editando</button>
                   <button className="primary" onClick={() => void avaliarIA()}>Gerar relatório</button><Ajuda chave="gerar-relatorio" />
@@ -899,7 +899,7 @@ export default function App() {
           {notasIA && aberta && (
             <div className="modal-fundo no-print" role="dialog" aria-modal="true" aria-labelledby="notas-tit">
               <div className="modal modal-notas-ia">
-                <p className="eyebrow">NOTAS DADAS PELA IA (VALEM NO RELATÓRIO)</p>
+                <p className="eyebrow">NOTAS DADAS PELO TIME (VALEM NO RELATÓRIO)</p>
                 <h2 id="notas-tit">{unidades.find((u) => u.id === aberta.unit_id)?.name}</h2>
                 <div className="notas-ia">
                   {aberta.rooms.map((r) => (
@@ -908,7 +908,7 @@ export default function App() {
                     </div>
                   ))}
                 </div>
-                <p className="dica">A IA leu os áudios, os textos e as fotos de cada ambiente.</p>
+                <p className="dica">A análise do time leu os áudios, os textos e as fotos de cada ambiente.</p>
                 <div className="modal-botoes">
                   <button className="primary" onClick={() => void gerarRelatorio()}>Fechar e baixar o PDF</button>
                 </div>

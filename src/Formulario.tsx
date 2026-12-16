@@ -158,7 +158,7 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
             {(o.falas ?? []).map((f, i) => (
               <li key={f.id}>
                 <button type="button" onClick={() => void ouvir?.(f).then((u) => { if (u) void new Audio(u).play() })}>{ic('play', 14)}Áudio {i + 1} · {Math.floor((f.dur ?? 0) / 60)}:{String((f.dur ?? 0) % 60).padStart(2, '0')}</button>
-                <span>{f.texto || 'a IA escreve ao gerar o relatório'}</span>
+                <span>{f.texto || 'vira texto ao gerar o relatório'}</span>
                 <button type="button" className="cv-x" aria-label="Apagar áudio" onClick={() => { if (confirm('Apagar este áudio?')) trocarObs({ ...o, falas: (o.falas ?? []).filter((x) => x.id !== f.id) }) }}>{ic('lixo', 14)}</button>
               </li>
             ))}
