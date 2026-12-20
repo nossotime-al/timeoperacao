@@ -3,7 +3,7 @@
  * escolas são crianças). Detector de rostos do Google (MediaPipe, BlazeFace) rodando no aparelho, sem mandar a foto
  * para fora. Os arquivos ficam no próprio site (nada de servidor de terceiros) e só baixam na primeira foto.
  *
- * Rosto pequeno ao fundo também conta: além da foto inteira, procura em pedaços (2x2 e 3x3, com sobra nas bordas),
+ * Rosto pequeno ao fundo também conta: além da foto inteira, procura em janelas quadradas menores (ver pedacos),
  * porque o detector enxerga rosto de até uns 2 m na foto inteira. O borrão é mosaico suavizado sobre uma elipse com
  * folga para cabelo e queixo: não dá para desfazer, porque a foto original não é guardada.
  */
@@ -30,14 +30,19 @@ export function prepararRostos(): Promise<FaceDetector | null> {
   return pronto
 }
 
-/** Pedaços onde procurar: a foto inteira, 2x2 e 3x3, cada pedaço com 20% de sobra para não cortar rosto na emenda. */
+/**
+ * Pedaços onde procurar: a foto inteira e janelas quadradas de 50%, 30% e 20% do lado menor, andando meia janela
+ * (o detector vê melhor rosto que ocupa boa parte do quadro; 20% acha rosto de criança a uns 5 m numa foto de 1600 px).
+ */
 export function pedacos(w: number, h: number): Caixa[] {
   const lista: Caixa[] = [{ x: 0, y: 0, w, h }]
-  for (const n of [2, 3]) {
-    const pw = w / n, ph = h / n, sx = pw * 0.2, sy = ph * 0.2
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-      const x = Math.max(0, i * pw - sx), y = Math.max(0, j * ph - sy)
-      lista.push({ x, y, w: Math.min(w, (i + 1) * pw + sx) - x, h: Math.min(h, (j + 1) * ph + sy) - y })
+  const menor = Math.min(w, h)
+  for (const f of [0.5, 0.3, 0.2]) {
+    const lado = Math.round(menor * f), passo = Math.round(lado / 2)
+    const xs = Math.max(1, Math.ceil((w - lado) / passo) + 1), ys = Math.max(1, Math.ceil((h - lado) / passo) + 1)
+    for (let i = 0; i < xs; i++) for (let j = 0; j < ys; j++) {
+      const x = Math.min(i * passo, w - lado), y = Math.min(j * passo, h - lado)
+      lista.push({ x, y, w: lado, h: lado })
     }
   }
   return lista

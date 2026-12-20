@@ -27,7 +27,9 @@ async function rodar() {
   const g = document.createElement('canvas'); g.width = 1600; g.height = 1200
   const gg = g.getContext('2d')!; gg.fillStyle = '#8a9'; gg.fillRect(0, 0, 1600, 1200)
   gg.drawImage(img, 1200, 820, img.width * 0.42, img.height * 0.42)
+  const t0 = performance.now()
   r.longe = await borrarRostos(g)
+  r.ms_1600 = Math.round(performance.now() - t0)
   // 3) foto sem ninguém
   const v = document.createElement('canvas'); v.width = 1200; v.height = 900
   const vg = v.getContext('2d')!; const gr = vg.createLinearGradient(0, 0, 1200, 900); gr.addColorStop(0, '#234'); gr.addColorStop(1, '#cba')
