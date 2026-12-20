@@ -3,6 +3,7 @@ import type { DadosChegada } from '../Chegada'
 import { DEMO } from '../lib/firebase'
 import { enderecoDe, pontoDoEndereco, textoDistancia } from '../lib/geo'
 import { carimbarComDados } from '../lib/imagem'
+import { prepararRostos } from '../lib/rostos'
 import { LIMITE_CHEGADA_M, distanciaM, novoId, type Midia } from '../lib/modelo'
 import { referenciaDoLocal, type Referencia } from '../lib/referencia'
 import type { Local, Ponto } from './locais'
@@ -26,6 +27,7 @@ const erroDoGps = (code: number) => code === 1
   : 'Não deu para achar a sua localização. Vá para um lugar aberto e toque em Tentar de novo.'
 
 export function useChegada(l: Local) {
+  useEffect(() => { const t = setTimeout(() => void prepararRostos(), 1500); return () => clearTimeout(t) }, []) // sugestão 35
   const [gps, setGps] = useState<Gps | null>(null)
   const [erroGps, setErroGps] = useState('')
   const [buscando, setBuscando] = useState(true)

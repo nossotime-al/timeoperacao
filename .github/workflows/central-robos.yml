@@ -25,6 +25,13 @@ jobs:
         run: node scripts/travas.mjs
       - name: Trava da "Entrar como" (dono 13/12)
         run: node scripts/trava-espelho.mjs
+      - name: Rostos borrados nas fotos, de verdade no navegador (sugestão 35, 20/12)
+        # rosto de perto borrado, rosto pequeno ao fundo achado, foto sem ninguém sem borrão, com a CSP do site
+        run: |
+          npm i --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+          npx vite build --config robo/teste-rostos/vite.config.mjs
+          node robo/teste-rostos/rodar.mjs
   lixo:
     name: Lixo (código sem uso)
     runs-on: ubuntu-latest

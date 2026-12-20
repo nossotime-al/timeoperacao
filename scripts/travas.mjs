@@ -380,6 +380,17 @@ const travas = [
       return arqs.some((f) => semComentario(ler(f)).split('\n').some((l) => /\bIA\b|\bGemini\b|gasta[m]? cr[eé]dito/.test(l)))
         || !ler('src/novo/ColetaNova.tsx').includes("'Ver a nota do time' : 'Pedir a nota do time'")
     },
+  },  {
+    erro: 'Rostos borrados em toda foto, no celular, antes do carimbo e antes de guardar ou enviar, com o detector no próprio site e a CSP liberando só o WebAssembly; teste de verdade no navegador na Central (sugestão 35, 20/12)',
+    falhou: () => {
+      const img = ler('src/lib/imagem.ts'), ro = ler('src/lib/rostos.ts'), csp = ler('seguranca.vite.ts'), cr = ler('.github/workflows/central-robos.yml')
+      const carimbo = img.slice(img.indexOf('async function desenharCarimbo'))
+      const desenha = carimbo.indexOf('g.drawImage(img, 0, 0, c.width, c.height)'), borra = carimbo.indexOf('await borrarRostos(c)'), texto = carimbo.indexOf('g.fillText(')
+      return !(desenha > 0 && borra > desenha && texto > borra) || !/export async function carimbarComDados[\s\S]*?desenharCarimbo\(/.test(img)
+        || !/vision_wasm_internal\.wasm\?url/.test(ro) || !/rostos-blaze\.tflite\?url/.test(ro) || /https?:\/\/(storage|cdn|unpkg)/.test(ro) || !existsSync('src/lib/rostos-blaze.tflite')
+        || !/script-src 'self' 'wasm-unsafe-eval' /.test(csp) || /'unsafe-eval'/.test(csp)
+        || !/prepararRostos\(\)/.test(ler('src/novo/useColeta.ts')) || !/node robo\/teste-rostos\/rodar\.mjs/.test(cr)
+    },
   },
 ]
 // chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
