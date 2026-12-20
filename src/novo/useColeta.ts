@@ -3,6 +3,7 @@ import type { DadosChegada } from '../Chegada'
 import { midiaDemo } from '../lib/armazenamento'
 import { DEMO } from '../lib/firebase'
 import { carimbarComDados, localizacao } from '../lib/imagem'
+import { prepararRostos } from '../lib/rostos'
 import { novoId } from '../lib/modelo'
 import {
   apagarColeta, chaveDe, conferenciaDo, contar, falaExemplo, fichaDo, gravarColeta, lerColeta, nomeLivre, notaSimulada,
@@ -83,6 +84,8 @@ export function useColeta({ pasta, local, modo, chegada, vistoriador = 'Vistoria
   const primeira = useRef(true)
   // coleta aberta: o app não sai nem recarrega sozinho (main.tsx)
   useEffect(() => { document.body.dataset.ocupado = 'sim'; return () => { delete document.body.dataset.ocupado } }, [])
+  // sugestão 35: o detector de rostos começa a baixar ao abrir a vistoria, para a primeira foto não esperar
+  useEffect(() => { const t = setTimeout(() => void prepararRostos(), 1500); return () => clearTimeout(t) }, [])
   useEffect(() => {
     if (primeira.current) { primeira.current = false; gravarColeta(chave, d); return }
     setSalvoAqui('salvando')

@@ -313,7 +313,7 @@ export function Formulario({ v, u, ocupado, bloqueada, pendente, mudar, anexar, 
                   {botaoFoto({ roomId: amb.id }, <>{ic('camera', 16)}{e('📷 ')}Adicionar foto</>, '')}
                 </div>
                 {falta('f:' + amb.id) && <em className="falta-msg">Anexe pelo menos uma foto para concluir</em>}
-                <p className="dica">Fotos opcionais. Cada foto sai com data, hora, escola e GPS. Evite fotografar o rosto de alunos.</p>
+                <p className="dica">Fotos opcionais. Cada foto sai com data, hora, escola e GPS, e os rostos saem borrados.</p>
                 {listaFotos(fotosAmb, 'Ex.: mofo no canto do teto, perto da janela')}
               </div>
 

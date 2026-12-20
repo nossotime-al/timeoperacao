@@ -1,3 +1,4 @@
+import { borrarRostos } from './rostos'
 import { lerExif } from './exif'
 import { enderecoDe } from './geo'
 /** Diminui fotos grandes antes de enviar: sobe mais rápido no 4G e ocupa menos espaço (máx. 1600 px, JPEG). */
@@ -58,6 +59,8 @@ async function desenharCarimbo(arq: File, unidade: string, ambiente: string, ond
     c.height = Math.round(img.height * escala)
     const g = c.getContext('2d')!
     g.drawImage(img, 0, 0, c.width, c.height)
+    // sugestão 35 (dono 20/12): rostos borrados aqui, antes do carimbo e antes de guardar ou enviar
+    await borrarRostos(c)
     const data = quando.toLocaleString('pt-BR', { timeZone: 'America/Maceio', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     const linhas = [
       `${data} · ${ambiente}`,
