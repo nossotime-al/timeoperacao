@@ -120,6 +120,7 @@ export const AJUDA = {
       ['Prova', 'Fotos com carimbo, um áudio gravado ali e o ponto no mapa vão junto com o pedido.'],
       ['Quem recebe', 'Marque uma pessoa da secretaria de destino. O pedido vai para ela e para o secretário de lá.'],
       ['Andamento', 'Registrado, recebido e resolvido, ou recusado com o motivo. Quem pediu ou quem foi marcado pode dar por resolvido.'],
+      ['Quem pode pedir', 'Só quem tem a autoridade de cobrar apoio, dada no Time ADM em Acessos, e o ADM da secretaria. Sem ela, o botão Apoio não aparece.'],
     ],
   },
 
