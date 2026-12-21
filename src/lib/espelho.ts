@@ -12,7 +12,16 @@ import { onIdTokenChanged, signOut } from 'firebase/auth'
 import { auth } from './firebase'
 import { ABA_ESPELHO, esquecerAbaEspelho } from './espelhoAba'
 
-export type Espelho = { por: string; id: string; ate: number; app: 'nt' | 'op'; org: string; nome: string }
+export type Espelho = { por: string; id: string; ate: number; app: 'nt' | 'op'; org: string; nome: string; /** pacotão 21/12: o Time ADM entrou no cliente */ adm?: boolean }
+/** Pacotão (dono 21/12): o Time ADM entrou nesta secretaria pelo clique (marca "espelho" com adm). Só assim a conta do dono vê
+ *  e mexe em tudo como ADM; logada direto aqui, ela é um usuário como qualquer outro (só onde tem cadastro). */
+export async function visitaAdm(org: string): Promise<boolean> {
+  try {
+    const u = auth.currentUser
+    const e = u ? lerMarca((await u.getIdTokenResult()).claims.espelho) : null
+    return Boolean(e && e.adm === true && e.app === 'op' && e.org === org && e.ate > Date.now())
+  } catch { return false }
+}
 type Estado = { carregando: boolean; espelho: Espelho | null; terminou: boolean }
 
 const URL_ENTRAR_COMO = 'https://us-central1-timeoperacao-eb6d2.cloudfunctions.net/entrarComo'

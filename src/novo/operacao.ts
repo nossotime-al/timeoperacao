@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { tendenciaDe } from './tendencia'
 import { get, ref } from 'firebase/database'
-import { auth, db, DEMO, DONO_EMAIL, ORGAO, lista } from '../lib/firebase'
+import { db, DEMO, ORGAO, lista } from '../lib/firebase'
+import { visitaAdm } from '../lib/espelho'
 import { minhasSecretarias } from '../lib/armazenamento'
 import { comTempo } from '../lib/offline'
 import { CFG } from '../config'
@@ -156,7 +157,8 @@ async function operacaoReal(uid: string, estrito = false): Promise<Operacao> {
   const secs = minhasSecretarias()
   const lista_ = secs.length ? secs : [{ orgao: ORGAO, nome: CFG.secretaria }]
   const lidos = await Promise.all(lista_.map(async (s, i) => ({ s, i, ...(await lerOrgao(s.orgao, estrito)), eu: await meuCadastro(s.orgao, uid, estrito) })))
-  const dono = auth.currentUser?.email === DONO_EMAIL && auth.currentUser.emailVerified
+  // pacotão 21/12: só a entrada do Time ADM (marca) tem a visão de ADM; o e-mail do dono sozinho não
+  const dono = await visitaAdm(ORGAO)
   const base = lidos.map(({ s, i, unidades, eu }) => {
     const sigla = siglaDe(s.nome || s.orgao)
     const kinds = new Map<string, number>()
