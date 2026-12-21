@@ -4,9 +4,9 @@ import type { Ambiente, Perfil, Unidade, VisitaAntiga, Vistoria } from './modelo
 import type { Convite } from './acesso'
 import { CFG } from '../config'
 import { esquecerPush } from './push'
-import { auth, db, DEMO, limpo, lista, no, ORGAO, usarOrgao, DONO_EMAIL, ORGAO_DO_LINK } from './firebase'
+import { auth, db, DEMO, limpo, lista, no, ORGAO, usarOrgao, ORGAO_DO_LINK } from './firebase'
 import { comTempo, ehFalhaDeRede, guardarNaFila, lerComCache, listarFila, registrarEnvio, semInternet } from './offline'
-import { emEspelho, sairDoEspelho } from './espelho'
+import { emEspelho, sairDoEspelho, visitaAdm } from './espelho'
 
 /*
  * Dados do Time em Campo no Firebase Realtime Database, sob orgaos/semed-maceio/ (veja firebase/database.rules.json).
@@ -82,7 +82,8 @@ export async function carregarPerfil(): Promise<Perfil | null> {
   const u = auth.currentUser
   if (!u) return null
   // de qual órgão (cliente) a pessoa é: gravado quando ela aceitou o convite
-  const dono = u.email === DONO_EMAIL && u.emailVerified
+  // Pacotão (dono 21/12): a visão de ADM só vem do clique no Time ADM (marca na entrada); o e-mail do dono sozinho não dá nada
+  const dono = await visitaAdm(ORGAO_DO_LINK || ORGAO)
   // o Time ADM (dono) abre o cliente pedido no link e fica nele
   const o = semInternet() || (dono && ORGAO_DO_LINK) ? null : await comTempo(get(ref(db, `usuarios_orgao/${u.uid}`)), 10000).catch(() => null)
   if (o?.exists()) {

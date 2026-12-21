@@ -405,6 +405,14 @@ const travas = [
         || !regras.includes("!newData.child('cobra_apoio').exists()")
     },
   },
+  {
+    erro: 'Pacotão (dono 21/12): a conta do dono logada direto no Time em Campo virava ADM de qualquer cliente; agora só a entrada do Time ADM (marca adm) dá essa visão',
+    falhou: () => {
+      const ar = ler('src/lib/armazenamento.ts'), op = ler('src/novo/operacao.ts'), es = ler('src/lib/espelho.ts')
+      return /DONO_EMAIL/.test(ar + op) || !/const dono = await visitaAdm\(/.test(ar) || !/const dono = await visitaAdm\(ORGAO\)/.test(op)
+        || !/e\.adm === true && e\.app === 'op' && e\.org === org && e\.ate > Date\.now\(\)/.test(es)
+    },
+  },
 ]
 // chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
 await import('../src/chamada/trava.mjs')
