@@ -269,9 +269,13 @@ export function Adicionar({ k, classe }: { k: K; classe: string }) {
   )
 }
 
-/** Apoio de outra secretaria: sempre à mão na tela de coleta, com o número de pedidos já feitos. */
+/** Dono 21/12: só pede (cobra) apoio de outra secretaria quem tem a autoridade dada no Time ADM (Acessos > Cobrar apoio) ou é ADM da secretaria. */
+export const podeApoio = (k: K) => k.pasta.apoio === true
+
+/** Apoio de outra secretaria: sempre à mão na tela de coleta, com o número de pedidos já feitos. Sem autoridade e sem pedido, não aparece. */
 export function BotaoApoio({ k, classe, t = 20, children }: { k: K; classe: string; t?: number; children?: ReactNode }) {
   const n = k.c.d.apoios.length
+  if (!n && !podeApoio(k)) return null
   return (
     <button type="button" className={classe + ' toque'} onClick={() => k.abrir({ t: 'apoio' })} aria-haspopup="dialog"
       aria-label={n ? `Apoio de outra secretaria: ${plural(n, 'pedido feito', 'pedidos feitos')}` : 'Pedir apoio de outra secretaria'}>
@@ -306,12 +310,12 @@ export function Conferencia({ k, classe }: { k: K; classe: string }) {
         ))}
       </section>
       <Ficha k={k} />
-      <section className="nv-c-apoio" aria-labelledby="nv-apoio-t">
+      {(podeApoio(k) || c.d.apoios.length > 0) && <section className="nv-c-apoio" aria-labelledby="nv-apoio-t">
         <header><h2 id="nv-apoio-t">Apoio de outra secretaria</h2>{c.d.apoios.length > 0 && <span className="nv-mono">{c.d.apoios.length}</span>}</header>
         <ApoiosLista k={k} />
-        <button type="button" className="nv-c-apoio-bt toque" onClick={() => k.abrir({ t: 'apoio' })}><Ic n="mais" t={18} />{c.d.apoios.length ? 'Novo pedido' : 'Acionar outra secretaria'}</button>
+        {podeApoio(k) && <button type="button" className="nv-c-apoio-bt toque" onClick={() => k.abrir({ t: 'apoio' })}><Ic n="mais" t={18} />{c.d.apoios.length ? 'Novo pedido' : 'Acionar outra secretaria'}</button>}
         <p className="nv-c-nota">Cada pedido vai com o relatório para o painel da secretaria e você acompanha o andamento aqui.</p>
-      </section>
+      </section>}
     </div>
   )
 }

@@ -124,7 +124,9 @@ export function FolhaApoio({ k, fechar }: { k: K; fechar: () => void }) {
   // pessoas da secretaria escolhida: undefined = carregando; null = a lista não abriu (sem internet); [] = ninguém cadastrado lá
   const [gente, setGente] = useState<PessoaDestino[] | null | undefined>(undefined)
   const listaRef = useRef<HTMLUListElement>(null)
-  const [novo, setNovo] = useState(c.d.apoios.length === 0)
+  // dono 21/12: só pede apoio quem tem a autoridade (Time ADM > Acessos > Cobrar apoio); sem ela, a folha só mostra os pedidos já feitos
+  const pode = k.pasta.apoio === true
+  const [novo, setNovo] = useState(pode && c.d.apoios.length === 0)
   const camera = useRef<HTMLInputElement>(null)
   const g = useGravador((blob, dur) => { const r = c.guardarAudio(blob, dur); if (r) setAudio(r) })
   useEsc(fechar)
@@ -174,7 +176,7 @@ export function FolhaApoio({ k, fechar }: { k: K; fechar: () => void }) {
     if (ids.length) setFotos((x) => [...x, ...ids])
   }
   const enviar = () => {
-    if (!pronto) return
+    if (!pronto || !pode) return
     if (g.gravando) return
     tocar()
     c.pedirApoio({ para, destino: parceira?.orgao, tipo: tipo && tipo !== OUTRA ? tipo : undefined, texto, onde, prioridade, fotos: fotos.length ? fotos : undefined, audio, ponto: ponto ?? undefined, pessoa: escolhida?.nome ?? (pessoa.trim() || undefined), pessoaId: escolhida?.id, destinoNome: parceira?.nome })
@@ -197,7 +199,7 @@ export function FolhaApoio({ k, fechar }: { k: K; fechar: () => void }) {
           <section className="nv-ap-feitos">
             <p className="nv-c-rot">Nesta visita <span className="nv-mono">{c.d.apoios.length}</span><Ajuda chave="apoio" /></p>
             <ApoiosLista k={k} />
-            {!novo && <button type="button" className="nv-ap-novo toque" onClick={() => { tocar(); setNovo(true) }}><Ic n="somar" t={18} w={2.2} />Novo pedido</button>}
+            {!novo && pode && <button type="button" className="nv-ap-novo toque" onClick={() => { tocar(); setNovo(true) }}><Ic n="somar" t={18} w={2.2} />Novo pedido</button>}
           </section>
         )}
 

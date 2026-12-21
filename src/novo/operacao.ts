@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { tendenciaDe } from './tendencia'
 import { get, ref } from 'firebase/database'
-import { db, DEMO, ORGAO, lista } from '../lib/firebase'
+import { auth, db, DEMO, DONO_EMAIL, ORGAO, lista } from '../lib/firebase'
 import { minhasSecretarias } from '../lib/armazenamento'
 import { comTempo } from '../lib/offline'
 import { CFG } from '../config'
@@ -22,6 +22,8 @@ export type Pasta = {
   liberadas?: string[]
   /** a pessoa é ADM nesta secretaria (Acessos) */
   adm?: boolean
+  /** dono 21/12: pode pedir (cobrar) apoio de outra secretaria. Só quem tem a autoridade dada no Time ADM (Acessos > Cobrar apoio), o ADM da secretaria e o Time ADM */
+  apoio?: boolean
 }
 export type Rascunho = { id: string; orgao: string; sigla: string; local: string; feitos: number; total: number; salvo: string }
 export type Prioridade = { tom: 'critico' | 'rascunho' | 'atencao'; titulo: string; detalhe: string; acao: string; orgao: string }
@@ -125,7 +127,7 @@ const DEMO_FEITAS: [string, string, Situacao, number, string][] = [
 export function operacaoDemo(): Operacao {
   const base = DEMO_PASTAS.map(([orgao, nome, tipos, locais]) => {
     const sigla = siglaDe(nome)
-    return { orgao, sigla, nome: curtoDe(nome), tipos, locais, ...(POR_SIGLA[sigla] ?? { cor: PALETA[0], icone: 'pasta' as NomeIcone }) }
+    return { orgao, sigla, nome: curtoDe(nome), tipos, locais, ...(POR_SIGLA[sigla] ?? { cor: PALETA[0], icone: 'pasta' as NomeIcone }), apoio: true }
   })
   const feitas = DEMO_FEITAS.map(([orgao, local, nota, d, modo]) => ({ orgao, local, nota, data: diasAtras(d), modo }))
   const rasc: Rascunho[] = [{ id: 'demo-rascunho', orgao: 'semed', sigla: 'SEMED', local: 'E.M. Cícera Lucimar de Sena Santos', feitos: 1, total: 5, salvo: '08:45' }]
@@ -144,8 +146,9 @@ export async function lerOrgao(orgao: string, estrito = false) {
 }
 
 /** O cadastro da pessoa numa secretaria: papel e os tipos de visita liberados (cada um lê o seu). */
-async function meuCadastro(orgao: string, uid: string, estrito = false): Promise<{ role?: string; vistorias?: Record<string, boolean> } | null> {
-  const p = comTempo(get(ref(db, `orgaos/${orgao}/usuarios/${uid}`)), 10000).then((x) => (x.val() as { role?: string; vistorias?: Record<string, boolean> } | null))
+type Cadastro = { role?: string; vistorias?: Record<string, boolean>; cobra_apoio?: boolean }
+async function meuCadastro(orgao: string, uid: string, estrito = false): Promise<Cadastro | null> {
+  const p = comTempo(get(ref(db, `orgaos/${orgao}/usuarios/${uid}`)), 10000).then((x) => (x.val() as Cadastro | null))
   return estrito ? p : p.catch(() => null)
 }
 
@@ -153,13 +156,16 @@ async function operacaoReal(uid: string, estrito = false): Promise<Operacao> {
   const secs = minhasSecretarias()
   const lista_ = secs.length ? secs : [{ orgao: ORGAO, nome: CFG.secretaria }]
   const lidos = await Promise.all(lista_.map(async (s, i) => ({ s, i, ...(await lerOrgao(s.orgao, estrito)), eu: await meuCadastro(s.orgao, uid, estrito) })))
+  const dono = auth.currentUser?.email === DONO_EMAIL && auth.currentUser.emailVerified
   const base = lidos.map(({ s, i, unidades, eu }) => {
     const sigla = siglaDe(s.nome || s.orgao)
     const kinds = new Map<string, number>()
     for (const u of unidades) kinds.set(u.kind || 'Local', (kinds.get(u.kind || 'Local') ?? 0) + 1)
     const tipos = juntar([...kinds.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => plural(k, n)))
     const liberadas = eu?.vistorias ? Object.keys(eu.vistorias).filter((k) => eu.vistorias![k]) : undefined
-    return { orgao: s.orgao, sigla, nome: curtoDe(s.nome || s.orgao), tipos, locais: unidades.length, ...(POR_SIGLA[sigla] ?? { cor: PALETA[i % PALETA.length], icone: 'pasta' as NomeIcone }), liberadas, adm: eu?.role === 'adm_operacao' }
+    return { orgao: s.orgao, sigla, nome: curtoDe(s.nome || s.orgao), tipos, locais: unidades.length, ...(POR_SIGLA[sigla] ?? { cor: PALETA[i % PALETA.length], icone: 'pasta' as NomeIcone }), liberadas, adm: eu?.role === 'adm_operacao',
+      // dono 21/12: só quem tem autoridade (Time ADM > Acessos > Cobrar apoio) pede apoio de outra secretaria
+      apoio: dono || eu?.role === 'adm_operacao' || eu?.cobra_apoio === true }
   })
   const feitas: Feita[] = []
   const rascunhos: Rascunho[] = []

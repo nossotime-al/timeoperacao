@@ -6,7 +6,7 @@ import { nomeDoLocal } from './locais'
 import { comTransicao } from './movimento'
 import { ApoiosLista } from './Apoio'
 import { mmss } from './useGravador'
-import { Ambientes3, Arquivos, BotaoApoio, Ficha, Nivel, Previa, Adicionar, SIT, Tocador, hora, minimo, umBloco, verbos, type K } from './Coleta'
+import { Ambientes3, Arquivos, BotaoApoio, podeApoio, Ficha, Nivel, Previa, Adicionar, SIT, Tocador, hora, minimo, umBloco, verbos, type K } from './Coleta'
 import { Ajuda } from './AjudaNova'
 
 /*
@@ -149,6 +149,8 @@ function Seg({ k, id, rotulo, cls, rotulos }: { k: K; id: string; rotulo: string
 
 function Apoio({ k, cls, sub }: { k: K; cls: string; sub: string }) {
   const n = k.c.d.apoios.length
+  // dono 21/12: sem a autoridade dada no Time ADM, só vê os pedidos já feitos
+  if (!podeApoio(k)) return n ? <div className={cls}><ApoiosLista k={k} /></div> : null
   return (
     <div className={cls}>
       <ApoiosLista k={k} />

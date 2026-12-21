@@ -392,6 +392,19 @@ const travas = [
         || !/prepararRostos\(\)/.test(ler('src/novo/useColeta.ts')) || !/node robo\/teste-rostos\/rodar\.mjs/.test(cr)
     },
   },
+  {
+    erro: 'Apoio de outra secretaria: só pede quem tem a autoridade dada no Time ADM (Acessos > Cobrar apoio) ou é ADM da secretaria (dono 21/12)',
+    falhou: () => {
+      const op = ler('src/novo/operacao.ts'), co = ler('src/novo/Coleta.tsx'), cn = ler('src/novo/ColetaNova.tsx'), ap = ler('src/novo/Apoio.tsx')
+      const regras = JSON.parse(ler('firebase/database.rules.json') || '{}')?.rules?.orgaos?.$orgao?.usuarios?.$uid?.['.write'] ?? ''
+      return !/apoio: dono \|\| eu\?\.role === 'adm_operacao' \|\| eu\?\.cobra_apoio === true/.test(op)
+        || !/export const podeApoio = \(k: K\) => k\.pasta\.apoio === true/.test(co) || !/if \(!n && !podeApoio\(k\)\) return null/.test(co)
+        || !/\{podeApoio\(k\) && <button type="button" className="nv-c-apoio-bt/.test(co)
+        || !/if \(!podeApoio\(k\)\) return n \?/.test(cn)
+        || !/const pode = k\.pasta\.apoio === true/.test(ap) || !/if \(!pronto \|\| !pode\) return/.test(ap) || !/\{!novo && pode && /.test(ap)
+        || !regras.includes("!newData.child('cobra_apoio').exists()")
+    },
+  },
 ]
 // chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
 await import('../src/chamada/trava.mjs')
