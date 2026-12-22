@@ -18,5 +18,8 @@ trava('Sair, na entrada, fecha a entrada (e não o login da pessoa)', tem('src/l
 trava('Ir para o Nosso Time de dentro da entrada continua na entrada', tem('src/lib/passe.ts', /\(emEspelho\(\) \? '&espelho=1' : ''\)/))
 trava('Faixa da entrada sempre visível, com Sair e prazo', tem('src/novo/FaixaEspelho.tsx', /sairDoEspelho\('botao'\)/, /fecha em \{falta\(restam\)\}/) && tem('src/lib/espelho.ts', /sairDoEspelho\('prazo'\)/))
 
+// Dono 22/12: a cápsula do Time ADM no alto cobria os controles; fica embaixo, no meio, acima da barra do celular.
+trava('Cápsula da entrada fica embaixo, sem cobrir os controles do alto', tem('src/novo/faixaEspelho.css', /\.fe-capsula \{ bottom: calc\(env\(safe-area-inset-bottom, 0px\) \+ 14px\)/, /@media \(max-width: 760px\) \{ \.fe-capsula \{ bottom: calc\(env\(safe-area-inset-bottom, 0px\) \+ 84px\)/) && !/\.fe-capsula \{[^}]*\btop:/.test(ler('src/novo/faixaEspelho.css')))
+
 if (falhas.length) { console.error(`\n${falhas.length} trava(s) da "Entrar como" falharam: uma proteção sumiu do código.`); process.exit(1) }
 console.log('\nTravas da "Entrar como": todas ok.')
