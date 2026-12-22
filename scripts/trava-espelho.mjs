@@ -24,5 +24,9 @@ trava('Cápsula da entrada fica embaixo, sem cobrir os controles do alto', tem('
 // dono 22/12: "No time Adm entra sem senha em tudo, sem exceção": na entrada pelo Time ADM, apagar não pede senha
 trava('Na entrada pelo Time ADM, apagar não pede a senha de 6 dígitos', tem('src/novo/ApagarComSenha.tsx', /const semSenha = emEspelho\(\)/, /const pronto = semSenha \|\|/, /\{!semSenha && <div className=\{'ap-senha'/))
 
+// dono 22/12: "tentei entrar pela secretaria do estado não consegui" (vale para todos os perfis ativos): pelo Time ADM, a lista
+// de secretarias é só a escolhida no Time ADM (nunca a guardada no aparelho do dono) e o app fica nela
+trava('Entrada pelo Time ADM abre e fica na secretaria escolhida (lista só com ela)', tem('src/lib/armazenamento.ts', /if \(dono && ORGAO_DO_LINK\) \{[\s\S]{0,300}guardarSecretarias\(u\.uid, \[\{ orgao: ORGAO_DO_LINK, nome: nomeV \}\]\)[\s\S]{0,80}usarOrgao\(ORGAO_DO_LINK\)/, /const dono = await visitaAdm\(ORGAO_DO_LINK \|\| ORGAO\)/))
+
 if (falhas.length) { console.error(`\n${falhas.length} trava(s) da "Entrar como" falharam: uma proteção sumiu do código.`); process.exit(1) }
 console.log('\nTravas da "Entrar como": todas ok.')
