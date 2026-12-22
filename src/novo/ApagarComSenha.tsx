@@ -47,7 +47,9 @@ export function ApagarComSenha({ linha, alvo, fechar, apagou }: { linha: Linha; 
 
   const criando = fase === 'criar' || (fase === 'enviando' && rep !== '' && !esqueci)
   const novaSenha = criando || esqueci
-  const pronto = formatoPin(pin) && (!novaSenha || formatoPin(rep)) && (!esqueci || Boolean(senhaLogin))
+  // dono 22/12: "No time Adm entra sem senha em tudo, sem exceção": na entrada pelo Time ADM, apagar não pede senha
+  const semSenha = emEspelho()
+  const pronto = semSenha || (formatoPin(pin) && (!novaSenha || formatoPin(rep)) && (!esqueci || Boolean(senhaLogin)))
 
   async function confirmar() {
     if (!pronto || fase === 'enviando' || fase === 'feito') return
@@ -95,7 +97,7 @@ export function ApagarComSenha({ linha, alvo, fechar, apagou }: { linha: Linha; 
             <p id="ap-d" className="ap-nota">{alvo.tipo === 'rascunho'
               ? 'Sai deste aparelho e da nuvem. Fica 30 dias na lixeira, e o ADM pode restaurar.'
               : 'Só o ADM apaga uma vistoria publicada. Ela fica 30 dias na lixeira e pode ser restaurada.'}</p>
-            <div className={'ap-senha' + (treme ? ' treme' : '')} key={treme}>
+            {!semSenha && <div className={'ap-senha' + (treme ? ' treme' : '')} key={treme}>
               {esqueci && <>
                 <span className="ap-rot">Digite a sua senha de entrar no app</span>
                 <input className="ap-login" type="password" autoComplete="current-password" value={senhaLogin} onChange={(e) => { setSenhaLogin(e.target.value); if (erro) setErro('') }} disabled={ocupado} aria-label="Senha de entrar" />
@@ -111,12 +113,12 @@ export function ApagarComSenha({ linha, alvo, fechar, apagou }: { linha: Linha; 
               </>}
               {!criando && fase !== 'checando' && !emEspelho() && <button type="button" className="ap-esqueci toque" disabled={ocupado}
                 onClick={() => { setEsqueci(!esqueci); setErro(''); setPin(''); setRep('') }}>{esqueci ? 'Lembrei a senha de 6 dígitos' : 'Esqueci a senha de 6 dígitos'}</button>}
-            </div>
+            </div>}
             <p className="ap-erro" role="alert" aria-live="assertive">{erro && <><Ic n="alerta" t={16} w={2} />{erro}</>}</p>
             <div className="ap-botoes">
               <button type="button" className="ap-bt ap-cancelar toque" onClick={() => { tocar(); fechar() }} disabled={fase === 'enviando'}>Cancelar</button>
               <button type="submit" className="ap-bt ap-apagar toque" disabled={!pronto || ocupado} aria-busy={fase === 'enviando'}>
-                {fase === 'enviando' ? <><span className="ap-gira" aria-hidden="true" />Conferindo a senha</> : <><Ic n="lixo" t={18} w={2} />Apagar {nome}</>}
+                {fase === 'enviando' ? <><span className="ap-gira" aria-hidden="true" />{semSenha ? 'Apagando' : 'Conferindo a senha'}</> : <><Ic n="lixo" t={18} w={2} />Apagar {nome}</>}
               </button>
             </div>
           </>}

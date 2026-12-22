@@ -21,5 +21,8 @@ trava('Faixa da entrada sempre visível, com Sair e prazo', tem('src/novo/FaixaE
 // Dono 22/12: a cápsula do Time ADM no alto cobria os controles; fica embaixo, no meio, acima da barra do celular.
 trava('Cápsula da entrada fica embaixo, sem cobrir os controles do alto', tem('src/novo/faixaEspelho.css', /\.fe-capsula \{ bottom: calc\(env\(safe-area-inset-bottom, 0px\) \+ 14px\)/, /@media \(max-width: 760px\) \{ \.fe-capsula \{ bottom: calc\(env\(safe-area-inset-bottom, 0px\) \+ 84px\)/) && !/\.fe-capsula \{[^}]*\btop:/.test(ler('src/novo/faixaEspelho.css')))
 
+// dono 22/12: "No time Adm entra sem senha em tudo, sem exceção": na entrada pelo Time ADM, apagar não pede senha
+trava('Na entrada pelo Time ADM, apagar não pede a senha de 6 dígitos', tem('src/novo/ApagarComSenha.tsx', /const semSenha = emEspelho\(\)/, /const pronto = semSenha \|\|/, /\{!semSenha && <div className=\{'ap-senha'/))
+
 if (falhas.length) { console.error(`\n${falhas.length} trava(s) da "Entrar como" falharam: uma proteção sumiu do código.`); process.exit(1) }
 console.log('\nTravas da "Entrar como": todas ok.')

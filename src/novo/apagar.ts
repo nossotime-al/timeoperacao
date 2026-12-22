@@ -84,7 +84,7 @@ export async function trocarSenhaEsqueci(senhaLogin: string, pin: string) {
 let errosDemo = 0
 /** Pede ao servidor para apagar. Lança erro com a frase para a pessoa quando não dá. */
 export async function apagarVistoria(a: Alvo, pin: string): Promise<void> {
-  if (!formatoPin(pin)) throw new Error('Digite os 6 números da senha.')
+  if (!formatoPin(pin) && !emEspelho()) throw new Error('Digite os 6 números da senha.')
   if (DEMO) {
     await new Promise((ok) => setTimeout(ok, 700))
     if (pin !== lerSenhaDemo()) { errosDemo++; throw new Error(`Senha de 6 dígitos errada. Faltam ${Math.max(0, 5 - errosDemo)} tentativas.`) }
