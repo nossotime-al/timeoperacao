@@ -114,6 +114,14 @@ export async function carregarPerfil(): Promise<Perfil | null> {
     guardarSecretarias(u.uid, lista)
     if (!lista.some((x) => x.orgao === ORGAO)) usarOrgao(base)
   }
+  // Dono 22/12: "tentei entrar pela secretaria do estado não consegui". Causa: na entrada pelo Time ADM a lista de secretarias
+  // ficava a guardada neste aparelho (a do dono, ex.: SE Executiva). Agora a lista é só a secretaria escolhida no Time ADM
+  // (gravada só nesta aba, pela camada da aba da entrada), e o app fica nela.
+  if (dono && ORGAO_DO_LINK) {
+    const nomeV = await comTempo(get(ref(db, `orgaos/${ORGAO_DO_LINK}/config/nome`)), 8000).then((s) => String(s.val() ?? '')).catch(() => '')
+    guardarSecretarias(u.uid, [{ orgao: ORGAO_DO_LINK, nome: nomeV }])
+    if (ORGAO !== ORGAO_DO_LINK) usarOrgao(ORGAO_DO_LINK)
+  }
   // sem internet: usa o perfil guardado neste celular
   return lerComCache('perfil:' + u.uid, async () => {
     const s = await get(no('usuarios', u.uid))
