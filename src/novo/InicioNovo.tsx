@@ -1,7 +1,8 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import iconeNt from '../assets/icone-nt.svg'
 import { Ic, type NomeIcone } from './icones'
-import { LINHAS, tocar, type Linha } from './linha'
+import { LINHAS, TEMAS, tocar, type Linha, type Tema } from './linha'
+import { InicioTema } from './InicioTema'
 import { curtoDe, type Operacao, type Pasta, type Rascunho } from './operacao'
 import type { Foco } from './Painel'
 import { DEMO, auth } from '../lib/firebase'
@@ -18,15 +19,15 @@ import { Alvo as AlvoToque, Toque } from './Clicavel'
  * conformidade / alertas, retomar o rascunho, as pastas com nota, entrar na pasta, menu de quatro itens e Mais
  * (aparência deste celular e sair). Cada linha tem a sua disposição, não só a cor.
  */
-type Props = { linha: Linha; mudarLinha: (l: Linha) => void; nome?: string; op: Operacao | null; erro?: string; sair: () => void; entrarNaPasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; abrirPainel?: (f: Foco) => void; abrirMais?: boolean; aoAbrirMais?: () => void; abrirAjustes?: () => void; apagouRascunho?: (id: string) => void; atualizar?: () => Promise<void> }
+type Props = { linha: Linha; mudarLinha: (l: Linha) => void; nome?: string; op: Operacao | null; erro?: string; sair: () => void; entrarNaPasta: (p: Pasta) => void; retomar: (r: Rascunho) => void; abrirPainel?: (f: Foco) => void; abrirMais?: boolean; aoAbrirMais?: () => void; abrirAjustes?: () => void; apagouRascunho?: (id: string) => void; atualizar?: () => Promise<void>; tema?: Tema | null; escolherTema?: (t: Tema) => void }
 type Folha = '' | 'rascunhos' | 'mais'
 export type Aba = { ic: NomeIcone; t: string; ir: () => void }
 
-const hojeExtenso = () => { const s = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace('-feira', ''); return s.charAt(0).toUpperCase() + s.slice(1) }
-const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite' }
-const pct = (p: Pasta) => (p.vistorias ? Math.round((p.bom / p.vistorias) * 100) : 0)
+export const hojeExtenso = () => { const s = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace('-feira', ''); return s.charAt(0).toUpperCase() + s.slice(1) }
+export const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite' }
+export const pct = (p: Pasta) => (p.vistorias ? Math.round((p.bom / p.vistorias) * 100) : 0)
 /** Cor da nota de uma pasta: menos da metade conforme é crítico, abaixo de 100 pede atenção. */
-const tomDa = (p: Pasta) => (!p.vistorias ? 'nada' : pct(p) < 50 ? 'bad' : pct(p) < 100 ? 'warn' : 'ok')
+export const tomDa = (p: Pasta) => (!p.vistorias ? 'nada' : pct(p) < 50 ? 'bad' : pct(p) < 100 ? 'warn' : 'ok')
 
 function useOnline() {
   const [on, setOn] = useState(() => navigator.onLine)
@@ -38,7 +39,7 @@ function useOnline() {
   return on
 }
 
-export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPasta, retomar, abrirPainel, abrirMais, aoAbrirMais, abrirAjustes, apagouRascunho, atualizar }: Props) {
+export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPasta, retomar, abrirPainel, abrirMais, aoAbrirMais, abrirAjustes, apagouRascunho, atualizar, tema, escolherTema }: Props) {
   // vindo do Mais do painel: o Início abre já com a folha Mais
   const [folha, setFolha] = useState<Folha>(abrirMais ? 'mais' : '')
   useEffect(() => { if (abrirMais) aoAbrirMais?.() }, [])
@@ -101,6 +102,7 @@ export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPa
 
   let corpo: ReactNode
   if (!op) corpo = <Carregando erro={erro} />
+  else if (tema) corpo = <InicioTema tema={tema} op={op} nome={nome} online={online} rasc={<>{atu('ck-ibt')}{rasc('ck-ibt')}</>} pasta={pasta} retomar={abrirRascunho} ver={ver} />
   else if (linha === 2) corpo = <Cockpit op={op} nome={nome} online={online} rasc={<>{atu('ck-ibt')}{rasc('ck-ibt')}</>} pasta={pasta} retomar={abrirRascunho} ver={ver} />
   else if (linha === 3) corpo = <Marca op={op} nome={nome} rasc={<>{noTopo('mc-ib')}{rasc('mc-ib')}</>} atu={ancora('mc-ib')} pasta={pasta} retomar={abrirRascunho} ver={ver} />
   else corpo = <Aurora op={op} online={online} rasc={<>{noTopo('au-icbt')}{rasc('au-icbt')}</>} atu={ancora('au-icbt')} pasta={pasta} retomar={abrirRascunho} ver={ver} />
@@ -121,7 +123,7 @@ export function InicioNovo({ linha, mudarLinha, nome, op, erro, sair, entrarNaPa
           <section className={`${cls}-folha`} role="dialog" aria-modal="true" aria-label={folha === 'rascunhos' ? 'Rascunhos' : 'Mais opções'} onClick={(e) => e.stopPropagation()}>
             {folha === 'rascunhos'
               ? <FolhaRascunhos linha={linha} op={op} abrir={abrirRascunho} apagar={pedirApagar} fechar={() => setFolha('')} />
-              : <FolhaMais linha={linha} nome={nome} mudar={(l) => { tocar(); mudarLinha(l) }} sair={() => { tocar(); sair() }} fechar={() => setFolha('')} />}
+              : <FolhaMais linha={linha} tema={tema ?? null} escolherTema={escolherTema ? (t) => { tocar(); escolherTema(t) } : undefined} nome={nome} mudar={(l) => { tocar(); mudarLinha(l) }} sair={() => { tocar(); sair() }} fechar={() => setFolha('')} />}
           </section>
         </div>
       )}
@@ -179,8 +181,8 @@ function Spark({ v, cor, W = 150, H = 78 }: { v: number[]; cor: string; W?: numb
     </svg>
   )
 }
-type Ver = { painel: () => void; todas: () => void; nota: (n: 'Péssima' | 'Regular' | 'Boa') => void; local: (local: string, orgao: string) => void; rede: () => void }
-const contar = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
+export type Ver = { painel: () => void; todas: () => void; nota: (n: 'Péssima' | 'Regular' | 'Boa') => void; local: (local: string, orgao: string) => void; rede: () => void }
+export const contar = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 const atraso = (i: number) => ({ animationDelay: `${80 + i * 45}ms` }) as CSSProperties
 
 /** Menu de baixo de cada linha: barra flutuante de vidro (1), barra de comando (2), barra com encaixe (3). */
@@ -498,7 +500,7 @@ export function miniLinha(l: Linha, cls: string) {
     </span>
   )
 }
-function FolhaMais({ linha, nome, mudar, sair, fechar }: { linha: Linha; nome?: string; mudar: (l: Linha) => void; sair: () => void; fechar: () => void }) {
+function FolhaMais({ linha, tema, escolherTema, nome, mudar, sair, fechar }: { linha: Linha; tema: Tema | null; escolherTema?: (t: Tema) => void; nome?: string; mudar: (l: Linha) => void; sair: () => void; fechar: () => void }) {
   const iniciais = iniciaisDe(nome)
   const mini = miniLinha
   if (linha === 2) return (
@@ -507,12 +509,13 @@ function FolhaMais({ linha, nome, mudar, sair, fechar }: { linha: Linha; nome?: 
       <div className="ck-lbl ck-mais-t">Aparência deste celular<Ajuda chave="aparencia" /></div>
       <div className="ck-linhas" role="radiogroup" aria-label="Aparência deste celular">
         {LINHAS.map((l) => (
-          <button key={l.n} type="button" role="radio" aria-checked={linha === l.n} className={'ck-pn ck-linha toque' + (linha === l.n ? ' glow' : '')} onClick={() => mudar(l.n)}>
+          <button key={l.n} type="button" role="radio" aria-checked={(linha === l.n && !tema)} className={'ck-pn ck-linha toque' + ((linha === l.n && !tema) ? ' glow' : '')} onClick={() => mudar(l.n)}>
             {mini(l.n, 'ck-mini')}
             <span className="nv-cresce"><b>{l.nome}</b><small className="nv-mono">{AMOSTRA[l.n].sub}</small></span>
             <span className="ck-radio" aria-hidden="true" />
           </button>
         ))}
+        {escolherTema && <TemasNovos tema={tema} escolher={escolherTema} estilo="ck" />}
       </div>
       <div className="ck-gav-pe"><button type="button" className="ck-bt bad toque" onClick={sair}><Ic n="sair" t={18} w={2} />Sair da conta</button><p className="ck-hud">Os rascunhos ficam salvos na nuvem</p></div>
     </>
@@ -524,11 +527,12 @@ function FolhaMais({ linha, nome, mudar, sair, fechar }: { linha: Linha; nome?: 
       <b className="mc-mais-t">Aparência deste celular<Ajuda chave="aparencia" /></b>
       <div className="mc-linhas" role="radiogroup" aria-label="Aparência deste celular">
         {LINHAS.map((l) => (
-          <button key={l.n} type="button" role="radio" aria-checked={linha === l.n} className={'mc-linha toque' + (linha === l.n ? ' on' : '')} onClick={() => mudar(l.n)}>
+          <button key={l.n} type="button" role="radio" aria-checked={(linha === l.n && !tema)} className={'mc-linha toque' + ((linha === l.n && !tema) ? ' on' : '')} onClick={() => mudar(l.n)}>
             {mini(l.n, 'mc-mini')}
-            <b>{linha === l.n && <span className="mc-ok"><Ic n="ok" t={11} w={3} /></span>}{l.nome}</b>
+            <b>{(linha === l.n && !tema) && <span className="mc-ok"><Ic n="ok" t={11} w={3} /></span>}{l.nome}</b>
           </button>
         ))}
+        {escolherTema && <TemasNovos tema={tema} escolher={escolherTema} estilo="mc" />}
       </div>
       <button type="button" className="mc-bt cl mc-sair toque" onClick={sair}><Ic n="sair" t={19} w={2.2} />Sair da conta</button>
       <p className="mc-nota">Seus rascunhos continuam salvos na nuvem</p>
@@ -542,13 +546,45 @@ function FolhaMais({ linha, nome, mudar, sair, fechar }: { linha: Linha; nome?: 
       <span className="au-eyebrow">Aparência deste celular<Ajuda chave="aparencia" /></span>
       <div className="au-linhas" role="radiogroup" aria-label="Aparência deste celular">
         {LINHAS.map((l) => (
-          <button key={l.n} type="button" role="radio" aria-checked={linha === l.n} className={'au-linha toque' + (linha === l.n ? ' on' : '')} onClick={() => mudar(l.n)}>
-            <span className="au-mini-box">{mini(l.n, 'au-tel')}{linha === l.n && <span className="au-mini-ok"><Ic n="ok" t={14} w={3} /></span>}</span>
+          <button key={l.n} type="button" role="radio" aria-checked={(linha === l.n && !tema)} className={'au-linha toque' + ((linha === l.n && !tema) ? ' on' : '')} onClick={() => mudar(l.n)}>
+            <span className="au-mini-box">{mini(l.n, 'au-tel')}{(linha === l.n && !tema) && <span className="au-mini-ok"><Ic n="ok" t={14} w={3} /></span>}</span>
             <b>{l.nome}</b><small>{AMOSTRA[l.n].sub}</small>
           </button>
         ))}
+        {escolherTema && <TemasNovos tema={tema} escolher={escolherTema} estilo="au" />}
       </div>
       <button type="button" className="au-item au-sair toque" onClick={sair}><span className="au-sair-ic"><Ic n="sair" t={20} w={2} /></span><span className="nv-cresce"><b>Sair da conta</b><small>Rascunhos ficam salvos na nuvem</small></span><Ic n="direita" t={18} /></button>
     </>
   )
+}
+
+/** Miniatura de um layout novo do Nosso Time: o fundo da cena e a forma do layout em pequeno. */
+export function miniTema(t: Tema, cls: string) {
+  return (
+    <span className={cls + ' tm-mini tm-mini-' + t} style={{ background: 'radial-gradient(90% 80% at 50% 20%, #17428f, #040b1c)' }} aria-hidden="true">
+      <i style={{ background: '#eaf1fb', opacity: .9 }} /><i style={{ background: '#4FB3F2' }} /><i style={{ background: '#4fe3a1', opacity: .7 }} /><i style={{ background: '#D9A637', opacity: .6 }} />
+    </span>
+  )
+}
+/** Os nove layouts novos, no mesmo jeito de escolher de cada linha (Mais e Ajustes). */
+export function TemasNovos({ tema, escolher, estilo }: { tema: Tema | null; escolher: (t: Tema) => void; estilo: 'au' | 'ck' | 'mc' }) {
+  return <>{TEMAS.map((t) => {
+    const on = tema === t.id
+    if (estilo === 'ck') return (
+      <button key={t.id} type="button" role="radio" aria-checked={on} className={'ck-pn ck-linha toque' + (on ? ' glow' : '')} onClick={() => escolher(t.id)}>
+        {miniTema(t.id, 'ck-mini')}<span className="nv-cresce"><b>{t.nome}</b><small className="nv-mono">{t.desc}</small></span><span className="ck-radio" aria-hidden="true" />
+      </button>
+    )
+    if (estilo === 'mc') return (
+      <button key={t.id} type="button" role="radio" aria-checked={on} className={'mc-linha toque' + (on ? ' on' : '')} onClick={() => escolher(t.id)}>
+        {miniTema(t.id, 'mc-mini')}<b>{on && <span className="mc-ok"><Ic n="ok" t={11} w={3} /></span>}{t.nome}</b>
+      </button>
+    )
+    return (
+      <button key={t.id} type="button" role="radio" aria-checked={on} className={'au-linha toque' + (on ? ' on' : '')} onClick={() => escolher(t.id)}>
+        <span className="au-mini-box">{miniTema(t.id, 'au-tel')}{on && <span className="au-mini-ok"><Ic n="ok" t={14} w={3} /></span>}</span>
+        <b>{t.nome}</b><small>{t.desc}</small>
+      </button>
+    )
+  })}</>
 }

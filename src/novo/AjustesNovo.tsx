@@ -5,8 +5,8 @@ import { aoMudarInstalacao, ativarAvisos, avisosSuportados, instalado, instalarA
 import { encerrarSuporte, mandarSuporte, ouvirMeuChamado, ouvirMinhasMensagens, type Chamado, type Msg } from '../lib/suporte'
 import { agendar, cancelar, choque, diaFalado, horaCurta, lerAgenda, porNaAgenda, proximas, proximosDias, quandoFalado, restaurar, useAgenda, type Agendada, type Alvo, type TipoVisita } from './agenda'
 import { Ic, type NomeIcone } from './icones'
-import { AMOSTRA, iniciaisDe, miniLinha } from './InicioNovo'
-import { LINHAS, tocar, type Linha } from './linha'
+import { AMOSTRA, TemasNovos, iniciaisDe, miniLinha } from './InicioNovo'
+import { LINHAS, tocar, type Linha, type Tema } from './linha'
 import { useEsc } from './movimento'
 import type { Operacao } from './operacao'
 import { clsDa } from './PastaNova'
@@ -24,7 +24,7 @@ import type { ChaveAjuda } from './ajudaNova'
  *   3 Marca   · você no topo da marca, a próxima revisita num cartão e atalhos redondos
  */
 type Props = {
-  linha: Linha; mudarLinha: (l: Linha) => void; usuario: { nome: string; email: string }; mudarNome: (n: string) => void
+  linha: Linha; mudarLinha: (l: Linha) => void; tema?: Tema | null; escolherTema?: (t: Tema) => void; usuario: { nome: string; email: string }; mudarNome: (n: string) => void
   op: Operacao | null; sair: () => void; voltar: () => void; adm?: { pessoas: number; convites: number }; abrirAcessos?: () => void
 }
 type Folha = null | { t: 'agenda' } | { t: 'agendar'; a: Alvo } | { t: 'suporte' } | { t: 'instalar' } | { t: 'nome' }
@@ -83,7 +83,7 @@ export function useVoltar(chave: string, aberta: boolean, fecharFolha: () => voi
   return voltar
 }
 
-export function AjustesNovo({ linha, mudarLinha, usuario, mudarNome, op, sair, voltar: sairDaTela, adm, abrirAcessos }: Props) {
+export function AjustesNovo({ linha, mudarLinha, tema = null, escolherTema, usuario, mudarNome, op, sair, voltar: sairDaTela, adm, abrirAcessos }: Props) {
   const [folha, setFolha] = useState<Folha>(null)
   const [alertas, setAlertas] = useState<Alertas>(lerAlertas)
   const [ligando, setLigando] = useState(false)
@@ -106,8 +106,8 @@ export function AjustesNovo({ linha, mudarLinha, usuario, mudarNome, op, sair, v
   }
   const instalar = async () => { tocar(); if (noCelular) { setAviso('O app já está instalado neste celular'); return } if (!(await instalarAgora())) setFolha({ t: 'instalar' }) }
   const k: K = {
-    linha, usuario, op, online, noCelular, alertas, ligando, agenda, saindo: armado === 'sair', adm,
-    voltar, trocar: (l) => { if (l === linha) return; tocar(); mudarLinha(l) }, ligarAlertas: () => void ligarAlertas(), instalar: () => void instalar(),
+    linha, tema, usuario, op, online, noCelular, alertas, ligando, agenda, saindo: armado === 'sair', adm,
+    voltar, trocar: (l) => { if (l === linha && !tema) return; tocar(); mudarLinha(l) }, trocarTema: escolherTema ? (t) => { if (t === tema) return; tocar(); escolherTema(t) } : undefined, ligarAlertas: () => void ligarAlertas(), instalar: () => void instalar(),
     botaoSair: () => armar('sair', sair), abrir: (f) => { tocar(); setFolha(f) }, acessos: abrirAcessos ? () => { tocar(); abrirAcessos() } : undefined,
   }
   const fechar = () => setFolha(null)
@@ -128,6 +128,7 @@ export function AjustesNovo({ linha, mudarLinha, usuario, mudarNome, op, sair, v
   )
 }
 type K = {
+  tema: Tema | null; trocarTema?: (t: Tema) => void
   linha: Linha; usuario: { nome: string; email: string }; op: Operacao | null; online: boolean; noCelular: boolean; alertas: Alertas; ligando: boolean
   agenda: Agendada[]; saindo: boolean; adm?: { pessoas: number; convites: number }
   voltar: () => void; trocar: (l: Linha) => void; ligarAlertas: () => void; instalar: () => void; botaoSair: () => void; abrir: (f: Folha) => void; acessos?: () => void
@@ -165,29 +166,32 @@ function Aparencia({ k }: { k: K }) {
   if (k.linha === 2) return (
     <div className="ck-linhas" role="radiogroup" aria-label="Aparência deste celular">
       {LINHAS.map((l) => (
-        <button key={l.n} type="button" role="radio" aria-checked={k.linha === l.n} className={'ck-pn ck-linha toque' + (k.linha === l.n ? ' glow' : '')} onClick={() => k.trocar(l.n)}>
+        <button key={l.n} type="button" role="radio" aria-checked={(k.linha === l.n && !k.tema)} className={'ck-pn ck-linha toque' + ((k.linha === l.n && !k.tema) ? ' glow' : '')} onClick={() => k.trocar(l.n)}>
           {miniLinha(l.n, 'ck-mini')}<span className="nv-cresce"><b>{l.nome}</b><small className="nv-mono">{AMOSTRA[l.n].sub}</small></span><span className="ck-radio" aria-hidden="true" />
         </button>
       ))}
+      {k.trocarTema && <TemasNovos tema={k.tema} escolher={k.trocarTema} estilo="ck" />}
     </div>
   )
   if (k.linha === 3) return (
     <div className="mc-linhas" role="radiogroup" aria-label="Aparência deste celular">
       {LINHAS.map((l) => (
-        <button key={l.n} type="button" role="radio" aria-checked={k.linha === l.n} className={'mc-linha toque' + (k.linha === l.n ? ' on' : '')} onClick={() => k.trocar(l.n)}>
-          {miniLinha(l.n, 'mc-mini')}<b>{k.linha === l.n && <span className="mc-ok"><Ic n="ok" t={11} w={3} /></span>}{l.nome}</b>
+        <button key={l.n} type="button" role="radio" aria-checked={(k.linha === l.n && !k.tema)} className={'mc-linha toque' + ((k.linha === l.n && !k.tema) ? ' on' : '')} onClick={() => k.trocar(l.n)}>
+          {miniLinha(l.n, 'mc-mini')}<b>{(k.linha === l.n && !k.tema) && <span className="mc-ok"><Ic n="ok" t={11} w={3} /></span>}{l.nome}</b>
         </button>
       ))}
+      {k.trocarTema && <TemasNovos tema={k.tema} escolher={k.trocarTema} estilo="mc" />}
     </div>
   )
   return (
     <div className="au-linhas" role="radiogroup" aria-label="Aparência deste celular">
       {LINHAS.map((l) => (
-        <button key={l.n} type="button" role="radio" aria-checked={k.linha === l.n} className={'au-linha toque' + (k.linha === l.n ? ' on' : '')} onClick={() => k.trocar(l.n)}>
-          <span className="au-mini-box">{miniLinha(l.n, 'au-tel')}{k.linha === l.n && <span className="au-mini-ok"><Ic n="ok" t={14} w={3} /></span>}</span>
+        <button key={l.n} type="button" role="radio" aria-checked={(k.linha === l.n && !k.tema)} className={'au-linha toque' + ((k.linha === l.n && !k.tema) ? ' on' : '')} onClick={() => k.trocar(l.n)}>
+          <span className="au-mini-box">{miniLinha(l.n, 'au-tel')}{(k.linha === l.n && !k.tema) && <span className="au-mini-ok"><Ic n="ok" t={14} w={3} /></span>}</span>
           <b>{l.nome}</b><small>{AMOSTRA[l.n].sub}</small>
         </button>
       ))}
+      {k.trocarTema && <TemasNovos tema={k.tema} escolher={k.trocarTema} estilo="au" />}
     </div>
   )
 }

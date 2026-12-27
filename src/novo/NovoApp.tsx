@@ -9,7 +9,7 @@ import { EntradaNova } from './EntradaNova'
 import { InicioNovo } from './InicioNovo'
 import { NovaVistoria } from './NovaVistoria'
 import { Painel, type Foco } from './Painel'
-import { useLinha } from './linha'
+import { useLinha, useTema, type Linha, type Tema } from './linha'
 import { ligarChamadas } from '../chamada/app'
 import { semRascunhos, useOperacao, type Pasta, type Rascunho } from './operacao'
 
@@ -18,13 +18,20 @@ import { semRascunhos, useOperacao, type Pasta, type Rascunho } from './operacao
  * relatório, ajustes e acessos. Lê e grava nos mesmos lugares do banco que o app anterior (escolas, unidades e vistorias não mudam).
  *   ?demo           dados de exemplo, sem conta e sem gravar nada
  *   ?linha=1|2|3    abre direto numa linha (fica guardada neste aparelho)
+ *   ?tema=orbita    abre direto num dos layouts novos do Nosso Time (fica guardado neste aparelho)
  * Convite e primeiro acesso abrem em convite.html (a tela de criar a conta), com o mesmo endereço.
  */
 const params = new URLSearchParams(location.search)
 const PERFIL_DEMO = { id: 'demo', email: 'demo@nossotime.app', name: 'José Júnior', approved: true, ativo: true, role: 'inspetor', escopo_tela: 'inspecao' } as Perfil
 
 export function NovoApp() {
-  const [linha, mudarLinha] = useLinha()
+  const [linhaGuardada, mudarLinhaBase] = useLinha()
+  // layouts novos do Nosso Time (dono 27/12): por baixo é a linha 2, com as telas e as funções dela; muda só o desenho
+  const [tema, mudarTema] = useTema()
+  useEffect(() => { if (tema && linhaGuardada !== 2) mudarLinhaBase(2) }, [tema, linhaGuardada])
+  const linha: Linha = tema ? 2 : linhaGuardada
+  const mudarLinha = (l: Linha) => { mudarTema(null); mudarLinhaBase(l) }
+  const escolherTema = (t: Tema) => { mudarLinhaBase(2); mudarTema(t) }
   const [sessao, setSessao] = useState<boolean | null>(DEMO ? false : null)
   const [perfil, setPerfil] = useState<Perfil | null>(null)
   const [carregando, setCarregando] = useState(!DEMO)
@@ -103,10 +110,10 @@ export function NovoApp() {
   // no exemplo, a entrada do ADM; no app, quem é ADM em ao menos uma secretaria
   const ehAdm = DEMO || Boolean(admPastas?.length)
   if (tela === 'acessos' && ehAdm) return <AcessosNovo linha={linha} voltar={() => setTela('ajustes')} euId={DEMO ? 'u1' : perfil.id} pastas={admPastas} />
-  if (tela === 'ajustes') return <AjustesNovo linha={linha} mudarLinha={mudarLinha} usuario={usuario} mudarNome={mudarNome} op={op} sair={() => { setTela(''); void sair() }} voltar={() => setTela('')}
+  if (tela === 'ajustes') return <AjustesNovo linha={linha} mudarLinha={mudarLinha} tema={tema} escolherTema={escolherTema} usuario={usuario} mudarNome={mudarNome} op={op} sair={() => { setTela(''); void sair() }} voltar={() => setTela('')}
     adm={ehAdm ? (DEMO ? { pessoas: 4, convites: 2 } : contaAdm ?? { pessoas: 0, convites: 0 }) : undefined} abrirAcessos={ehAdm ? () => setTela('acessos') : undefined} />
   if (painel && op) return <Painel linha={linha} op={op} usuario={usuario} foco={painel} recarregarOp={recarregar} sair={(mais) => { setPainel(null); if (mais) setTela('ajustes') }} />
-  return <InicioNovo atualizar={recarregar} abrirAjustes={() => setTela('ajustes')} abrirPainel={setPainel} abrirMais={maisAoVoltar} aoAbrirMais={() => setMaisAoVoltar(false)} linha={linha} mudarLinha={mudarLinha} nome={usuario.nome} op={op} erro={erroOp} sair={() => void sair()} entrarNaPasta={entrarNaPasta} retomar={retomar} apagouRascunho={(id) => setApagados((s) => new Set(s).add(id))} />
+  return <InicioNovo atualizar={recarregar} abrirAjustes={() => setTela('ajustes')} abrirPainel={setPainel} abrirMais={maisAoVoltar} aoAbrirMais={() => setMaisAoVoltar(false)} linha={linha} mudarLinha={mudarLinha} tema={tema} escolherTema={escolherTema} nome={usuario.nome} op={op} erro={erroOp} sair={() => void sair()} entrarNaPasta={entrarNaPasta} retomar={retomar} apagouRascunho={(id) => setApagados((s) => new Set(s).add(id))} />
 }
 
 function Abrindo() {

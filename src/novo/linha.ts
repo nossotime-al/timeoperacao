@@ -31,6 +31,46 @@ export function useLinha(): [Linha, (l: Linha) => void] {
   return [linha, setLinha]
 }
 
+/*
+ * Layouts novos do Nosso Time (dono 27/12 17:31: "Vamos colocar todos os layouts do nosso time e manter os que tem hoje do time em campo";
+ * 17:24: "Não se muda configuração nenhuma do que tem lá, só os layouts"). Os nove entram ao lado das três linhas, que não mudam.
+ * Cada layout novo usa as telas e as funções da linha 2 (o Cockpit); muda só o desenho: o Início tem a disposição de cada layout
+ * (InicioTema.tsx) e as outras telas ganham o tema novo (tema.css). A escolha fica neste aparelho, como a linha.
+ * Para testar direto pelo endereço: novo.html?tema=orbita
+ */
+export type Tema = 'nascente' | 'historia' | 'numeros' | 'origem' | 'mural' | 'orbita' | 'degraus' | 'cidade' | 'capa'
+export const TEMAS: { id: Tema; nome: string; desc: string }[] = [
+  { id: 'nascente', nome: 'Nascente', desc: 'O principal no centro e o que sai dele' },
+  { id: 'historia', nome: 'História', desc: 'Uma secretaria por vez, com o caminho dela' },
+  { id: 'numeros', nome: 'Números', desc: 'Tudo grande, lado a lado' },
+  { id: 'origem', nome: 'Origem', desc: 'De onde vem cada coisa, tudo ligado' },
+  { id: 'mural', nome: 'Mural', desc: 'A parede inteira em painéis cheios' },
+  { id: 'orbita', nome: 'Órbita', desc: 'A rede no centro, as secretarias em volta' },
+  { id: 'degraus', nome: 'Degraus', desc: 'A que mais precisa no alto, as outras descendo' },
+  { id: 'cidade', nome: 'Cidade', desc: 'Um prédio para cada secretaria, com as janelas acesas' },
+  { id: 'capa', nome: 'Capa', desc: 'A manchete enorme e as chamadas embaixo' },
+]
+const CHAVE_TEMA = 'novo-tema'
+const ehTema = (v: unknown): v is Tema => TEMAS.some((t) => t.id === v)
+
+export function lerTema(): Tema | null {
+  try {
+    const v = new URLSearchParams(location.search).get('tema') ?? localStorage.getItem(CHAVE_TEMA)
+    return ehTema(v) ? v : null
+  } catch { return null }
+}
+
+/** O layout novo escolhido (ou nenhum). Fica no html (data-tema) para o tema das outras telas. */
+export function useTema(): [Tema | null, (t: Tema | null) => void] {
+  const [tema, setTema] = useState<Tema | null>(lerTema)
+  useEffect(() => {
+    if (tema) document.documentElement.dataset.tema = tema; else delete document.documentElement.dataset.tema
+    if (tema) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#040b1c')
+    try { if (tema) localStorage.setItem(CHAVE_TEMA, tema); else localStorage.removeItem(CHAVE_TEMA) } catch { /* sem armazenamento */ }
+  }, [tema])
+  return [tema, setTema]
+}
+
 /** Resposta ao toque: vibração curta onde o aparelho deixa (Android); no iPhone fica só a animação. */
 export function tocar() {
   try { navigator.vibrate?.(8) } catch { /* sem vibração */ }
