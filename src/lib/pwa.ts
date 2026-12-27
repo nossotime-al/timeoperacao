@@ -78,21 +78,38 @@ export async function ativarAvisos() {
   await mostrar('Alertas ativados', 'Você vai ser avisado quando uma inspeção começar ou for concluída.')
 }
 
-async function mostrar(titulo: string, corpo: string) {
+async function mostrar(titulo: string, corpo: string, tag = titulo + corpo) {
   const reg = await navigator.serviceWorker.ready
-  await reg.showNotification(titulo, { body: corpo, icon: './icones/icone-192.png', badge: './icones/aviso-badge.png', tag: titulo + corpo })
+  await reg.showNotification(titulo, { body: corpo, icon: './icones/icone-192.png', badge: './icones/aviso-badge.png', tag })
+}
+/* Dono 27/12 (avisos repetidos): o mesmo aviso de inspeção não aparece de novo neste aparelho (outra aba, ou o app reaberto). */
+const CHAVE_VISTOS = 'op-avisos-vistos'
+function primeiraVezNoAparelho(id: string): boolean {
+  try {
+    const l: string[] = JSON.parse(localStorage.getItem(CHAVE_VISTOS) || '[]')
+    if (l.includes(id)) return false
+    localStorage.setItem(CHAVE_VISTOS, JSON.stringify([...l, id].slice(-100)))
+    return true
+  } catch { return true }
 }
 
-/** Escuta as inspeções e avisa sobre as de outras pessoas. Devolve a função que para de escutar. */
-export function vigiarInspecoes(euId: string, nomeDaUnidade: (id: number) => string): () => void {
+/**
+ * Escuta as inspeções e avisa sobre as de outras pessoas. Devolve a função que para de escutar.
+ * Dono 27/12 (avisos repetidos): quem já recebe este aviso pelo servidor neste aparelho (servidorAvisa) não recebe outro
+ * do app; "Inspeção começou" só para a inspeção criada depois que o app abriu (antes voltava a cada vez que o app abria);
+ * a etiqueta é a mesma do servidor, então o aparelho mostra um só.
+ */
+export function vigiarInspecoes(euId: string, nomeDaUnidade: (id: number) => string, servidorAvisa: () => boolean = () => false): () => void {
   const inicio = Date.now()
   const novo = (v: Vistoria) => Date.parse(v.updated_at ?? '') > inicio
+  const criadaAgora = (v: Vistoria) => Date.parse(v.created_at ?? '') > inicio - 5000
   const visto = new Map<string, string>()
   const tratar = (v: Vistoria) => {
-    if (!v || v.owner === euId || Notification.permission !== 'granted' || !novo(v)) return
+    if (!v || v.owner === euId || Notification.permission !== 'granted') return
     const antes = visto.get(v.id); visto.set(v.id, v.status)
-    if (v.status === 'draft' && !antes) void mostrar('Inspeção começou', `${v.inspector || 'Inspetor(a)'} · ${nomeDaUnidade(v.unit_id)}`)
-    if (v.status === 'completed' && antes !== 'completed') void mostrar('Inspeção concluída', `${v.inspector || 'Inspetor(a)'} · ${nomeDaUnidade(v.unit_id)}`)
+    if (!novo(v) || servidorAvisa()) return
+    if (v.status === 'draft' && !antes && criadaAgora(v) && primeiraVezNoAparelho('insp-' + v.id)) void mostrar('Inspeção começou', `${v.inspector || 'Inspetor(a)'} · ${nomeDaUnidade(v.unit_id)}`, 'insp-' + v.id)
+    if (v.status === 'completed' && antes !== 'completed' && primeiraVezNoAparelho('insp-ok-' + v.id)) void mostrar('Inspeção concluída', `${v.inspector || 'Inspetor(a)'} · ${nomeDaUnidade(v.unit_id)}`, 'insp-ok-' + v.id)
   }
   const a = onChildAdded(no('inspecoes'), (s) => tratar(s.val() as Vistoria))
   const b = onChildChanged(no('inspecoes'), (s) => tratar(s.val() as Vistoria))
