@@ -24,6 +24,15 @@ const montar = (ts, nome, ctx = {}) => {
 const usos = (f, re) => (ler(f).match(re) ?? []).length
 const travas = [
   {
+    // dono 27/12 ("vem 2, 3 vezes a mesma notificação"): o aviso de inspeção sai uma vez só por aparelho
+    erro: 'Aviso de inspeção voltou a repetir (app aberto e servidor juntos, ou "Inspeção começou" ao reabrir o app; corrigido em 27/12)',
+    falhou: async () => {
+      const pwa = ler('src/lib/pwa.ts'), app = ler('src/App.tsx'), push = ler('src/lib/push.ts')
+      return !(/if \(!novo\(v\) \|\| servidorAvisa\(\)\) return/.test(pwa) && /criadaAgora\(v\) && primeiraVezNoAparelho\('insp-' \+ v\.id\)/.test(pwa)
+        && /primeiraVezNoAparelho\('insp-ok-' \+ v\.id\)/.test(pwa) && /perfil\.role === 'adm_operacao' && pushNesteAparelho\(perfil\.id\)/.test(app) && /localStorage\.setItem\(CHAVE_PUSH, uid\)/.test(push))
+    },
+  },
+  {
     // dono 27/12 ("Publicar e corrigir"): anexo de um cliente não abre para outro (scripts/trava-anexo.mjs)
     erro: 'Anexo do Time em Campo voltou a abrir por link com chave, para qualquer pessoa (corrigido em 27/12)',
     falhou: async () => { const { conferirAnexo } = await import('./trava-anexo.mjs'); const p = conferirAnexo(new URL('..', import.meta.url).pathname, { modulo: 'src/lib/anexoSeguro.ts', mains: ['src/main.tsx', 'src/novo/main.tsx'], permitidos: ['src/lib/fotoPerfil.tsx'] }); if (p.length) console.error(p.join('\n')); return p.length > 0 },
