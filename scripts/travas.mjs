@@ -465,6 +465,19 @@ const travas = [
       return p.length > 0 || !existsSync('dist/icones/aviso-badge.png')
     },
   },
+  // Dono 27/12: "O time em campo tbm tem que ter a opção de instalar app no Android e iOS e notificações".
+  // Ajustes (todas as aparências) tem Alertas e Instalar; no iPhone o toque mostra o passo a passo da Apple, igual ao Nosso Time.
+  {
+    erro: 'Time em Campo sem Instalar ou Alertas nos Ajustes, ou sem o passo a passo do iPhone (27/12)',
+    falhou: () => {
+      const aj = ler('src/novo/AjustesNovo.tsx'), gi = ler('src/novo/GuiaIphone.tsx')
+      const iLiga = aj.indexOf('const ligarAlertas = async'), iGuia = aj.indexOf("if (precisaGuiaIphone()) { tocar(); setFolha({ t: 'iphone' }); return }"), iAtiva = aj.indexOf('ativarAvisos()', iLiga)
+      return !(iLiga > 0 && iGuia > iLiga && iAtiva > iGuia)
+        || !/folha\.t === 'iphone' \? <GuiaAlertasIphone /.test(aj) || !/\{instalarNoIphone\(\) \? <PassosIphone /.test(aj)
+        || (aj.match(/onClick=\{k\.ligarAlertas\}|k\.ligarAlertas[\],]/g) ?? []).length < 3 || (aj.match(/onClick=\{k\.instalar\}|k\.instalar[\],]/g) ?? []).length < 3
+        || !/Adicionar à Tela de Início/.test(gi) || !/<b>Permitir<\/b>/.test(gi) || !/export \{ precisaGuiaIphone \} from '\.\.\/GuiaIphone'/.test(gi)
+    },
+  },
 ]
 // chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
 await import('../src/chamada/trava.mjs')

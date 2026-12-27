@@ -13,6 +13,7 @@ import { clsDa } from './PastaNova'
 import { Ajuda } from './AjudaNova'
 import { BotoesLigar } from '../chamada/Chamada'
 import type { ChaveAjuda } from './ajudaNova'
+import { PassosIphone, instalarNoIphone, precisaGuiaIphone } from './GuiaIphone'
 
 /*
  * Etapa 6 · Ajustes (aba Mais), proposta nas três linhas aprovadas (Aurora, Cockpit, Marca).
@@ -27,11 +28,11 @@ type Props = {
   linha: Linha; mudarLinha: (l: Linha) => void; tema?: Tema | null; escolherTema?: (t: Tema) => void; usuario: { nome: string; email: string }; mudarNome: (n: string) => void
   op: Operacao | null; sair: () => void; voltar: () => void; adm?: { pessoas: number; convites: number }; abrirAcessos?: () => void
 }
-type Folha = null | { t: 'agenda' } | { t: 'agendar'; a: Alvo } | { t: 'suporte' } | { t: 'instalar' } | { t: 'nome' }
+type Folha = null | { t: 'agenda' } | { t: 'agendar'; a: Alvo } | { t: 'suporte' } | { t: 'instalar' } | { t: 'nome' } | { t: 'iphone' }
 type Alertas = 'ativos' | 'desligados' | 'bloqueados' | 'sem'
 
 const lerAlertas = (): Alertas => !avisosSuportados() ? 'sem' : Notification.permission === 'granted' ? 'ativos' : Notification.permission === 'denied' ? 'bloqueados' : 'desligados'
-const TXT_ALERTA: Record<Alertas, string> = { ativos: 'Ativos', desligados: 'Desligados', bloqueados: 'Bloqueados no celular', sem: 'Este navegador não mostra' }
+const TXT_ALERTA: Record<Alertas, string> = { ativos: 'Ativos', desligados: 'Desligados', bloqueados: 'Bloqueados no celular', sem: precisaGuiaIphone() ? 'Instale para ativar' : 'Este navegador não mostra' }
 const DIA_SEM = (iso: string) => ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'][new Date(`${iso.slice(0, 10)}T12:00`).getDay()]
 const frase = (s: string) => s.charAt(0) + s.slice(1).toLowerCase()
 const DIA_N = (iso: string) => String(Number(iso.slice(8, 10)))
@@ -97,6 +98,8 @@ export function AjustesNovo({ linha, mudarLinha, tema = null, escolherTema, usua
   const ligarAlertas = async () => {
     if (alertas === 'ativos') { tocar(); setAviso('Os alertas já estão ativos neste celular'); return }
     if (alertas === 'bloqueados') { tocar(); setAviso('Libere as notificações do app nos ajustes do celular'); return }
+    // dono 27/12: no iPhone sem o app instalado, o toque mostra o passo a passo da Apple (o mesmo do Nosso Time)
+    if (precisaGuiaIphone()) { tocar(); setFolha({ t: 'iphone' }); return }
     tocar(); setLigando(true)
     try {
       await Promise.race([ativarAvisos(), new Promise((_, n) => setTimeout(() => n(new Error('O celular não respondeu. Tente de novo.')), 8000))])
@@ -116,10 +119,11 @@ export function AjustesNovo({ linha, mudarLinha, tema = null, escolherTema, usua
       {linha === 2 ? <AjCk k={k} /> : linha === 3 ? <AjMc k={k} /> : <AjAu k={k} />}
       {folha?.t === 'agendar' && <FolhaAgendar linha={linha} alvo={folha.a} fechar={() => setFolha({ t: 'agenda' })} aviso={setAviso} />}
       {folha && folha.t !== 'agendar' && (
-        <FolhaN linha={linha} fechar={fechar} rotulo={{ agenda: 'Agenda de revisitas', suporte: 'Suporte', instalar: 'Instalar no celular', nome: 'Seu perfil' }[folha.t]}>
+        <FolhaN linha={linha} fechar={fechar} rotulo={{ agenda: 'Agenda de revisitas', suporte: 'Suporte', instalar: 'Instalar no celular', nome: 'Seu perfil', iphone: 'Alertas no iPhone' }[folha.t]}>
           {folha.t === 'agenda' ? <ListaAgenda linha={linha} lista={agenda} fechar={fechar} abrir={(a) => { tocar(); setFolha({ t: 'agendar', a }) }} />
             : folha.t === 'suporte' ? <SuporteNovo linha={linha} usuario={usuario} fechar={fechar} />
             : folha.t === 'instalar' ? <Instalar linha={linha} fechar={fechar} />
+            : folha.t === 'iphone' ? <GuiaAlertasIphone linha={linha} fechar={fechar} />
             : <>{auth.currentUser && <TrocarFoto uid={auth.currentUser.uid} nome={usuario.nome} aoMudar={setAviso} />}<EditarNome linha={linha} atual={usuario.nome} fechar={fechar} salvar={(n) => { mudarNome(n); setFolha(null); setAviso('Nome atualizado') }} /></>}
         </FolhaN>
       )}
@@ -529,7 +533,18 @@ function Instalar({ linha, fechar }: { linha: Linha; fechar: () => void }) {
         <li><Ic n="nuvem" t={18} />Continua salvando quando a internet cai</li>
         <li><Ic n="sino" t={18} />Recebe os alertas das vistorias</li>
       </ul>
-      <p className="ajn-passos"><Ic n="ajuda" t={18} />{passosInstalacao()}</p>
+      {instalarNoIphone() ? <PassosIphone nome={nomeDoIcone()} /> : <p className="ajn-passos"><Ic n="ajuda" t={18} />{passosInstalacao()}</p>}
+      <button type="button" className="ajn-prim toque" data-foco onClick={fechar}><span>Entendi</span></button>
+    </>
+  )
+}
+/** Nome que o ícone ganha na Tela de Início do iPhone. */
+const nomeDoIcone = () => document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]')?.content || 'Time em Campo'
+function GuiaAlertasIphone({ linha, fechar }: { linha: Linha; fechar: () => void }) {
+  return (
+    <>
+      <CabFolha linha={linha} ic="sino" sobre="Este iPhone" t="Alertas no iPhone" fechar={fechar} />
+      <PassosIphone nome={nomeDoIcone()} />
       <button type="button" className="ajn-prim toque" data-foco onClick={fechar}><span>Entendi</span></button>
     </>
   )
