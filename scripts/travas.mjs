@@ -444,6 +444,17 @@ const travas = [
       return !abre || novos || fora.length > 0 || !/const mudarLinha = \(l: Linha\) => \{ mudarTema\(null\); mudarLinhaBase\(l\) \}/.test(app)
     },
   },
+  // Dono 27/12: "Instalar app no Android não está funcionando... Trave tbm". O manifesto feito na memória (blob:) depois do login
+  // era recusado pela proteção do site e pelo Android. Confere o código e o site gerado (scripts/trava-instalar.mjs).
+  {
+    erro: 'o app deixou de instalar no Android, no iPhone ou no computador (manifesto, ícones ou service worker) (27/12)',
+    falhou: async () => {
+      const { conferirInstalacao } = await import('./trava-instalar.mjs')
+      const p = conferirInstalacao(process.cwd())
+      if (p.length) console.error('  ' + p.join('\n  '))
+      return p.length > 0 || !/<link rel="manifest" href="\.\/manifest\.webmanifest"/.test(html) || !existsSync('dist/manifest.webmanifest') || !existsSync('dist/sw.js')
+    },
+  },
 ]
 // chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
 await import('../src/chamada/trava.mjs')
