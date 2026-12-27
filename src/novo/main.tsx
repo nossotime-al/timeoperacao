@@ -11,6 +11,7 @@ import { sairPorInatividade } from '../lib/inatividade'
 import { entrarComPasse } from '../lib/passe'
 import { Protecao } from '../Protecao'
 import { montarFaixaEspelho } from './FaixaEspelho'
+import { ligarTermo } from '../termo/ligar'
 import { CamadaChamada } from '../chamada/Chamada'
 import '../chamada/chamada.css'
 import './novo.css'
@@ -39,6 +40,8 @@ import './tema.css'
 // O Time em Campo nos três modelos (Aurora, Cockpit e Marca). Só o CSS novo entra aqui.
 // Mesma proteção do app de antes: sentinela de erros, entrada pelo passe do Nosso Time, saída por inatividade e atualização sozinha.
 ligarSentinela({ app: 'OP', db, auth, org: () => ORGAO })
+// dono 27/12: antes de o aparelho pedir câmera, microfone, localização, notificações ou a tela, o app explica para que serve
+ligarTermo()
 registrarAplicativo()
 void entrarComPasse()
 // enquanto uma coleta está aberta (body data-ocupado), não sai nem recarrega sozinho
