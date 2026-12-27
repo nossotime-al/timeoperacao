@@ -11,7 +11,6 @@ import { useEsc } from './movimento'
 import type { Operacao } from './operacao'
 import { clsDa } from './PastaNova'
 import { Ajuda } from './AjudaNova'
-import { BotoesLigar } from '../chamada/Chamada'
 import type { ChaveAjuda } from './ajudaNova'
 import { PassosIphone, instalarNoIphone, precisaGuiaIphone } from './GuiaIphone'
 
@@ -580,9 +579,7 @@ function SuporteNovo({ linha, usuario, fechar }: { linha: Linha; usuario: { nome
   const hora = (t: number) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
   return (
     <div className="ajn-sup">
-      {/* dono 13/12: chamada de voz e de vídeo com o Time ADM, com a tela compartilhada se a pessoa quiser */}
-      <CabFolha linha={linha} ic="apoio" sobre={linha === 2 ? 'Canal direto com o Time ADM' : 'Time ADM · uma conversa só'} t="Suporte" fechar={fechar}
-        extra={<BotoesLigar destino={{ origem: 'suporte', para: 'suporte', app: 'Time em Campo', orgao: ORGAO }} />} />
+      <CabFolha linha={linha} ic="apoio" sobre={linha === 2 ? 'Canal direto com o Time ADM' : 'Time ADM · uma conversa só'} t="Suporte" fechar={fechar} />
       <div className="ajn-sup-msgs" aria-live="polite">
         {msgs.length === 0 && (
           <div className="ajn-sup-vazio">
