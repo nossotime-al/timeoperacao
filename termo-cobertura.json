@@ -1,0 +1,169 @@
+{
+  "app": "timeemcampo",
+  "termo_versao": "1.0",
+  "termo_hash": "dbc0b0bc75a8f7eb8479858215481560068e42338286d50ea4bb31066192d067",
+  "pastas": [
+    "src",
+    "public",
+    "index.html",
+    "convite.html",
+    "novo.html",
+    "deploy",
+    "robo"
+  ],
+  "ignorar_hosts": "^(?:localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|schemas\\.openxmlformats\\.org|(?:www\\.)?w3\\.org|purl\\.org|exemplo.*|example\\.com|.*\\.example|ns\\.adobe\\.com|schemas\\.microsoft\\.com|mal\\.com|site\\.qualquer|x\\.com)$",
+  "permissoes": [
+    "area_transferencia",
+    "camera",
+    "localizacao",
+    "microfone",
+    "vibracao",
+    "tela_acesa",
+    "tela",
+    "notificacoes",
+    "instalar",
+    "ditado"
+  ],
+  "servicos": {
+    "wa.me": {
+      "nome": "Meta",
+      "secao": "terceiros"
+    },
+    "googleapis.com": {
+      "nome": "Google",
+      "secao": "terceiros"
+    },
+    "cloudfunctions.net": {
+      "nome": "Google",
+      "secao": "terceiros"
+    },
+    "timeadm.site": "proprio",
+    "openstreetmap.org": {
+      "nome": "OpenStreetMap",
+      "secao": "terceiros"
+    },
+    "google.com": {
+      "nome": "Google",
+      "secao": "terceiros"
+    },
+    "timeresolve.site": "proprio",
+    "nossotime.site": "proprio"
+  },
+  "pacotes": {
+    "arquivos": [
+      "package.json"
+    ],
+    "lista": {
+      "@mediapipe/tasks-vision": "interno",
+      "@types/leaflet": "interno",
+      "firebase": "googleapis.com",
+      "html2canvas-pro": "interno",
+      "leaflet": "interno",
+      "pdf-lib": "interno",
+      "pdfjs-dist": "interno",
+      "react": "interno",
+      "react-dom": "interno",
+      "rrweb": "interno"
+    }
+  },
+  "arquivos": {
+    "telas": {
+      "padrao": "^src/(?:novo/)?[^/]+\\.tsx$",
+      "lista": {
+        "src/Acessos.tsx": "revisado",
+        "src/Ajuda.tsx": "revisado",
+        "src/Aparencia.tsx": "revisado",
+        "src/App.tsx": "revisado",
+        "src/Assinatura.tsx": "revisado",
+        "src/Atualizar.tsx": "revisado",
+        "src/AvisoOffline.tsx": "revisado",
+        "src/Chamados.tsx": "revisado",
+        "src/Chegada.tsx": "revisado",
+        "src/Conversa.tsx": "revisado",
+        "src/DuasEtapas.tsx": "revisado",
+        "src/Entrada.tsx": "revisado",
+        "src/EntradaResolve.tsx": "revisado",
+        "src/Fixados.tsx": "revisado",
+        "src/Foco.tsx": "revisado",
+        "src/Formulario.tsx": "revisado",
+        "src/Formularios.tsx": "revisado",
+        "src/GuiaIphone.tsx": "revisado",
+        "src/Inicio.tsx": "revisado",
+        "src/InicioModelos.tsx": "revisado",
+        "src/InspecaoNova.tsx": "revisado",
+        "src/Instalar.tsx": "revisado",
+        "src/MapaCalor.tsx": "revisado",
+        "src/Mesa.tsx": "revisado",
+        "src/Microfone.tsx": "revisado",
+        "src/Painel.tsx": "revisado",
+        "src/Prontuario.tsx": "revisado",
+        "src/Protecao.tsx": "revisado",
+        "src/Relatorio.tsx": "revisado",
+        "src/RelatorioGeral.tsx": "revisado",
+        "src/Resolucao.tsx": "revisado",
+        "src/Roteiro.tsx": "revisado",
+        "src/Suporte.tsx": "revisado",
+        "src/Unidades.tsx": "revisado",
+        "src/convite.tsx": "revisado",
+        "src/main.tsx": "revisado",
+        "src/novo/AbasPasta.tsx": "revisado",
+        "src/novo/AcessosNovo.tsx": "revisado",
+        "src/novo/Agrupar.tsx": "revisado",
+        "src/novo/AjudaNova.tsx": "revisado",
+        "src/novo/AjustesNovo.tsx": "revisado",
+        "src/novo/ApagarComSenha.tsx": "revisado",
+        "src/novo/Apoio.tsx": "revisado",
+        "src/novo/Atualizar.tsx": "revisado",
+        "src/novo/Clicavel.tsx": "revisado",
+        "src/novo/Coleta.tsx": "revisado",
+        "src/novo/ColetaNova.tsx": "revisado",
+        "src/novo/Comparacao.tsx": "revisado",
+        "src/novo/EntradaNova.tsx": "revisado",
+        "src/novo/Fabrica.tsx": "revisado",
+        "src/novo/FabricaNova.tsx": "revisado",
+        "src/novo/FaixaEspelho.tsx": "revisado",
+        "src/novo/InicioNovo.tsx": "revisado",
+        "src/novo/InicioTema.tsx": "revisado",
+        "src/novo/Notificacao.tsx": "revisado",
+        "src/novo/NovaVistoria.tsx": "revisado",
+        "src/novo/NovoApp.tsx": "revisado",
+        "src/novo/Painel.tsx": "revisado",
+        "src/novo/PainelNovo.tsx": "revisado",
+        "src/novo/PastaNova.tsx": "revisado",
+        "src/novo/RelNova.tsx": "revisado",
+        "src/novo/Relatorio.tsx": "revisado",
+        "src/novo/icones.tsx": "revisado",
+        "src/novo/main.tsx": "revisado",
+        "src/ui.tsx": "revisado"
+      }
+    }
+  },
+  "original": "https://raw.githubusercontent.com/nossotime-al/nossotime/main",
+  "dados": {
+    "regras": "firebase/database.rules.json",
+    "caminhos": [
+      "",
+      "orgaos/$orgao"
+    ],
+    "nos": {
+      "orgaos": "dados",
+      "usuarios_orgao": "dados",
+      "timeadm": "dados",
+      "orgaos/$orgao/config": "dados",
+      "orgaos/$orgao/privado": "dados",
+      "orgaos/$orgao/usuarios": "dados",
+      "orgaos/$orgao/convites": "dados",
+      "orgaos/$orgao/painel_fixados": "dados",
+      "orgaos/$orgao/unidades": "dados",
+      "orgaos/$orgao/inspecoes": "dados",
+      "orgaos/$orgao/pendencias": "dados",
+      "orgaos/$orgao/relatorios": "dados",
+      "orgaos/$orgao/chamados": "dados",
+      "orgaos/$orgao/chamados_chave": "dados",
+      "orgaos/$orgao/lixeira": "dados",
+      "orgaos/$orgao/presenca": "dados",
+      "orgaos/$orgao/formularios_modelos": "dados",
+      "orgaos/$orgao/formularios_respostas": "dados"
+    }
+  }
+}

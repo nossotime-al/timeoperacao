@@ -36,6 +36,9 @@ jobs:
         run: python3 scripts/aplicar_config.py
       - run: npm ci --no-audit --no-fund
       - run: npm run build
+      - name: Trava do termo de uso (dono 27/12)
+        # função, dado, permissão ou serviço novo sem estar no termo de uso, ou cópia do termo diferente da do nossotime: nada vai para o ar
+        run: node scripts/trava-termo.mjs
       - name: Travas contra erros já corrigidos
         run: node scripts/travas.mjs
       - name: Trava da "Entrar como" (dono 13/12)

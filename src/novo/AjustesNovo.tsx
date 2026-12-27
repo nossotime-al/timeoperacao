@@ -258,6 +258,7 @@ function AjAu({ k }: { k: K }) {
 
       <span className="au-eyebrow ajn-au-eye">Aparência deste celular<Ajuda chave="aparencia" /></span>
       <Aparencia k={k} />
+      <a className="au-item toque" href="#termo"><span className="au-sair-ic"><Ic n="escudo" t={20} w={2} /></span><span className="nv-cresce"><b>Termo de uso e privacidade</b><small>Regras, dados guardados e permissões</small></span><Ic n="direita" t={17} /></a>
       <button type="button" className={'au-item au-sair ajn-sair toque' + (k.saindo ? ' armado' : '')} onClick={k.botaoSair} aria-live="polite">
         <span className="au-sair-ic"><Ic n="sair" t={20} w={2} /></span>
         <span className="nv-cresce"><b>{k.saindo ? 'Toque de novo para sair' : 'Sair da conta'}</b><small>Rascunhos ficam salvos na nuvem</small></span>
@@ -320,6 +321,7 @@ function AjCk({ k }: { k: K }) {
       <h2 className="ck-lbl ajn-ck-h">Módulos</h2>
       <div className="ajn-ck-mods">
         <button type="button" className="ck-pn ajn-ck-mod toque" onClick={() => k.abrir({ t: 'suporte' })}><span className="ajn-ck-mic" aria-hidden="true"><Ic n="apoio" t={18} /></span><span className="nv-cresce"><b>Suporte</b><small className="nv-mono">Canal direto · Time ADM</small></span><Ic n="direita" t={17} /></button>
+        <a className="ck-pn ajn-ck-mod toque" href="#termo"><span className="ajn-ck-mic" aria-hidden="true"><Ic n="escudo" t={18} /></span><span className="nv-cresce"><b>Termo de uso</b><small className="nv-mono">Regras · dados · permissões</small></span><Ic n="direita" t={17} /></a>
         {k.acessos && k.adm && <button type="button" className="ck-pn ajn-ck-mod toque" onClick={k.acessos}><span className="ajn-ck-mic" aria-hidden="true"><Ic n="pessoa" t={18} /></span><span className="nv-cresce"><b>Acessos</b><small className="nv-mono">{k.adm.pessoas} ativos · {k.adm.convites} convites</small></span><Ic n="direita" t={17} /></button>}
       </div>
       <button type="button" className={'ck-bt bad ajn-sair ajn-ck-sair toque' + (k.saindo ? ' armado' : '')} onClick={k.botaoSair} aria-live="polite">
@@ -337,6 +339,7 @@ function AjMc({ k }: { k: K }) {
     ['sino', 'Alertas', k.ligando ? 'Ativando…' : TXT_ALERTA[k.alertas], k.ligarAlertas, k.alertas === 'ativos' ? 'ok' : 'pede'],
     ['baixar', k.noCelular ? 'Instalado' : 'Instalar', k.noCelular ? 'Abre pelo ícone' : 'Tela cheia', k.instalar, k.noCelular ? 'ok' : ''],
     ['apoio', 'Suporte', 'Time ADM', () => k.abrir({ t: 'suporte' }), ''],
+    ['escudo', 'Termo de uso', 'Regras e privacidade', () => { location.hash = '#termo' }, ''],
   ]
   if (k.acessos && k.adm) atalhos.push(['pessoa', 'Acessos', `${k.adm.pessoas} pessoas`, k.acessos, k.adm.convites ? 'tem' : ''])
   return (

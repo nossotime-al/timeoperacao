@@ -12,6 +12,7 @@ import { Painel, type Foco } from './Painel'
 import { useLinha, useTema, type Linha, type Tema } from './linha'
 import { ligarChamadas } from '../chamada/app'
 import { semRascunhos, useOperacao, type Pasta, type Rascunho } from './operacao'
+import { useAceiteDoTermo } from '../termo/ligar'
 
 /*
  * O Time em Campo, nos três modelos aprovados (Aurora, Cockpit e Marca): entrada, início, nova vistoria, coleta, painel,
@@ -95,6 +96,8 @@ export function NovoApp() {
   const nomeChamada = perfil?.approved ? nomeLocal || perfil.name || perfil.email : null
   useEffect(() => (nomeChamada ? ligarChamadas(nomeChamada) : undefined), [nomeChamada])
 
+  // dono 27/12: só abre depois de aceitar a versão atual do termo de uso (src/termo)
+  const aceitouTermo = useAceiteDoTermo(!DEMO && perfil?.approved && perfil.ativo !== false ? perfil.id : undefined)
   if (carregando || sessao === null) return <Abrindo />
   const problema = sessao && !DEMO ? (!perfil ? 'sem-acesso' : perfil.ativo === false ? 'desativado' : !perfil.approved ? 'sem-acesso' : null) : null
   if (!perfil?.approved || problema) {
@@ -105,6 +108,7 @@ export function NovoApp() {
       </>
     )
   }
+  if (!DEMO && !aceitouTermo) return <Abrindo />
   if (pasta) return <NovaVistoria key={pasta.orgao} linha={linha} pasta={pasta} uid={DEMO ? undefined : perfil.id} usuario={{ nome: perfil.name || perfil.email, email: perfil.email }} retomar={retomando} sair={() => { setRetomando(undefined); setPasta(null) }} />
   const usuario = { nome: nomeLocal || perfil.name || perfil.email, email: perfil.email }
   // no exemplo, a entrada do ADM; no app, quem é ADM em ao menos uma secretaria
