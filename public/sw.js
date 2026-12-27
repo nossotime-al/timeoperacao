@@ -38,7 +38,7 @@ self.addEventListener('push', (e) => {
   e.waitUntil(self.registration.showNotification(titulo, {
     body: d.texto || d.body || '',
     icon: 'icones/icone-192.png',
-    badge: 'icones/icone-192.png',
+    badge: 'icones/aviso-badge.png',
     data: { url: d.url || './' },
     tag: d.tag || titulo,
     renotify: true,
