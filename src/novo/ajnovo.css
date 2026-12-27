@@ -515,3 +515,7 @@ input.ajn-hora { min-width: 110px }
 .acn-vg.aberta .acn-seta { transform: rotate(180deg) }
 .acn-sec { padding-right: 26px } .acn-sec-t small { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word }
 .acn-sec { padding-right: 10px } .acn-sec-t b { padding-right: 18px } .acn-sec-t small { overflow-wrap: normal; hyphens: manual; -webkit-hyphens: manual }
+/* dono 27/12: passo a passo do iPhone (o mesmo do Nosso Time), no visual do bloco de passos */
+.ajn-guia { margin-top: 16px; padding: 14px 16px; border-radius: 16px; background: rgba(120,130,150,.07); font-size: 14px; line-height: 1.5 }
+.ajn-guia p { margin: 0 }
+.ajn-guia ol { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 8px }
