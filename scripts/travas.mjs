@@ -24,6 +24,11 @@ const montar = (ts, nome, ctx = {}) => {
 const usos = (f, re) => (ler(f).match(re) ?? []).length
 const travas = [
   {
+    // dono 27/12 ("Publicar e corrigir"): anexo de um cliente não abre para outro (scripts/trava-anexo.mjs)
+    erro: 'Anexo do Time em Campo voltou a abrir por link com chave, para qualquer pessoa (corrigido em 27/12)',
+    falhou: async () => { const { conferirAnexo } = await import('./trava-anexo.mjs'); const p = conferirAnexo(new URL('..', import.meta.url).pathname, { modulo: 'src/lib/anexoSeguro.ts', mains: ['src/main.tsx', 'src/novo/main.tsx'], permitidos: ['src/lib/fotoPerfil.tsx'] }); if (p.length) console.error(p.join('\n')); return p.length > 0 },
+  },
+  {
     erro: 'Entrada do Time em Campo: a trava de segurança do site (CSP) bloqueava código solto na página (corrigido em 11/12)',
     falhou: () => [...html.matchAll(/<script\b([^>]*)>/gi)].filter((m) => !/\bsrc=/.test(m[1]) && !/application\/(ld\+)?json/.test(m[1])).length > 0,
   },

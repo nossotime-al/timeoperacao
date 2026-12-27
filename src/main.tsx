@@ -7,6 +7,8 @@ import { vigiarAtualizacoes } from './lib/atualizar'
 import { enviandoAgora } from './lib/drive'
 import { fotosSoNaMemoria } from './lib/armazenamento'
 import { auth, db, ORGAO } from './lib/firebase'
+import { entregarArquivo } from './lib/entregarArquivo'
+import { ligarAnexoSeguro } from './lib/anexoSeguro'
 import { ligarSentinela } from './lib/sentinela'
 import { Protecao } from './Protecao'
 import { sairPorInatividade } from './lib/inatividade'
@@ -19,6 +21,8 @@ import './foco.css'
 import './insp-nova.css'
 import './estilos.css'
 
+// dono 27/12: anexo só abre para quem pode ver (o servidor confere o crachá antes de entregar)
+ligarAnexoSeguro(async () => { await auth.authStateReady(); return auth.currentUser ? auth.currentUser.getIdToken() : null }, { baixar: (b, nome) => entregarArquivo(b, nome) })
 ligarSentinela({ app: 'OP', db, auth, org: () => ORGAO })
 registrarAplicativo()
 aplicarTema()
