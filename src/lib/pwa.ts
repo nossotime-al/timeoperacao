@@ -80,7 +80,7 @@ export async function ativarAvisos() {
 
 async function mostrar(titulo: string, corpo: string) {
   const reg = await navigator.serviceWorker.ready
-  await reg.showNotification(titulo, { body: corpo, icon: './icones/icone-192.png', badge: './icones/icone-192.png', tag: titulo + corpo })
+  await reg.showNotification(titulo, { body: corpo, icon: './icones/icone-192.png', badge: './icones/aviso-badge.png', tag: titulo + corpo })
 }
 
 /** Escuta as inspeções e avisa sobre as de outras pessoas. Devolve a função que para de escutar. */

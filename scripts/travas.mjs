@@ -455,6 +455,16 @@ const travas = [
       return p.length > 0 || !/<link rel="manifest" href="\.\/manifest\.webmanifest"/.test(html) || !existsSync('dist/manifest.webmanifest') || !existsSync('dist/sw.js')
     },
   },
+  // dono 27/12 (print do Android): o aviso aparecia como um quadrado branco na barra de cima; tem de ser a logo em branco, fundo transparente
+  {
+    erro: 'o aviso no Android voltou a aparecer como quadrado branco na barra de cima (sem a logo) (27/12)',
+    falhou: async () => {
+      const { conferirAviso } = await import('./trava-instalar.mjs')
+      const p = conferirAviso(process.cwd())
+      if (p.length) console.error('  ' + p.join('\n  '))
+      return p.length > 0 || !existsSync('dist/icones/aviso-badge.png')
+    },
+  },
 ]
 // chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
 await import('../src/chamada/trava.mjs')
