@@ -5,7 +5,8 @@
  * funcionando só no aparelho e o app tenta de novo depois.
  */
 import { get, set } from 'firebase/database'
-import { getDownloadURL, ref as refArq, uploadBytes } from 'firebase/storage'
+import { ref as refArq, uploadBytes } from 'firebase/storage'
+import { enderecoSemChave } from './anexoSeguro' // dono 27/12: anexo sem chave, aberto só pelo servidor
 import { DEMO, caminho, limpo, no, storage } from './firebase'
 import type { Midia, Unidade, Vistoria } from './modelo'
 import { midiaDemo } from './armazenamento'
@@ -25,7 +26,7 @@ export async function enviarFoto(v: Vistoria, _u: Unidade | undefined, m: Midia,
   return comContagem(async () => {
     const r = refArq(storage, caminho('inspecoes', v.id, m.room ?? 'geral', m.id + '.jpg'))
     await uploadBytes(r, blob, { contentType: blob.type || 'image/jpeg' })
-    return getDownloadURL(r)
+    return enderecoSemChave(r.fullPath)
   })
 }
 
@@ -49,7 +50,7 @@ export async function enviarAoDrive(v: Vistoria, u: Unidade | undefined, pdf: { 
     progresso('enviando o PDF…')
     const r = refArq(storage, caminho('relatorios', v.id + '.pdf'))
     await uploadBytes(r, new Blob([pdf.bytes as BlobPart], { type: 'application/pdf' }), { contentType: 'application/pdf', contentDisposition: `inline; filename="${pdf.nome}"` })
-    const pdf_url = await getDownloadURL(r)
+    const pdf_url = enderecoSemChave(r.fullPath)
     return { inspection_id: v.id, pasta_url: '', pdf_url, pdf_id: r.fullPath, fotos }
   })
 }

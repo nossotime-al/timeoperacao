@@ -1,5 +1,6 @@
 import { get, onValue, push, ref, serverTimestamp, set, update } from 'firebase/database'
-import { getDownloadURL, ref as sref, uploadBytes } from 'firebase/storage'
+import { ref as sref, uploadBytes } from 'firebase/storage'
+import { enderecoSemChave } from './anexoSeguro' // dono 27/12: anexo sem chave, aberto só pelo servidor
 import { auth, caminho, db, limpo, no, storage, ORGAO } from './firebase'
 import { chavePendencia } from './armazenamento'
 import { comTempo, ehFalhaDeRede, guardarCache, guardarNaFila, lerCache, registrarEnvio, semInternet } from './offline'
@@ -64,7 +65,7 @@ export async function enviarFoto(chamadoId: string, tipo: 'antes' | 'depois' | '
   const path = `orgaos/${ORGAO}/chamados/${chamadoId}/${tipo}-${Date.now()}.jpg`
   const r = sref(storage, path)
   await uploadBytes(r, arquivo, { contentType: arquivo.type || 'image/jpeg' })
-  return limpo({ url: await getDownloadURL(r), path, em: Date.now(), lat: geo?.lat, lng: geo?.lng })
+  return limpo({ url: enderecoSemChave(r.fullPath), path, em: Date.now(), lat: geo?.lat, lng: geo?.lng })
 }
 
 /** Procura chamado em aberto com a mesma chave (regra exata). */

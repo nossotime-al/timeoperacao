@@ -1,4 +1,5 @@
-import { getDownloadURL, ref as refArq, uploadBytes } from 'firebase/storage'
+import { ref as refArq, uploadBytes } from 'firebase/storage'
+import { enderecoSemChave } from './anexoSeguro' // dono 27/12: anexo sem chave, aberto só pelo servidor
 import { auth, caminho, DEMO, ORGAO, storage } from './firebase'
 import { midiaDemo } from './armazenamento'
 import { baixarFoto } from './drive'
@@ -21,7 +22,7 @@ export async function guardarAudioNaNuvem(vid: string, roomId: string, fala: Fal
     const ext = blob.type.includes('mp4') ? 'm4a' : 'webm'
     const r = refArq(storage, caminho('inspecoes', vid, roomId, `audio-${fala.id}.${ext}`))
     await uploadBytes(r, blob, { contentType: blob.type.split(';')[0] || 'audio/webm' })
-    return await getDownloadURL(r)
+    return enderecoSemChave(r.fullPath)
   } catch { return null }
 }
 
