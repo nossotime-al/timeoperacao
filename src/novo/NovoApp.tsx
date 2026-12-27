@@ -10,7 +10,6 @@ import { InicioNovo } from './InicioNovo'
 import { NovaVistoria } from './NovaVistoria'
 import { Painel, type Foco } from './Painel'
 import { useLinha, useTema, type Linha, type Tema } from './linha'
-import { ligarChamadas } from '../chamada/app'
 import { semRascunhos, useOperacao, type Pasta, type Rascunho } from './operacao'
 import { useAceiteDoTermo } from '../termo/ligar'
 
@@ -91,10 +90,6 @@ export function NovoApp() {
     if (!p) return
     setRetomando(r.local); setPasta(p)
   }
-
-  // dono 13/12: chamada de voz e vídeo com o suporte (no exemplo, o Time ADM é simulado e nada é enviado)
-  const nomeChamada = perfil?.approved ? nomeLocal || perfil.name || perfil.email : null
-  useEffect(() => (nomeChamada ? ligarChamadas(nomeChamada) : undefined), [nomeChamada])
 
   // dono 27/12: só abre depois de aceitar a versão atual do termo de uso (src/termo)
   const aceitouTermo = useAceiteDoTermo(!DEMO && perfil?.approved && perfil.ativo !== false ? perfil.id : undefined)

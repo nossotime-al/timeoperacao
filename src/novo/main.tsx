@@ -14,8 +14,6 @@ import { entrarComPasse } from '../lib/passe'
 import { Protecao } from '../Protecao'
 import { montarFaixaEspelho } from './FaixaEspelho'
 import { ligarTermo } from '../termo/ligar'
-import { CamadaChamada } from '../chamada/Chamada'
-import '../chamada/chamada.css'
 import './novo.css'
 import './vistoria.css'
 import './coleta.css'
@@ -52,5 +50,5 @@ void entrarComPasse()
 const ocupado = () => document.body.dataset.ocupado === 'sim'
 sairPorInatividade(auth, 8, false, ocupado)
 vigiarAtualizacoes(ocupado)
-createRoot(document.getElementById('root')!).render(<StrictMode><Protecao><NovoApp /><CamadaChamada /></Protecao></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><Protecao><NovoApp /></Protecao></StrictMode>)
 montarFaixaEspelho()
