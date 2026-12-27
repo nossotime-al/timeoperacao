@@ -413,6 +413,37 @@ const travas = [
         || !/e\.adm === true && e\.app === 'op' && e\.org === org && e\.ate > Date\.now\(\)/.test(es)
     },
   },
+  // ---------------------------------------------------------------- layouts novos do Nosso Time (dono 27/12)
+  {
+    erro: 'Layouts novos (dono 27/12): Aurora, Cockpit e Marca continuam como estão, com o Início de cada um, ao lado dos nove layouts novos',
+    falhou: () => {
+      const li = ler('src/novo/linha.ts'), ini = ler('src/novo/InicioNovo.tsx')
+      const linhas = [...li.matchAll(/\{ n: (\d), nome: '([^']+)'/g)].map((m) => m[1] + m[2]).join('|')
+      return linhas !== '1Claro|2Escuro|3Cor do cliente' || !/else if \(linha === 2\) corpo = <Cockpit/.test(ini) || !/else if \(linha === 3\) corpo = <Marca/.test(ini) || !/else corpo = <Aurora/.test(ini)
+    },
+  },
+  {
+    erro: 'Layouts novos (dono 27/12): os nove do Nosso Time (Nascente, História, Números, Origem, Mural, Órbita, Degraus, Cidade e Capa) estão na escolha e cada um tem o seu Início',
+    falhou: () => {
+      const li = ler('src/novo/linha.ts'), it = ler('src/novo/InicioTema.tsx'), ini = ler('src/novo/InicioNovo.tsx'), aj = ler('src/novo/AjustesNovo.tsx')
+      const ids = [...li.matchAll(/\{ id: '([a-z]+)', nome:/g)].map((m) => m[1]).join(',')
+      const funcoes = ['Nascente', 'Historia', 'Numeros', 'Origem', 'Mural', 'Orbita', 'Degraus', 'Cidade', 'Capa'].every((f) => it.includes(`function ${f}(k: Pedaco)`))
+      return ids !== 'nascente,historia,numeros,origem,mural,orbita,degraus,cidade,capa' || !funcoes
+        || usos('src/novo/InicioNovo.tsx', /<TemasNovos /g) !== 3 || usos('src/novo/AjustesNovo.tsx', /<TemasNovos /g) !== 3 || !/else if \(tema\) corpo = <InicioTema/.test(ini) || !aj
+    },
+  },
+  {
+    erro: 'Layouts novos (dono 27/12 17:24, "não se muda configuração nenhuma, só os layouts"): o Início abre o mesmo que abre hoje, sem botão novo, e o tema só pinta com o layout escolhido',
+    falhou: () => {
+      const it = ler('src/novo/InicioTema.tsx'), css = ler('src/novo/tema.css'), app = ler('src/novo/NovoApp.tsx')
+      const abre = ['ver.painel', 'ver.todas', "ver.nota('Péssima')", "ver.nota('Regular')", 'ver.local(x.local, x.orgao)', 'ver.rede', 'retomar(r)', 'pasta(p)'].every((x) => it.includes(x))
+      const novos = /Nova vistoria|pedir apoio|\bIA\b|Gemini/i.test(it)
+      // toda regra do tema.css começa no html com data-tema ou nas peças do Início novo (.tm-): Aurora, Cockpit e Marca não mudam
+      const fora = css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map((b) => b.split('{')[0].trim()).filter((sel) => sel && !/^@(media|keyframes)/.test(sel) && !/^(to|from|\d+%)$/.test(sel))
+        .flatMap((sel) => sel.replace(/^@media[^{]*/, '').split(/,(?![^(]*\))/)).map((x) => x.trim()).filter((x) => x && !/^html\[data-tema\]/.test(x) && !/^\.tm-/.test(x) && !/^(to|from)$/.test(x))
+      return !abre || novos || fora.length > 0 || !/const mudarLinha = \(l: Linha\) => \{ mudarTema\(null\); mudarLinhaBase\(l\) \}/.test(app)
+    },
+  },
 ]
 // chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
 await import('../src/chamada/trava.mjs')
