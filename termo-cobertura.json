@@ -1,7 +1,7 @@
 {
   "app": "timeemcampo",
-  "termo_versao": "1.0",
-  "termo_hash": "dbc0b0bc75a8f7eb8479858215481560068e42338286d50ea4bb31066192d067",
+  "termo_versao": "1.1",
+  "termo_hash": "566f2b9fb331fbe6dc2cfda2628357d9c2bb5dbb9210591a0edd82a8ee5bc15f",
   "pastas": [
     "src",
     "public",
