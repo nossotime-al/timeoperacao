@@ -13,7 +13,7 @@ html[data-tema] .ck {
   --mx-sombra: inset 0 0 0 .5px rgba(79,179,242,.12), 0 24px 50px -30px rgba(0,0,0,.8);
   background: radial-gradient(70% 55% at 56% 8%, var(--tm-1) 0, var(--tm-2) 44%, var(--tm-3) 100%) fixed var(--tm-3);
 }
-html[data-tema] .ck :is(.ck-pn, .mx-bloco) { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px) }
+/* sem desfoque nos cartões das outras telas: o desfoque prende dentro do cartão as barras e janelas fixas que ficam nele (27/12) */
 html[data-tema] .ck .ck-bt { background: var(--tm-az); color: #04102a }
 @media (hover: hover) { html[data-tema] .ck .ck-bt:hover:not(:disabled) { background-color: #7cc7f6 } }
 html[data-tema] .ck .ck-cmd { background: rgba(4,11,28,.86); border-color: var(--tm-borda) }
@@ -49,13 +49,15 @@ html[data-tema] { --nv-foco: #4FB3F2 }
 .tm-chip { display: inline-flex; padding: 5px 10px; border-radius: 10px; font-size: 13px; font-weight: 600 } .tm-chip.ok { background: rgba(79,227,161,.14); color: var(--tm-ok) } .tm-chip.bad { background: rgba(255,90,90,.14); color: #ff8a8a }
 .tm-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
 .tm-num { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 76px; padding: 8px 10px; border: 0; border-radius: 14px; background: none; color: var(--tm-ink); font: inherit; text-align: left; cursor: pointer }
-.tm-num strong { font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums } .tm-num span { font-size: 13.5px; font-weight: 600 }
+.tm-num strong { font-size: clamp(28px, 10vw, 40px); white-space: nowrap; font-weight: 700; line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums } .tm-num span { font-size: 13.5px; font-weight: 600 }
 .tm-num.az strong { color: var(--tm-az) } .tm-num.bad strong { color: var(--tm-bad) } .tm-num.warn strong { color: var(--tm-warn) }
 .tm-num .tm-notas { width: 100%; margin-top: 4px } .tm-num:focus-visible, .tm-pasta:focus-visible, .tm-lua:focus-visible, .tm-predio:focus-visible, .tm-pnum:focus-visible, .tm-hist-aba:focus-visible { outline: 2px solid var(--tm-az); outline-offset: 3px }
 @media (hover: hover) { .tm-num:hover { background: rgba(234,241,251,.07) } }
 .tm-rasc { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 24px }
 .tm-rasc-n { font-size: 11.5px; font-weight: 700 } .tm-rasc-local { display: block; font-size: 15px; font-weight: 650; line-height: 1.3; margin: 2px 0 }
-.tm-bt { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; flex: none }
+/* o .ck-bt do Cockpit tem largura cheia e 56px de altura: aqui o botão fica do tamanho do texto, dentro do cartão (27/12: o Retomar saía do cartão e cobria o texto) */
+html[data-tema] .ck .tm-bt { display: inline-flex; align-items: center; gap: 6px; width: auto; height: 44px; min-height: 44px; padding: 0 16px; font-size: 14px; flex: none; max-width: 100% }
+@media (max-width: 359px) { .tm-rasc { flex-wrap: wrap } html[data-tema] .ck .tm-rasc .tm-bt { width: 100% } }
 .tm-refs { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px }
 .tm-ref { position: relative; display: grid; grid-template-columns: 9px 1fr; column-gap: 10px; align-items: center; padding: 7px 0; border-radius: 10px }
 .tm-ref i { width: 8px; height: 8px; border-radius: 50%; background: var(--tm-ok); box-shadow: 0 0 10px var(--tm-ok); grid-row: span 2 } .tm-ref b { font-size: 14px; font-weight: 600 } .tm-ref small { font-size: 12px; color: var(--tm-mut) }
@@ -89,10 +91,10 @@ html[data-tema] { --nv-foco: #4FB3F2 }
 .tm-hist-caminho { display: flex; gap: 4px; width: 100%; height: 12px } .tm-hist-caminho i { border-radius: 6px; min-width: 6px } .tm-hist-caminho .ok { background: var(--tm-ok) } .tm-hist-caminho .warn { background: var(--tm-warn) } .tm-hist-caminho .bad { background: var(--tm-bad) } .tm-hist-caminho .nada { background: rgba(169,185,212,.18) }
 /* 3 · Números */
 .tm-grandes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px } .tm-grandes > * { padding: 14px 16px; min-height: 120px }
-.tm-grandes .tm-conf { grid-column: 1 / -1 } .tm-grande.tm-num strong { font-size: 54px }
+.tm-grandes .tm-conf { grid-column: 1 / -1 } .tm-grande.tm-num strong { font-size: clamp(36px, 12vw, 54px) }
 .tm-pastas-grandes { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 .tm-pnum { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 16px; border: 0; font: inherit; text-align: left; cursor: pointer }
-.tm-pnum strong { font-size: 44px; font-weight: 700; line-height: 1; letter-spacing: -.05em } .tm-pnum strong small { font-size: .5em } .tm-pnum b { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 15px } .tm-pnum small { font-size: 12px; color: var(--tm-mut) }
+.tm-pnum strong { font-size: clamp(32px, 11vw, 44px); white-space: nowrap; font-weight: 700; line-height: 1; letter-spacing: -.05em } .tm-pnum strong small { font-size: .5em } .tm-pnum b { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 15px } .tm-pnum small { font-size: 12px; color: var(--tm-mut) }
 /* 4 · Origem */
 .tm-origem { display: grid; gap: 12px } .tm-origem-raiz { display: grid; gap: 10px } .tm-origem-raiz .tm-conf { padding: 16px 18px }
 .tm-origem-fios { display: none } .tm-origem-fios path { fill: none; stroke-width: 3; opacity: .75; vector-effect: non-scaling-stroke }
@@ -111,8 +113,9 @@ html[data-tema] { --nv-foco: #4FB3F2 }
 .tm-lua strong { font-size: 18px; font-weight: 700; letter-spacing: -.04em; line-height: 1 } .tm-lua strong small { font-size: .6em } .tm-lua b { font-size: 11.5px } .tm-lua small { font-size: 10.5px; color: var(--tm-mut) }
 .tm-lua-alerta { position: absolute; top: 6px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--tm-bad); box-shadow: 0 0 10px var(--tm-bad) }
 .tm-orbita-lado { display: grid; gap: 12px }
+.tm-orbita-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px } .tm-orbita-grade .tm-lua { position: relative; left: auto; top: auto; transform: none; width: auto }
 /* 7 · Degraus */
-.tm-degraus { display: flex; flex-direction: column; gap: 8px } .tm-degrau { margin-left: calc(var(--i) * 10px) }
+.tm-degraus { display: flex; flex-direction: column; gap: 8px } .tm-degrau { margin-left: calc(min(var(--i), 6) * 10px) }
 .tm-degrau:first-child .tm-pasta { padding-block: 18px } .tm-degrau:first-child .tm-pasta-p { font-size: 34px }
 /* 8 · Cidade */
 .tm-cidade { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; min-height: 220px; padding: 0 2px; overflow-x: auto; scrollbar-width: none }
@@ -142,9 +145,9 @@ html[data-tema] { --nv-foco: #4FB3F2 }
   .tm-grandes { grid-template-columns: repeat(4, minmax(0, 1fr)) } .tm-grandes .tm-conf { grid-column: auto }
   .tm-origem { grid-template-columns: minmax(0, 300px) 90px minmax(0, 1fr); align-items: center; gap: 0 } .tm-origem-fios { display: block; width: 100%; height: 100% } .tm-origem-folhas { border-left: 0; padding-left: 0 } .tm-folha::after { display: none }
   .tm-mural { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: dense } .tm-m-conf { grid-column: span 2; grid-row: span 2 } .tm-m-nums { grid-column: span 2 } .tm-m-rasc { grid-column: span 2 } .tm-m-refs { grid-column: span 2; grid-row: span 2 } .tm-m-pasta { min-height: 150px }
-  .tm-orbita { grid-template-columns: minmax(0, 1fr) 320px; align-items: center } .tm-orbita-roda { width: min(100%, 620px) } .tm-lua { width: 120px; min-height: 92px; border-radius: 22px } .tm-lua strong { font-size: 26px } .tm-lua b { font-size: 14px } .tm-lua small { font-size: 12px }
+  .tm-orbita-roda { width: min(100%, 560px) } .tm-lua { width: 120px; min-height: 92px; border-radius: 22px } .tm-lua strong { font-size: 26px } .tm-lua b { font-size: 14px } .tm-lua small { font-size: 12px }
   .tm-orbita-lado .tm-nums { grid-template-columns: repeat(3, minmax(0, 1fr)) }
-  .tm-degrau { margin-left: calc(var(--i) * 6%) ; max-width: calc(100% - var(--i) * 6%) }
+  .tm-degrau { margin-left: calc(min(var(--i), 6) * 6%); max-width: calc(100% - min(var(--i), 6) * 6%) }
   .tm-cidade { min-height: 330px; gap: 18px } .tm-predio-cab { flex-direction: row; justify-content: space-between; padding: 0 4px } .tm-predio-cab b { font-size: 15px } .tm-predio-cab strong { font-size: 24px } .tm-predio-corpo { gap: 10px; padding: 14px 14px 18px } .tm-jan { height: 30px; border-radius: 6px }
   .tm-colunas { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 24px }
 }
@@ -152,6 +155,7 @@ html[data-tema] { --nv-foco: #4FB3F2 }
   .tm-tela { max-width: 1360px; margin-inline: auto; padding-inline: 40px }
   .tm-pastas, .tm-pastas-grandes { grid-template-columns: repeat(3, minmax(0, 1fr)) }
   .tm-abt { grid-template-columns: minmax(0, 1fr) 200px minmax(0, 300px) }
+  .tm-orbita { grid-template-columns: minmax(0, 1fr) 320px; align-items: center } .tm-orbita-roda { width: min(100%, 620px) }
   .tm-mural { grid-template-columns: repeat(6, minmax(0, 1fr)) } .tm-m-pasta { grid-column: span 2 }
   .tm-grandes .tm-conf { min-height: 160px }
 }

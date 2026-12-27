@@ -465,6 +465,37 @@ const travas = [
       return p.length > 0 || !existsSync('dist/icones/aviso-badge.png')
     },
   },
+  {
+    erro: 'Layouts novos (27/12, print do dono no Android): o botão Retomar do "Continue de onde parou" ocupava o cartão inteiro, cobria o texto e saía do cartão, porque pegava a largura cheia do botão do Cockpit',
+    falhou: () => {
+      const css = ler('src/novo/tema.css'), regra = (css.match(/\.ck \.tm-bt \{[^}]*\}/) ?? [''])[0]
+      return !/width: auto/.test(regra) || !/height: 44px/.test(regra) || !/flex: none/.test(regra) || !/className="ck-bt tm-bt toque nv-sobre" onClick=\{\(\) => retomar\(r\)\}>Retomar/.test(ler('src/novo/InicioTema.tsx'))
+    },
+  },
+  {
+    erro: 'Layouts novos (27/12): na Cidade, uma secretaria com 155 locais virava um prédio sem fim; cada prédio tem no máximo 20 janelas, na proporção das notas',
+    falhou: () => {
+      const f = montar(trecho('src/novo/InicioTema.tsx', 'export function janelas('), 'janelas', { MAX_JANELAS: 20 })
+      if (!f) return true
+      const conta = (j, t) => j.filter((x) => x === t).length
+      const grande = f({ bom: 0, regular: 0, pessimo: 0, locais: 155, vistorias: 0 }), misto = f({ bom: 40, regular: 30, pessimo: 1, locais: 155, vistorias: 71 }), demo = f({ bom: 1, regular: 1, pessimo: 1, locais: 10, vistorias: 3 })
+      return grande.length !== 20 || conta(grande, 'nada') !== 20 || misto.length !== 20 || conta(misto, 'bad') < 1 || conta(misto, 'ok') + conta(misto, 'warn') + conta(misto, 'bad') > 20
+        || demo.length !== 10 || conta(demo, 'ok') !== 1 || conta(demo, 'warn') !== 1 || conta(demo, 'bad') !== 1 || f({ bom: 0, regular: 0, pessimo: 0, locais: 0, vistorias: 0 }).length !== 0
+    },
+  },
+  {
+    erro: 'Layouts novos (27/12): na Órbita, as secretarias não se encostam no anel nem umas nas outras (tablet em uma coluna, duas colunas só de 1100px para cima, e mais de 10 secretarias vão para a grade)',
+    falhou: () => {
+      const css = ler('src/novo/tema.css'), it = ler('src/novo/InicioTema.tsx')
+      const tablet = css.slice(css.indexOf('@media (min-width: 700px)'), css.indexOf('@media (min-width: 1100px)')), grande = css.slice(css.indexOf('@media (min-width: 1100px)'))
+      return /\.tm-orbita \{ grid-template-columns/.test(tablet) || !/\.tm-orbita \{ grid-template-columns: minmax\(0, 1fr\) 320px/.test(grande)
+        || !/export const MAX_EM_VOLTA = 10/.test(it) || !/\{emVolta && k\.op\.pastas\.map/.test(it) || !/\{!emVolta && \(/.test(it)
+    },
+  },
+  {
+    erro: 'Layouts novos (27/12): o tema das outras telas não desfoca os cartões (o desfoque prende as barras e janelas fixas dentro do cartão)',
+    falhou: () => /:is\(\.ck-pn, \.mx-bloco\)[^{]*\{[^}]*backdrop-filter/.test(ler('src/novo/tema.css')),
+  },
 ]
 // chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
 await import('../src/chamada/trava.mjs')
