@@ -43,6 +43,18 @@ jobs:
         run: node scripts/travas.mjs
       - name: Trava da "Entrar como" (dono 13/12)
         run: node scripts/trava-espelho.mjs
+      # dono 27/12 ("o aplicativo baixado fica branco, não entra... trave"): abre o app como o app instalado abre
+      # (iPhone, Android e computador; primeira vez, de novo, sem internet e com arquivo sem chegar). Ficou branco: não publica.
+      - name: Trava do app instalado abrindo sem tela branca (dono 27/12)
+        id: travas_instalado
+        env:
+          INSTALADO_SEM_INTERNET: "1"
+        run: |
+          npm i --no-save --no-audit --no-fund --prefix robo playwright@1.63.0
+          npx --prefix robo playwright install --with-deps chromium webkit
+          (npx vite preview --port 4173 --strictPort > /tmp/previa.log 2>&1 &)
+          for i in $(seq 40); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+          INSTALADO_URLS=http://localhost:4173/ node robo/abrir-instalado.mjs
       - uses: actions/configure-pages@v5
         with: { enablement: true }
       - uses: actions/upload-pages-artifact@v3

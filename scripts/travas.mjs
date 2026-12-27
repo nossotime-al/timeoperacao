@@ -479,6 +479,16 @@ const travas = [
       return p.length > 0 || !existsSync('dist/icones/aviso-badge.png')
     },
   },
+  // dono 27/12: "Quando a gente clica no aplicativo baixado, ele fica assim branco, ele não entra"
+  {
+    erro: 'o app instalado pode ficar com a tela branca (sem o aviso "Tentar de novo" ou service worker trocando arquivo) (27/12)',
+    falhou: async () => {
+      const { conferirAbrir } = await import('./trava-instalar.mjs')
+      const p = conferirAbrir(process.cwd())
+      if (p.length) console.error('  ' + p.join('\n  '))
+      return p.length > 0 || !existsSync('dist/arranque.js') || !/<script src="\.\/arranque\.js"><\/script>/.test(html)
+    },
+  },
   // Dono 27/12: "O time em campo tbm tem que ter a opção de instalar app no Android e iOS e notificações".
   // Ajustes (todas as aparências) tem Alertas e Instalar; no iPhone o toque mostra o passo a passo da Apple, igual ao Nosso Time.
   {
