@@ -592,7 +592,7 @@ export default function App() {
     const u = unidades.find((x) => x.id === v.unit_id)
     const rel = v.status === 'completed'
     if (!confirm(rel
-      ? `Excluir o relatório da vistoria em ${u?.name ?? 'unidade'} de ${dataBR(v.inspected_on)}? Ele vai para a lixeira por 30 dias (o ADM pode restaurar). O PDF e as fotos continuam na nuvem.`
+      ? `Excluir o relatório da vistoria em ${u?.name ?? 'unidade'} de ${dataBR(v.inspected_on)}? Ele vai para a lixeira por 30 dias (o ADM pode restaurar). Depois disso é apagado de vez, com o PDF e as fotos.`
       : `Excluir o rascunho da vistoria em ${u?.name ?? 'unidade'}${v.owner && v.owner !== perfil?.id && v.inspector ? ` (de ${v.inspector})` : ''}? Ele vai para a lixeira por 30 dias (o ADM pode restaurar).`)) return
     void executar(async () => {
       await excluirVistoria(v, u?.name)
