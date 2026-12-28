@@ -1,5 +1,6 @@
 import { equalTo, get, orderByChild, query, ref, serverTimestamp, set, update } from 'firebase/database'
-import { getDownloadURL, ref as refArq, uploadBytes } from 'firebase/storage'
+import { ref as refArq, uploadBytes } from 'firebase/storage'
+import { enderecoSemChave } from '../lib/anexoSeguro' // dono 27/12: anexo sem chave, aberto só pelo servidor
 import { chavePendencia, midiaDemo } from '../lib/armazenamento'
 import { auth, db, DEMO, limpo, storage } from '../lib/firebase'
 import { comTempo, ehFalhaDeRede, semInternet } from '../lib/offline'
@@ -99,7 +100,7 @@ export async function enviarArquivo(orgao: string, vid: string, room: string, id
   try {
     const r = refArq(storage, caminho(orgao, 'inspecoes', vid, room, id + (pdf ? '.pdf' : '.jpg')))
     await uploadBytes(r, blob, { contentType: blob.type || (pdf ? 'application/pdf' : 'image/jpeg') })
-    return await getDownloadURL(r)
+    return enderecoSemChave(r.fullPath)
   } catch { return null }
 }
 
@@ -169,7 +170,7 @@ export async function enviarDocumento(d: ColetaDados, bytes: Uint8Array, nome: s
     const vid = d.nuvem.vid
     const r = refArq(storage, caminho(d.orgao, 'relatorios', vid + '.pdf'))
     await uploadBytes(r, new Blob([bytes as BlobPart], { type: 'application/pdf' }), { contentType: 'application/pdf', contentDisposition: `inline; filename="${nome}"` })
-    const pdf_url = await getDownloadURL(r)
+    const pdf_url = enderecoSemChave(r.fullPath)
     const fotos: Record<string, string> = {}
     for (const a of d.ambientes) for (const x of a.arquivos) if (x.url && !x.doc) fotos[x.id] = x.url
     await set(no(d.orgao, 'relatorios', vid), limpo({ inspection_id: vid, pasta_url: '', pdf_url, pdf_id: r.fullPath, fotos })).catch(() => undefined)

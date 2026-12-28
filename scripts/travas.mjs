@@ -24,6 +24,20 @@ const montar = (ts, nome, ctx = {}) => {
 const usos = (f, re) => (ler(f).match(re) ?? []).length
 const travas = [
   {
+    // dono 27/12 ("vem 2, 3 vezes a mesma notificação"): o aviso de inspeção sai uma vez só por aparelho
+    erro: 'Aviso de inspeção voltou a repetir (app aberto e servidor juntos, ou "Inspeção começou" ao reabrir o app; corrigido em 27/12)',
+    falhou: async () => {
+      const pwa = ler('src/lib/pwa.ts'), app = ler('src/App.tsx'), push = ler('src/lib/push.ts')
+      return !(/if \(!novo\(v\) \|\| servidorAvisa\(\)\) return/.test(pwa) && /criadaAgora\(v\) && primeiraVezNoAparelho\('insp-' \+ v\.id\)/.test(pwa)
+        && /primeiraVezNoAparelho\('insp-ok-' \+ v\.id\)/.test(pwa) && /perfil\.role === 'adm_operacao' && pushNesteAparelho\(perfil\.id\)/.test(app) && /localStorage\.setItem\(CHAVE_PUSH, uid\)/.test(push))
+    },
+  },
+  {
+    // dono 27/12 ("Publicar e corrigir"): anexo de um cliente não abre para outro (scripts/trava-anexo.mjs)
+    erro: 'Anexo do Time em Campo voltou a abrir por link com chave, para qualquer pessoa (corrigido em 27/12)',
+    falhou: async () => { const { conferirAnexo } = await import('./trava-anexo.mjs'); const p = conferirAnexo(new URL('..', import.meta.url).pathname, { modulo: 'src/lib/anexoSeguro.ts', mains: ['src/main.tsx', 'src/novo/main.tsx'], permitidos: ['src/lib/fotoPerfil.tsx'] }); if (p.length) console.error(p.join('\n')); return p.length > 0 },
+  },
+  {
     erro: 'Entrada do Time em Campo: a trava de segurança do site (CSP) bloqueava código solto na página (corrigido em 11/12)',
     falhou: () => [...html.matchAll(/<script\b([^>]*)>/gi)].filter((m) => !/\bsrc=/.test(m[1]) && !/application\/(ld\+)?json/.test(m[1])).length > 0,
   },
@@ -496,9 +510,32 @@ const travas = [
     erro: 'Layouts novos (27/12): o tema das outras telas não desfoca os cartões (o desfoque prende as barras e janelas fixas dentro do cartão)',
     falhou: () => /:is\(\.ck-pn, \.mx-bloco\)[^{]*\{[^}]*backdrop-filter/.test(ler('src/novo/tema.css')),
   },
+  // dono 27/12: "Quando a gente clica no aplicativo baixado, ele fica assim branco, ele não entra"
+  {
+    erro: 'o app instalado pode ficar com a tela branca (sem o aviso "Tentar de novo" ou service worker trocando arquivo) (27/12)',
+    falhou: async () => {
+      const { conferirAbrir } = await import('./trava-instalar.mjs')
+      const p = conferirAbrir(process.cwd())
+      if (p.length) console.error('  ' + p.join('\n  '))
+      return p.length > 0 || !existsSync('dist/arranque.js') || !/<script src="\.\/arranque\.js"><\/script>/.test(html)
+    },
+  },
+  // Dono 27/12: "O time em campo tbm tem que ter a opção de instalar app no Android e iOS e notificações".
+  // Ajustes (todas as aparências) tem Alertas e Instalar; no iPhone o toque mostra o passo a passo da Apple, igual ao Nosso Time.
+  {
+    erro: 'Time em Campo sem Instalar ou Alertas nos Ajustes, ou sem o passo a passo do iPhone (27/12)',
+    falhou: () => {
+      const aj = ler('src/novo/AjustesNovo.tsx'), gi = ler('src/novo/GuiaIphone.tsx')
+      const iLiga = aj.indexOf('const ligarAlertas = async'), iGuia = aj.indexOf("if (precisaGuiaIphone()) { tocar(); setFolha({ t: 'iphone' }); return }"), iAtiva = aj.indexOf('ativarAvisos()', iLiga)
+      return !(iLiga > 0 && iGuia > iLiga && iAtiva > iGuia)
+        || !/folha\.t === 'iphone' \? <GuiaAlertasIphone /.test(aj) || !/\{instalarNoIphone\(\) \? <PassosIphone /.test(aj)
+        || (aj.match(/onClick=\{k\.ligarAlertas\}|k\.ligarAlertas[\],]/g) ?? []).length < 3 || (aj.match(/onClick=\{k\.instalar\}|k\.instalar[\],]/g) ?? []).length < 3
+        || !/Adicionar à Tela de Início/.test(gi) || !/<b>Permitir<\/b>/.test(gi) || !/export \{ precisaGuiaIphone \} from '\.\.\/GuiaIphone'/.test(gi)
+    },
+  },
 ]
-// chamada de voz e vídeo (dono 13/12): travas próprias, iguais nos três apps
-await import('../src/chamada/trava.mjs')
+// dono 27/12: a ligação de voz e vídeo saiu dos apps e não pode voltar
+await import('./trava-sem-ligacao.mjs')
 let ruim = 0
 for (const t of travas) {
   if (await t.falhou()) { ruim++; console.error(`TRAVA: o erro voltou — ${t.erro}`) } else console.log(`ok — ${t.erro}`)

@@ -1,5 +1,6 @@
 import { onValue, query, ref, limitToLast, set } from 'firebase/database'
-import { getDownloadURL, ref as refArq, uploadBytes } from 'firebase/storage'
+import { ref as refArq, uploadBytes } from 'firebase/storage'
+import { enderecoSemChave } from './anexoSeguro' // dono 27/12: anexo sem chave, aberto só pelo servidor
 import { auth, caminho, db, limpo, no, storage } from './firebase'
 import type { Entrada, ModeloFormulario, Resposta } from './formulariosCatalogo'
 
@@ -24,7 +25,7 @@ export function escutarRespostas(form: string, cb: (l: Resposta[]) => void) {
 async function subir(caminhoArq: string, blob: Blob) {
   const r = refArq(storage, caminhoArq)
   await uploadBytes(r, blob, { contentType: blob.type.split(';')[0] || 'application/octet-stream' })
-  return { url: await getDownloadURL(r), path: caminhoArq }
+  return { url: enderecoSemChave(r.fullPath), path: caminhoArq }
 }
 
 export async function enviarResposta(r: Omit<Resposta, 'fotos' | 'audios' | 'por' | 'entrada'>, entrada: Omit<Entrada, 'foto'> & { arq: Blob }, fotos: File[], audios: { blob: Blob; dur: number }[]) {

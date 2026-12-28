@@ -54,7 +54,7 @@ import { definirArea } from './lib/termos'
 import { FormularioTela } from './Formularios'
 import { escutarModelosProprios } from './lib/formularios'
 import { formulariosDaArea, type ModeloFormulario } from './lib/formulariosCatalogo'
-import { registrarPush } from './lib/push'
+import { registrarPush, pushNesteAparelho } from './lib/push'
 import { ligarPresenca } from './lib/presenca'
 import { aplicarMarcaDoCliente, nomeDaMarca, voltarMarcaPadrao } from './lib/marcaApp'
 import { ColetarAssinatura } from './Assinatura'
@@ -300,7 +300,8 @@ export default function App() {
   // alertas no aparelho: inspeção começou ou foi concluída (de outras pessoas)
   useEffect(() => {
     if (DEMO || !perfil?.approved || alertas !== 'granted') return
-    return vigiarInspecoes(perfil.id, (id) => unidadesRef.current.find((u) => u.id === id)?.name ?? 'escola')
+    // dono 27/12: o servidor já avisa o ADM da operação neste aparelho; o app não repete
+    return vigiarInspecoes(perfil.id, (id) => unidadesRef.current.find((u) => u.id === id)?.name ?? 'escola', () => perfil.role === 'adm_operacao' && pushNesteAparelho(perfil.id))
   }, [perfil?.id, alertas])
 
   async function recarregar() {
