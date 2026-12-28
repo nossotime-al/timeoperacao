@@ -248,13 +248,13 @@ function Origem(k: Pedaco) {
   const n = k.op.pastas.length || 1
   return (
     <div className="tm-cena">
+      <TituloSec op={k.op} />
       <div className="tm-origem">
         <div className="tm-origem-raiz"><Conf {...k} cls="tm-vid" /><Nums op={k.op} ver={k.ver} cls="tm-nums-linha" /></div>
         <svg className="tm-origem-fios" viewBox={`0 0 100 ${n * 10}`} preserveAspectRatio="none" aria-hidden="true">
           {k.op.pastas.map((p, i) => <path key={p.orgao} d={`M0 ${n * 5} C 50 ${n * 5}, 50 ${i * 10 + 5}, 100 ${i * 10 + 5}`} style={{ stroke: corDa(p) }} />)}
         </svg>
         <div className="tm-origem-folhas">
-          <TituloSec op={k.op} />
           {k.op.pastas.map((p) => <CartaoPasta key={p.orgao} p={p} pasta={k.pasta} cls="tm-folha" />)}
         </div>
       </div>
@@ -280,15 +280,17 @@ function Mural(k: Pedaco) {
 }
 
 // ---------------------------------------------------------------- 6 · Órbita: a rede no centro, as secretarias em volta
+/** Mais secretarias que isto não cabem em volta do anel sem se encostar: vão para a grade embaixo dele. */
+export const MAX_EM_VOLTA = 10
 function Orbita(k: Pedaco) {
-  const n = k.op.pastas.length || 1
+  const n = k.op.pastas.length || 1, emVolta = n <= MAX_EM_VOLTA
   return (
     <div className="tm-cena">
       <div className="tm-orbita">
         <div className="tm-orbita-roda">
           <AnelRede op={k.op} />
           <Conf {...k} cls="tm-orbita-centro" />
-          {k.op.pastas.map((p, i) => {
+          {emVolta && k.op.pastas.map((p, i) => {
             const a = (-90 + (i * 360) / n) * Math.PI / 180
             return (
               <button key={p.orgao} type="button" className={'tm-vid tm-lua toque nv-pasta ' + tomDa(p)} style={{ '--x': `${50 + 43 * Math.cos(a)}%`, '--y': `${50 + 43 * Math.sin(a)}%`, '--t': corDa(p) } as CSSProperties} onClick={() => k.pasta(p)} aria-label={rotulo(p)}>
@@ -297,6 +299,15 @@ function Orbita(k: Pedaco) {
             )
           })}
         </div>
+        {!emVolta && (
+          <div className="tm-orbita-grade">
+            {k.op.pastas.map((p) => (
+              <button key={p.orgao} type="button" className={'tm-vid tm-lua toque nv-pasta ' + tomDa(p)} style={fita(corDa(p))} onClick={() => k.pasta(p)} aria-label={rotulo(p)}>
+                <strong style={{ color: corDa(p) }}>{nPct(p)}</strong><b>{p.sigla}</b><small>{p.vistorias} de {p.locais}</small>{p.pessimo > 0 && <i className="tm-lua-alerta" aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="tm-orbita-lado"><Nums op={k.op} ver={k.ver} cls="tm-nums-linha" /><Rasc r={k.r} retomar={k.retomar} /><Refs op={k.op} ver={k.ver} /></div>
       </div>
     </div>
@@ -319,18 +330,29 @@ function Degraus(k: Pedaco) {
   )
 }
 
+/** Um prédio tem no máximo 20 janelas (dono 27/12: uma secretaria com 155 locais virava um prédio sem fim). Com mais locais, cada janela é uma parte deles, na proporção das notas. */
+export const MAX_JANELAS = 20
+export function janelas(p: Pick<Pasta, 'bom' | 'regular' | 'pessimo' | 'locais' | 'vistorias'>): Tom[] {
+  const tot = Math.max(p.locais, p.vistorias, 0), n = Math.min(tot, MAX_JANELAS)
+  if (!n) return []
+  const parte = (q: number) => (q > 0 ? Math.max(1, Math.round((q / tot) * n)) : 0)
+  let b = parte(p.bom), g = parte(p.regular), r = parte(p.pessimo)
+  while (b + g + r > n) { if (b >= g && b >= r && b > 1) b--; else if (g >= r && g > 1) g--; else if (r > 1) r--; else break }
+  const j: Tom[] = [...Array(b).fill('ok'), ...Array(g).fill('warn'), ...Array(r).fill('bad')]
+  while (j.length < n) j.push('nada')
+  return j.slice(0, n)
+}
+
 // ---------------------------------------------------------------- 8 · Cidade: um prédio para cada secretaria, com as janelas acesas
 function Cidade(k: Pedaco) {
-  const alto = Math.max(1, ...k.op.pastas.map((p) => p.locais))
   return (
     <div className="tm-cena">
       <div className="tm-linha-topo"><Conf {...k} cls="tm-conf-linha" /><Nums op={k.op} ver={k.ver} cls="tm-nums-linha" /></div>
       <TituloSec op={k.op} />
-      <div className="tm-cidade" style={{ '--alto': Math.ceil(alto / 2) } as CSSProperties}>
+      <div className="tm-cidade">
         {k.op.pastas.map((p) => {
           // as janelas: uma por local (ou por vistoria, se houver mais), acesas na cor da nota de cada vistoria; as apagadas ainda não têm vistoria
-          const jan: Tom[] = [...Array(p.bom).fill('ok'), ...Array(p.regular).fill('warn'), ...Array(p.pessimo).fill('bad')].slice(0, Math.max(p.locais, p.vistorias)) as Tom[]
-          while (jan.length < p.locais) jan.push('nada')
+          const jan = janelas(p)
           return (
             <button key={p.orgao} type="button" className={'tm-predio toque nv-pasta ' + tomDa(p)} style={fita(corDa(p))} onClick={() => k.pasta(p)} aria-label={`${rotulo(p)}: ${contar(p.vistorias, 'vistoria', 'vistorias')} em ${contar(p.locais, 'local', 'locais')}${p.vistorias ? `, ${pct(p)}% conforme` : ''}`}>
               <span className="tm-predio-cab"><b>{p.sigla}</b><strong style={{ color: corDa(p) }}>{nPct(p)}</strong></span>
